@@ -346,6 +346,17 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .addl{border:0;background:none;color:var(--acc);font:600 14px Inter,sans-serif;min-height:40px;cursor:pointer;justify-self:start;padding:0 2px}
 .hintx{font-size:13px;color:var(--mute);margin:0}
 .its{display:grid;gap:8px}
+.dayrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:12px;font:inherit;color:var(--ink);cursor:pointer;min-height:48px}
+.dayrow b{font-size:14px;font-weight:600;white-space:nowrap}
+.dayrow .wa{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dayrow .tm{font-size:12px;color:var(--mute);white-space:nowrap}
+.cdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lag,#0d9488);margin-left:6px;vertical-align:2px}
+.dayhd2{border:0;background:none;padding:0;font:600 14px Inter,sans-serif;color:var(--ink);text-align:left;cursor:pointer;display:grid;gap:2px;flex:1;min-width:0}
+.dayhd2 small{font-weight:400;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.itrow small{color:var(--mute);font-weight:400}
+.x.arm{background:var(--acc);color:#fff;width:auto;padding:0 10px}
+.shiftq{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:14px;padding:12px}
+.shiftq span{grid-column:1/-1;font-size:14px;font-weight:500}
 .whof{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--mute)}
 .itrow{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
 .itrow .tm{font-size:13px;font-weight:600;color:var(--mute);width:58px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1450,7 +1461,7 @@ const TPL={
   link:()=>({t:'',s:'',u:''}),
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
   opt:()=>({label:'',date_from:'',date_to:''}),
-  day:arr=>{const last=[...arr].reverse().find(d=>d.d);return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','','']]}}
+  day:arr=>{const last=[...arr].filter(d=>d.d).sort((a,b)=>a.d.localeCompare(b.d)).pop();return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','','']]}}
 };
 
 /* Reise-Editor */
@@ -1508,8 +1519,32 @@ const whoChips=(c,it)=>{
 const itemHTML=(c,it,j)=>{
   if(!EDIT_OPEN.has(c)){const w=whoOf(it);
     return `<button type="button" class="itrow" data-io="${c}"><span class="tm">${esc(it[0]||'–')}</span><span class="wa">${esc(it[1]||'Neuer Programmpunkt')}</span>${w.length?`<span class="wh">${esc(w.join(', '))}</span>`:''}</button>`}
-  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${whoChips(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`;
+  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${whoChips(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
+/* Links: zugeklappt eine Zeile */
+const linkHTML=(c,l,j)=>{
+  if(!EDIT_OPEN.has(c))return `<button type="button" class="itrow" data-io="${c}"><span class="wa">${esc(l.t||'Neuer Link')}${l.s?`<small> · ${esc(l.s)}</small>`:''}</span>${l.miss||!l.u?'<span class="wh">fehlt</span>':''}</button>`;
+  return `<div class="it"><div class="g2">${inp('Titel',c+'.t')}${inp('Text',c+'.s')}</div>${inp('Link',c+'.u',{type:'url',ph:'https://'})}<div class="chk">${cb('breit',c+'.wide')}${cb('fehlt noch',c+'.miss')}</div><div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`;
+};
+/* Tage: zugeklappt eine Zeile, Tagesfelder hinter „Tag bearbeiten“ */
+const dayHTML=(d,i)=>{const b='days.'+i,n=d.it.length,dk='D:'+b;
+  const title=d.d?fmt(d.d,{weekday:'short',day:'numeric',month:'numeric'}):'Ohne Datum';
+  const sub=[d.w,d.o].filter(Boolean).join(' · ');
+  if(!EDIT_OPEN.has(dk))return `<button type="button" class="dayrow" data-io="${dk}"><b>${esc(title)}${d.con?'<i class="cdot"></i>':''}</b><span class="wa">${esc(sub)}</span><span class="tm">${n} ${n===1?'Punkt':'Punkte'}</span></button>`;
+  const ek='E:'+b,ed=EDIT_OPEN.has(ek)||!d.d;
+  return `<div class="grp"><h4><button type="button" class="dayhd2" data-io="${dk}">${esc(d.d?fmt(d.d,{weekday:'long',day:'numeric',month:'long'}):'Neuer Tag')}${sub?`<small>${esc(sub)}</small>`:''}</button><span class="mb"><button type="button" class="x" data-del="${b}" data-arm aria-label="Tag löschen">✕</button></span></h4>
+    ${ed?`<div class="g2">${inp('Datum',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
+    <div class="g2">${inp('Überschrift',b+'.w',{ph:'z. B. Anreise'})}${inp('Ort (Rückseite)',b+'.o',{ph:'z. B. Berlin'})}</div>
+    <div class="chk">${cb('Tag hervorheben (grün)',b+'.con')}</div>`:`<button type="button" class="addl" data-io="${ek}">Tag bearbeiten${d.tag?' · '+esc(d.tag):''}</button>`}
+    <div class="its">${d.it.map((it,j)=>itemHTML(`${b}.it.${j}`,it,j)).join('')}</div>
+    ${addb('Programmpunkt',b+'.it','item')}</div>`};
+/* Nach Uhrzeit einsortieren (nur echte Uhrzeiten wie 09:30) */
+const sortIn=c=>{const k=parts(c),j=+k.pop(),a=getP(ED,k.join('.')),it=a[j];
+  const t=String(it&&it[0]||'').trim();if(!/^\d{1,2}:\d\d$/.test(t))return;
+  const tt=t.padStart(5,'0'),hm=x=>{const v=String(x[0]||'').trim();return /^\d{1,2}:\d\d$/.test(v)?v.padStart(5,'0'):null};
+  const rest=a.filter((_,x)=>x!==j);let at=rest.findIndex(x=>hm(x)&&hm(x)>tt);
+  if(at<0){let l=-1;rest.forEach((x,y)=>{if(hm(x)&&hm(x)<=tt)l=y});at=l<0?j:l+1}
+  if(at===j)return;rest.splice(at,0,it);a.splice(0,a.length,...rest)};
 const dtF=(lab,k)=>{const v=ED[k]||'';return `<div class="g2"><label class="f">${lab}<input type="date" data-dt="${k}" data-part="d" value="${esc(v.slice(0,10))}"></label><label class="f">Uhrzeit<input type="time" data-dt="${k}" data-part="t" value="${esc(v.slice(11,16))}"></label></div>`};
 const drawTrip=()=>{
   const prev=$('eform').querySelectorAll('details[data-s]');
@@ -1519,7 +1554,7 @@ const drawTrip=()=>{
   const auto=ED.start&&ED.end?rangeTxt(ED.start.slice(0,10),ED.end.slice(0,10)):'leer = Datum automatisch';
   const basis=inp('Name der Reise','name',{ph:'z. B. Walibi Winter'})+
     `<div class="f">Farbe<div class="sw">${COLS.map(c=>`<button type="button" data-col="${c}" style="background:${c}" class="${(ED.color||'').toLowerCase()===c?'on':''}" aria-label="Farbe ${c}"></button>`).join('')}<input type="color" data-p="color" value="${esc(/^#[0-9a-f]{6}$/i.test(ED.color||'')?ED.color:'#3b5bdb')}" aria-label="Eigene Farbe"></div></div>`+
-    dtF('Start','start')+dtF('Ende','end')+
+    dtF('Start','start')+(EDK.pendShift?`<div class="shiftq"><span>Ende und Ablauf-Tage um ${Math.abs(EDK.pendShift)} ${Math.abs(EDK.pendShift)===1?'Tag':'Tage'} ${EDK.pendShift>0?'nach hinten':'nach vorne'} verschieben?</span><button type="button" class="btn sm" data-shift="1">Mitrücken</button><button type="button" class="btn sm ghost" data-shift="0">Nein</button></div>`:'')+dtF('Ende','end')+
     inp('Ort fürs Wetter','geo.q',{ph:'z. B. Wavre'})+'<p class="hintx">Die Vorhersage lädt die App selbst, etwa zwei Wochen vor der Reise.</p>'+
     inp('Tricount-Link','tc.u',{type:'url',ph:'https://tricount.com/…'})+
     qtField()+
@@ -1528,30 +1563,32 @@ const drawTrip=()=>{
     <div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>
     ${inp('Untertitel','sub',{ph:auto})}${inp('Dauer unten rechts','mode',{ph:'leer = automatisch'})}</div>`;
   const who=memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)+'<p class="hintx">Nur angehakte Personen sehen die Reise.</p>';
-  const plan=ED.days.map((d,i)=>{const b='days.'+i;return `<div class="grp"><h4>${d.d?esc(fmt(d.d,{weekday:'long',day:'numeric',month:'long'})):'Ideen (ohne Datum)'}<span class="mb">${i?ub(b):''}${xb(b)}</span></h4>
-    <div class="g2">${inp('Datum (leer = Ideen)',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
-    <div class="g2">${inp('Überschrift',b+'.w',{ph:'z. B. Anreise'})}${d.d?inp('Ort (Rückseite)',b+'.o',{ph:'z. B. Berlin'}):''}</div>
-    <div class="chk">${cb('Tag hervorheben (grün)',b+'.con')}</div>
-    <div class="its">${d.it.map((it,j)=>itemHTML(`${b}.it.${j}`,it,j)).join('')}</div>
-    ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day')+(ED.days.some(d=>d.con)?inp('Grüne Tage heißen','conLabel',{ph:'Besonderer Tag'})+'<p class="hintx">Steht im Ablauf als Erklärung, z. B. Convention-Tag, Hochzeit, Konzert.</p>':'')+(ED.days.length?'<p class="hintx">Programmpunkt antippen zum Bearbeiten.</p>':'');
+  const dayIx=ED.days.map((d,i)=>[d,i]).filter(([d])=>!d.idea).sort((a,b)=>(a[0].d?0:1)-(b[0].d?0:1)||(a[0].d||'').localeCompare(b[0].d||'')||a[1]-b[1]);
+  const ideaIx=ED.days.findIndex(d=>d.idea);
+  const ideas=ideaIx<0?'<p class="hintx">Sachen ohne festen Tag, z. B. Escape Rooms oder Restaurants. Sie stehen im Ablauf unter „Ideen“.</p><button type="button" class="addl" data-addidea>+ Idee</button>':
+    `<div class="its">${ED.days[ideaIx].it.map((it,j)=>itemHTML(`days.${ideaIx}.it.${j}`,it,j)).join('')}</div>${addb('Idee','days.'+ideaIx+'.it','item')}`;
+  const nIdeas=ideaIx<0?0:ED.days[ideaIx].it.length;
+  const plan=`<div class="its">${dayIx.map(([d,i])=>dayHTML(d,i)).join('')}</div>`+addb('Tag','days','day')+(ED.days.some(d=>d.con)?inp('Grüne Tage heißen','conLabel',{ph:'Besonderer Tag'})+'<p class="hintx">Steht im Ablauf als Erklärung, z. B. Convention-Tag, Hochzeit, Konzert.</p>':'')+(dayIx.length?'<p class="hintx">Tag und Programmpunkt antippen zum Bearbeiten. Beim „Fertig“ rutscht ein Punkt mit Uhrzeit an die richtige Stelle.</p>':'');
   const tiles=ED.tiles.map((t,i)=>{const b='tiles.'+i;return `<div class="grp"><div class="g2x">${inp('Titel',b+'.t')}${inp('Text',b+'.s')}${xb(b)}</div><div class="g2">${inp('Link',b+'.u',{type:'url',ph:'https://'})}<label class="f">Symbol<select data-p="${b}.ic">${Object.entries(IC_N).map(([k,v])=>`<option value="${k}"${t.ic===k?' selected':''}>${v}</option>`).join('')}</select></label></div></div>`}).join('')+addb('Kachel','tiles','tile')+'<p class="hintx">Nur für Infos, die nicht schon als Link dastehen.</p>';
-  const links=ED.links.map((g,i)=>{const b='links.'+i;return `<div class="grp"><div class="g2x" style="grid-template-columns:minmax(0,1fr) auto">${inp('Gruppe',b+'.g',{ph:'z. B. Park'})}${xb(b)}</div>
-    ${g.items.map((l,j)=>{const c=`${b}.items.${j}`;return `<div class="it"><div class="g2">${inp('Titel',c+'.t')}${inp('Text',c+'.s')}</div>${inp('Link',c+'.u',{type:'url',ph:'https://'})}<div class="chk">${cb('breit',c+'.wide')}${cb('fehlt noch',c+'.miss')}</div><div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
-    ${addb('Link',b+'.items','link')}</div>`}).join('')+addb('Gruppe','links','group');
+  const links=ED.links.map((g,i)=>{const b='links.'+i;return `<div class="grp"><div class="g2x" style="grid-template-columns:minmax(0,1fr) auto">${inp('Überschrift',b+'.g',{ph:'z. B. Wichtig'})}<button type="button" class="x" data-del="${b}" data-arm aria-label="Gruppe löschen">✕</button></div>
+    <div class="its">${g.items.map((l,j)=>linkHTML(`${b}.items.${j}`,l,j)).join('')}</div>
+    ${addb('Link',b+'.items','link')}</div>`}).join('')+addb('Gruppe','links','group')+'<p class="hintx">Stehen unten auf der Reise-Seite, z. B. Hotels, Tickets, Programm.</p>';
   const extras=`<div class="chk">${cb('Packliste zeigen','showPack','boolv')}${cb('Coaster-Tab zeigen','showCredits','boolv')}</div>
     <label class="f">Packliste (eine Sache pro Zeile)<textarea data-p="pack" data-t="lines">${esc((ED.pack||[]).join('\n'))}</textarea></label>`;
   const json=`<details class="pp" data-s="json"${o('json')?' open':''}><summary><b>Für Profis</b><small>Alle Daten als JSON</small></summary><div class="bd"><textarea class="code" id="edjson" spellcheck="false" autocapitalize="off" aria-label="Alle Daten dieser Reise"></textarea><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p></div></details>`;
   const nLinks=ED.links.reduce((a,g)=>a+g.items.length,0);
-  const mehr=`<b class="subh">Links</b>${links}<b class="subh">Kacheln</b>${tiles}<b class="subh">Packliste und Coaster</b>${extras}${json}`;
+  const mehr=`<b class="subh">Kacheln</b>${tiles}<b class="subh">Packliste und Coaster</b>${extras}${json}`;
   const msgBox=EDK.id&&!draft?`<a class="arow" href="#edit-nachricht-${esc(EDK.id)}"><span class="main"><b>Nachricht an die Mitreisenden</b><small>Benachrichtigung aufs Handy</small></span>${CHEV}</a>`:'';
   const nIt=ED.days.reduce((a,d)=>a+d.it.length,0);
   $('eform').innerHTML=(draft?'<p class="hintx dnote">Entwurf: Nur Admins sehen die Reise. Beim Veröffentlichen bekommen alle Mitreisenden Bescheid.</p>':'')+
     sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+
     sec('wer','Wer ist dabei',EDK.mem.size+(EDK.mem.size===1?' Person':' Personen'),who,o('wer'))+
-    sec('plan','Ablauf',ED.days.length+(ED.days.length===1?' Tag':' Tage')+(nIt?' · '+nIt+' Punkte':''),plan,o('plan'))+
+    sec('plan','Ablauf',dayIx.length+(dayIx.length===1?' Tag':' Tage')+(nIt-nIdeas?' · '+(nIt-nIdeas)+' Punkte':''),plan,o('plan'))+
+    sec('ideen','Ideen',nIdeas?nIdeas+(nIdeas===1?' Idee':' Ideen'):'ohne festen Tag',ideas,o('ideen'))+
+    sec('links','Links',nLinks?nLinks+(nLinks===1?' Link':' Links'):'Hotels, Tickets, Programm',links,o('links'))+
     msgBox+
     sec('vorschau','Vorschau','So sieht es in der App aus','<div id="pvbox" class="pv"></div>',o('vorschau'))+
-    sec('mehr','Mehr',`${nLinks} ${nLinks===1?'Link':'Links'}, Kacheln, Packliste`,mehr,o('mehr'))+
+    sec('mehr','Mehr','Kacheln, Packliste, JSON',mehr,o('mehr'))+
     (EDK.id?`<div class="box2"><b>Als Vorlage nutzen</b><p class="hintx">Neue Reise mit gleichem Plan, Links und Kacheln. Du trägst nur das neue Datum ein, die Plan-Tage rücken automatisch mit.</p><a class="btn sm" href="#edit-reise-kopie-${esc(EDK.id)}">Neue Reise daraus machen</a></div>`:'')+
     (ADM.pub&&EDK.pub?`<div class="box2"><b>Veröffentlicht</b><p class="hintx">Alle angehakten Mitreisenden sehen die Reise.</p><button type="button" class="btn sm ghost" data-pub="0">Zurück zum Entwurf</button></div>`:'')+
     (draft&&EDK.id?'<button type="button" class="addl delx" data-delx>Entwurf löschen</button>':'');
@@ -1833,6 +1870,7 @@ const openEditor=(kind,key)=>{
     $('eh').textContent=p?p.name:'Neue Person';$('es').textContent=p?(p.rank||''):'Danach kannst du ein Login anlegen.';
   }
   EDK.isNew=kind==='person'?!EDK.orig:!EDK.id;EDIT_OPEN=new Set();
+  if(kind==='reise'){const dd=ED.days.map((d,i)=>[d,i]).filter(([d])=>d.d);if(dd.length===1)EDIT_OPEN.add('D:days.'+dd[0][1]);EDK.shiftBase=EDK.shiftFrom?null:(ED.start||'').slice(0,10)||null;EDK.pendShift=0}
   const draft=kind==='reise'&&ADM.pub&&!EDK.pub,sv=$('esave');
   $('epub').hidden=!draft;sv.dataset.lab=draft?'Entwurf speichern':'Speichern';sv.textContent=sv.dataset.lab;sv.classList.toggle('alt',draft);if(kind==='nachricht'){sv.dataset.lab='Senden';sv.textContent='Senden'}
   $('edel').hidden=EDK.isNew||draft||(kind==='person'&&EDK.orig===MYMAIL);
@@ -1915,13 +1953,23 @@ $('eform').addEventListener('change',e=>{
     return}
   edInput(e);
   if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.(d|con)$/.test(e.target.dataset.p||''))drawTrip();
+  if(EDK&&EDK.kind==='reise'&&e.target.dataset.dt==='start'&&e.target.dataset.part==='d'){const nd=(ED.start||'').slice(0,10);
+    if(!EDK.shiftBase||!nd){EDK.shiftBase=nd||null;return}
+    const n=Math.round((Date.parse(nd)-Date.parse(EDK.shiftBase))/864e5);
+    if(n&&(ED.days.some(x=>x.d)||ED.end)){EDK.pendShift=n;drawTrip()}else EDK.shiftBase=nd}
   if(EDK&&EDK.kind==='umfrage'&&e.target.dataset.p==='kind')drawPoll();
   if(EDK&&EDK.kind==='nachricht'&&e.target.dataset.p==='to'){const t=ADM.trips.find(x=>'t:'+x.id===ED.to);if(t&&!T_(ED.title))ED.title=t.data.name||'';drawMsg()}
 });
 $('eform').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.s;if(k==='json'&&e.target.open)fillJson();if(k==='vorschau'){PV=e.target.open;if(PV)drawPreview()}},true);
 $('eform').addEventListener('click',e=>{
-  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc],[data-io],[data-delx]');if(!el)return;
-  if(el.dataset.io){const k=el.dataset.io;EDIT_OPEN.has(k)?EDIT_OPEN.delete(k):EDIT_OPEN.add(k);EDK.draw();return}
+  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc],[data-io],[data-delx],[data-dup],[data-addidea],[data-shift]');if(!el)return;
+  if(el.dataset.io){const k=el.dataset.io;if(EDIT_OPEN.has(k)){EDIT_OPEN.delete(k);if(/^days\.\d+\.it\.\d+$/.test(k)){const before=JSON.stringify(ED.days);sortIn(k);if(JSON.stringify(ED.days)!==before){EDK.dirty=1;[...EDIT_OPEN].forEach(x=>{if(/\.it\.\d+$/.test(x))EDIT_OPEN.delete(x)})}}}else EDIT_OPEN.add(k);EDK.draw();return}
+  if(el.dataset.dup){const k=parts(el.dataset.dup),j=+k.pop(),a=getP(ED,k.join('.'));a.splice(j+1,0,clone(a[j]));EDIT_OPEN.clear();EDIT_OPEN.add('D:'+k.slice(0,2).join('.'));EDIT_OPEN.add(k.join('.')+'.'+(j+1));EDK.dirty=1;pvLater();EDK.draw();return}
+  if(el.hasAttribute('data-addidea')){ED.days.push({d:'',k:'Ideen',n:'',w:'Vielleicht noch',tag:'',idea:1,it:[['','','','','']]});EDIT_OPEN.add('days.'+(ED.days.length-1)+'.it.0');EDK.dirty=1;EDK.draw();return}
+  if(el.dataset.shift!=null){const n=EDK.pendShift||0;
+    if(el.dataset.shift==='1'&&n){if(ED.end&&EDK.shiftBase&&T_(ED.sub)===rangeTxt(EDK.shiftBase,ED.end.slice(0,10)))ED.sub='';ED.days.forEach(x=>{if(x.d)x.d=plusDays(x.d,n)});if(ED.end)ED.end=plusDays(ED.end.slice(0,10),n)+ED.end.slice(10);EDK.dirty=1;pvLater()}
+    EDK.shiftBase=(ED.start||'').slice(0,10);EDK.pendShift=0;EDK.draw();return}
+  if(el.hasAttribute('data-arm')&&!el.classList.contains('arm')){el.classList.add('arm');el.textContent='Sicher?';setTimeout(()=>{if(el.isConnected){el.classList.remove('arm');el.textContent='✕'}},4000);return}
   if(el.hasAttribute('data-delx')){if(!el.classList.contains('arm')){el.classList.add('arm');el.textContent='Wirklich löschen?';setTimeout(()=>{if(el.isConnected){el.classList.remove('arm');el.textContent='Entwurf löschen'}},4000);return}
     const d=$('edel');d.classList.add('arm');d.click();return}
   if(el.dataset.acc){accAction(el.dataset.acc);return}
@@ -1929,9 +1977,10 @@ $('eform').addEventListener('click',e=>{
   EDK.dirty=1;pvLater();
   if(el.dataset.col){const c=el.dataset.col;ED.color=c;paint(c);document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x===el));const ci=document.querySelector('.sw input');if(ci)ci.value=c;return}
   if(el.dataset.add){const a=getP(ED,el.dataset.add);a.push(TPL[el.dataset.tpl](a));
-    if(el.dataset.tpl==='item')EDIT_OPEN.add(el.dataset.add+'.'+(a.length-1));
-    if(el.dataset.tpl==='day')EDIT_OPEN.add(el.dataset.add+'.'+(a.length-1)+'.it.0')}
-  else{EDIT_OPEN.clear();const k=parts(el.dataset.del||el.dataset.up),i=k.pop(),a=getP(ED,k.join('.'));
+    if(el.dataset.tpl==='item'||el.dataset.tpl==='link')EDIT_OPEN.add(el.dataset.add+'.'+(a.length-1));
+    if(el.dataset.tpl==='group')EDIT_OPEN.add(el.dataset.add+'.'+(a.length-1)+'.items.0');
+    if(el.dataset.tpl==='day'){const b=el.dataset.add+'.'+(a.length-1);EDIT_OPEN.add('D:'+b);EDIT_OPEN.add('E:'+b);EDIT_OPEN.add(b+'.it.0')}}
+  else{const tg=el.dataset.del||el.dataset.up;if(/^days\.\d+$/.test(tg))EDIT_OPEN.clear();else[...EDIT_OPEN].forEach(x=>{if(!/^[DE]:/.test(x))EDIT_OPEN.delete(x)});const k=parts(tg),i=k.pop(),a=getP(ED,k.join('.'));
     if(el.dataset.del!=null)a.splice(i,1);else if(i>0)[a[i-1],a[i]]=[a[i],a[i-1]]}
   EDK.draw();
 });
