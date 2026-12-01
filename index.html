@@ -803,22 +803,22 @@ const bentoHTML=(T,n,cn)=>{
   return next+odd(live)+(rows.length?`<div class="blist">${rows.map(brow).join('')}</div>`:'')+pack;
 };
 /* Für dich */
-const FIELDS=[['anreise','Anreise','z. B. ICE 1234, 8:12 ab Hamburg Hbf'],['mitfahrt','Mitfahrt','z. B. fährt selbst, nimmt Rene mit'],['zimmer','Zimmer','z. B. mit Malte'],['ticket','Ticket','z. B. hat Jahreskarte'],['hinweis','Hinweis vom Reiseleiter','Sieht nur diese Person']];
+const FIELDS=[['anreise','Anreise','z. B. ICE 1234, 8:12 ab Hamburg Hbf'],['zimmer','Zimmer','z. B. mit Malte'],['ticket','Ticket','z. B. hat Jahreskarte'],['hinweis','Hinweis vom Reiseleiter','Sieht nur diese Person']];
 const LBL=Object.fromEntries(FIELDS.map(f=>[f[0],f[1]]));
 const meInfo=t=>{
   if(!PERS&&!PV)return null;
   const i=(PV?{}:INFO[t.id])||{},n=PV?'':NOTES[t.id],u='#'+t.id+'-ich';
-  const ks=['hinweis','anreise','mitfahrt','zimmer','ticket'].filter(k=>i[k]);
-  if(!ks.length&&!n)return {u,ic:'user',k:'Für dich',v:'Noch nichts eingetragen',s:'Anreise, Zimmer, eigene Notiz',s2:'Anreise, Zimmer, eigene Notiz',full:0};
-  const rest=ks.slice(1).map(k=>`${LBL[k].replace(' vom Reiseleiter','')}: ${i[k]}`);if(n)rest.push('Notiz');
-  return {u,ic:'user',k:'Für dich',tag:i.hinweis?'Hinweis':'',v:ks.length?i[ks[0]]:'Deine Notiz',s:rest.join(' · '),s2:[ks.length?i[ks[0]]:'Deine Notiz',...rest].join(' · '),full:1};
+  const ks=['hinweis','zimmer','ticket','anreise'].filter(k=>i[k]);
+  if(!ks.length&&!n)return {u,ic:'user',k:'Für dich',s:'Zimmer, Ticket, eigene Notiz',s2:'Zimmer, Ticket, eigene Notiz',full:0};
+  const all=ks.map(k=>k==='hinweis'?i[k]:`${LBL[k]}: ${i[k]}`);if(n)all.push('Deine Notiz');
+  return {u,ic:'user',k:'Für dich',s:all.join(' · '),s2:all.join(' · '),warn:!!i.hinweis,full:1};
 };
 const renderIch=()=>{
   const i=INFO[T.id]||{},n=NOTES[T.id]||'';
   $('ichs').textContent=T.name||T.title;$('ichback').href='#'+T.id+'-reise';
-  const rows=['mitfahrt','zimmer','ticket'].filter(k=>i[k]).map(k=>`<div class="irow"><small>${esc(LBL[k])}</small><b>${esc(i[k])}</b></div>`).join('');
+  const rows=['zimmer','ticket'].filter(k=>i[k]).map(k=>`<div class="irow"><small>${esc(LBL[k])}</small><b>${esc(i[k])}</b></div>`).join('');
   $('ich').innerHTML=(i.hinweis?`<div class="hl"><small>Hinweis vom Reiseleiter</small><p>${esc(i.hinweis)}</p></div>`:'')+
-    `<div class="irows">${rows||'<div class="irow empty">Mitfahrt, Zimmer und Ticket trägt der Reiseleiter ein. Bisher steht hier noch nichts.</div>'}</div>`+
+    `<div class="irows">${rows||'<div class="irow empty">Zimmer und Ticket trägt der Reiseleiter ein. Bisher steht hier noch nichts.</div>'}</div>`+
     `<h2>Deine Angaben</h2><form class="form" id="ichf" novalidate>
       <label for="ichan">Anreise<input id="ichan" maxlength="200" placeholder="${esc(FIELDS[0][2])}" value="${esc(i.anreise||'')}"></label>
       <label for="ichno">Eigene Notiz · nur du siehst sie<textarea id="ichno" maxlength="4000" placeholder="z. B. Geld abheben, Ladekabel">${esc(n)}</textarea></label>
@@ -828,7 +828,7 @@ const drawCrew=()=>{
   const el=$('crew');if(!el)return;const c=CREW[T.id];
   if(c===undefined){el.innerHTML='<div class="irow empty">Lädt …</div>';return}
   if(!c||!c.length){el.innerHTML='<div class="irow empty">Gerade nicht verfügbar.</div>';return}
-  el.innerHTML=c.map(p=>{const x=[p.mitfahrt,p.zimmer&&'Zimmer: '+p.zimmer].filter(Boolean).join(' · ');
+  el.innerHTML=c.map(p=>{const x=[p.zimmer&&'Zimmer: '+p.zimmer].filter(Boolean).join(' · ');
     return `<div class="irow"><b>${esc(p.name)}${p.is_me?'<span>du</span>':''}</b>${x?`<small>${esc(x)}</small>`:''}</div>`}).join('');
 };
 const loadCrew=async t=>{
@@ -1471,7 +1471,7 @@ const drawTrip=()=>{
     <label class="f">Titel<input id="pmt" maxlength="80" value="${esc(ED.name||'')}"></label>
     <label class="f">Text<input id="pmb" maxlength="240" placeholder="z. B. Treffpunkt jetzt 8:30 am Hauptbahnhof"></label>
     <p class="err" id="pmerr" role="status"></p><button type="button" class="btn sm" id="pmsend">Senden</button>`,o('msg')):'';
-  $('eform').innerHTML=(EDK.pub?'':pubBox)+msgBox+sec('vorschau','Vorschau','Ticket und Kacheln','<div id="pvbox" class="pv"></div>',o('vorschau'))+sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+(pers?sec('pers','Pro Person','Anreise, Mitfahrt, Zimmer',pers,o('pers')):'')+
+  $('eform').innerHTML=(EDK.pub?'':pubBox)+msgBox+sec('vorschau','Vorschau','Ticket und Kacheln','<div id="pvbox" class="pv"></div>',o('vorschau'))+sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+(pers?sec('pers','Pro Person','Anreise, Zimmer',pers,o('pers')):'')+
     sec('plan','Ablauf',ED.days.length+' Tage',plan,o('plan'))+
 sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
     sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
