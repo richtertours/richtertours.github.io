@@ -172,6 +172,17 @@ a.ev:active{transform:scale(.98)}
 .stay .sa a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;background:var(--sep);font-size:13px;font-weight:600}
 .stay .sa a:first-child{color:var(--acc)}
 .stay .sa a:active{transform:scale(.97)}
+a.sh{color:inherit}
+.stay .sh>svg{width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hrow{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--sep)}.hrow:first-child{border-top:0}.hrow b{font-weight:600}.hrow span{color:var(--mute);text-align:right}
+#hbody{padding-bottom:110px}
+.hinfo{background:var(--card);border-radius:20px;padding:16px 18px;margin-top:12px}
+.hinfo p{margin:0 0 10px;line-height:1.5}.hinfo p:last-child{margin:0}
+.hinfo a{color:var(--acc);font-weight:600;word-break:break-all}
+.hact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.hact a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:var(--card);font-weight:600}
+.hact a:first-child{background:var(--acc);color:#fff}
+.hact a:only-child{grid-column:1/-1}
 
 /* links */
 .lk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -523,6 +534,11 @@ a.btn{display:grid;place-content:center;text-decoration:none}
   <h1>Deine Notiz</h1>
   <p class="sub" id="ichs"></p>
   <div id="ich"></div>
+</section>
+
+<section class="view" id="v-hotel">
+  <div class="top"><a class="backbtn" id="hback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Übersicht</a></div>
+  <div id="hbody"></div>
 </section>
 
 <section class="view" id="v-warte">
@@ -902,17 +918,30 @@ const stayNav=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURI
 const stayOn=(t,d)=>(t.stays||[]).find(s=>s.in&&s.out&&s.in<=d&&d<s.out);
 const nightsOf=s=>s.in&&s.out?Math.max(0,Math.round((Date.parse(s.out)-Date.parse(s.in))/864e5)):0;
 const dShort=d=>wdShort(d)+' '+(+d.slice(8))+'.'+(+d.slice(5,7))+'.';
+/* Gleiches Hotel mehrmals (z. B. Do und So) = eine Zeile; Infotext/Zeiten vom ersten Eintrag, der welche hat */
+const stayGroups=t=>{const g=[];(t.stays||[]).filter(s=>s.n).forEach(s=>{const k=(s.n+'|'+(s.x||'')).toLowerCase();let e=g.find(y=>y.k===k);if(!e){e={k,s:{...s},l:[]};g.push(e)}else ['ci','co','u','q','i'].forEach(f=>{if(!e.s[f]&&s[f])e.s[f]=s[f]});e.l.push(s)});return g};
+const stayWhen=l=>l.map(x=>x.in&&x.out?(nightsOf(x)===1?dShort(x.in):dShort(x.in)+' – '+dShort(x.out)):'').filter(Boolean).join(' & ');
+/* Freitext: Absätze, Zeilenumbrüche, Links klickbar */
+const richTxt=v=>String(v||'').trim().split(/\n\s*\n/).map(p=>'<p>'+esc(p.trim()).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')}</a>`).replace(/\n/g,'<br>')+'</p>').join('');
+const renderHotel=i=>{
+  const g=stayGroups(T)[i];$('hback').href='#'+T.id+'-reise';
+  if(!g){location.replace('#'+T.id+'-reise');return}
+  const {s,l}=g,n=l.reduce((a,x)=>a+nightsOf(x),0);
+  const rows=[{k:stayWhen(l)||'Datum folgt',s:n?n+(n===1?' Nacht':' Nächte'):''},s.ci?{k:'Check-in',s:'ab '+s.ci}:null,s.co?{k:'Check-out',s:'bis '+s.co}:null].filter(Boolean);
+  $('hbody').innerHTML=`<h1>${esc(s.n)}</h1><p class="sub">${esc(s.x||T.name||T.title)}</p>
+    <div class="blist">${rows.map(r=>`<div class="hrow"><b>${esc(r.k)}</b>${r.s?`<span>${esc(r.s)}</span>`:''}</div>`).join('')}</div>
+    <div class="hact"><a href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation</a>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a>`:''}</div>
+    ${s.i?`<div class="hinfo">${richTxt(s.i)}</div>`:''}`;
+};
 const staysHTML=t=>{
-  const st=(t.stays||[]).filter(s=>s.n);if(!st.length)return '';
-  /* Gleiches Hotel mehrmals (z. B. Do und So) = eine Zeile */
-  const g=[];st.forEach(s=>{const k=(s.n+'|'+(s.x||'')).toLowerCase();let e=g.find(y=>y.k===k);if(!e){e={k,s,l:[]};g.push(e)}e.l.push(s)});
+  const g=stayGroups(t);if(!g.length)return '';
   const now=state(t).k==='now'?stayOn(t,dayKey(Date.now())):null;
-  return '<h2>Unterkunft</h2><div class="stays">'+g.map(({s,l})=>{
+  return '<h2>Unterkunft</h2><div class="stays">'+g.map(({s,l},gi)=>{
     const n=l.reduce((a,x)=>a+nightsOf(x),0);
-    const when=l.map(x=>x.in&&x.out?(nightsOf(x)===1?dShort(x.in):dShort(x.in)+' – '+dShort(x.out)):'').filter(Boolean).join(' & ');
+    const when=stayWhen(l);
     const times=[s.ci?'Check-in ab '+s.ci:'',s.co?'Check-out bis '+s.co:''].filter(Boolean).join(' · ');
     const tonight=now&&l.includes(now);
-    return `<div class="stay"><div class="sh">${ico('bed')}<span><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small>${times?`<small>${esc(times)}</small>`:''}</span>${tonight?'<span class="tg">Heute Nacht</span>':''}</div>
+    return `<div class="stay"><a class="sh" href="#${esc(t.id)}-hotel-${gi}">${ico('bed')}<span><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small>${times?`<small>${esc(times)}</small>`:''}</span>${tonight?'<span class="tg">Heute Nacht</span>':''}${CHEV}</a>
       <div class="sa"><a href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation</a>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a>`:''}</div></div>`}).join('')+'</div>';
 };
 /* Links stehen jetzt unten auf der Reise-Seite (kein eigener Reiter mehr). Tricount steht schon oben. */
@@ -1072,7 +1101,7 @@ document.addEventListener('submit',async e=>{
 });
 
 /* Plan: Standard „Für mich“ (allgemeine + eigene Punkte), umschaltbar auf „Alle“ */
-let DAYI=0,PALL=false;try{PALL=localStorage.getItem('rt-plan-all')==='1'}catch(e){}
+let HSEL=0;let DAYI=0,PALL=false;try{PALL=localStorage.getItem('rt-plan-all')==='1'}catch(e){}
 const drawSeg=()=>{const has=T.days.some(d=>d.it.some(x=>whoOf(x).length));$('pseg').hidden=!has;
   $('pseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.all==='1')===PALL)))};
 const showDay=i=>{
@@ -1181,10 +1210,10 @@ const route=()=>{
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
     paint('#ff5640');return}
-  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte)(?:-(\d))?$/);
-  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=m[3]!=null?+m[3]:(t?qtCur(t):0)}
+  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte|hotel)(?:-(\d+))?$/);
+  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=m[3]!=null?+m[3]:(t?qtCur(t):0);HSEL=+(m[3]||0)}
   if(!t){location.replace('#trips');return}
-  const views=viewsOf(t);if(v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'?'reise':v;
+  const views=viewsOf(t);if(v==='hotel'?!stayGroups(t)[HSEL]:v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'||v==='hotel'?'reise':v;
   $('navpack').style.display=hasPack(t)?'':'none';$('navcoaster').style.display=views.includes('coaster')?'':'none';
   $('nav').style.setProperty('--n',views.length);
   const wasPlan=T===t&&$('v-plan').classList.contains('on');
@@ -1195,6 +1224,7 @@ const route=()=>{
   document.querySelectorAll('nav a').forEach(a=>{a.href='#'+t.id+'-'+a.dataset.v;const on=a.dataset.v===nv;a.classList.toggle('on',on);a.setAttribute('aria-current',on?'page':'false')});
   $('ind').style.transform=`translateX(${views.indexOf(nv)*100}%)`;
   if(v==='ich')renderIch();
+  if(v==='hotel')renderHotel(HSEL);
   clearInterval(qtTimer);if(v==='warte'){renderWarte();qtTimer=setInterval(()=>{if(document.visibilityState==='visible')renderWarte()},3e4)}
   document.querySelector('main').scrollTop=0;
   if(nv==='plan'&&!wasPlan){const n=document.querySelector('#tl li.now');if(n&&n.previousElementSibling)n.previousElementSibling.scrollIntoView({block:'start'})}
@@ -1542,7 +1572,7 @@ const TPL={
   item:()=>['','','','',''],
   tile:()=>({t:'',s:'',u:'',ic:'info'}),
   link:()=>({t:'',s:'',u:''}),
-  stay:arr=>{const l=arr[arr.length-1],a=l&&l.out||(ED.start||'').slice(0,10);return {n:'',x:'',in:a,out:a?addDay(a):'',ci:'',co:'',u:'',q:''}},
+  stay:arr=>{const l=arr[arr.length-1],a=l&&l.out||(ED.start||'').slice(0,10);return {n:'',x:'',in:a,out:a?addDay(a):'',ci:'',co:'',u:'',q:'',i:''}},
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
   opt:()=>({label:'',date_from:'',date_to:''}),
   day:arr=>{const last=[...arr].filter(d=>d.d).sort((a,b)=>a.d.localeCompare(b.d)).pop();return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','','']]}}
@@ -1558,7 +1588,7 @@ const fixTrip=d=>{
   ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','',''].slice(0,5));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
-  d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',co:'',u:'',q:'',...s}));
+  d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',co:'',u:'',q:'',i:'',...s}));
   d.geo=Object.assign({q:''},d.geo||{});
   d.qt=Array.isArray(d.qt)?d.qt:[];
   d.shareCrew=d.shareCrew!==false;
@@ -1618,6 +1648,7 @@ const stayHTML=(c,s,j)=>{
     <div class="g2">${inp('Anreise',c+'.in',{type:'date'})}${inp('Abreise',c+'.out',{type:'date'})}</div>
     <div class="g2">${inp('Check-in ab',c+'.ci',{type:'time'})}${inp('Check-out bis',c+'.co',{type:'time'})}</div>
     ${inp('Website',c+'.u',{type:'url',ph:'https://'})}${inp('Für die Navigation',c+'.q',{ph:'leer = Name'})}
+    <label class="f">Infos (beim Antippen des Hotels)<textarea rows="8" data-p="${c}.i" placeholder="z. B. WLAN-Name, Frühstück 7–10 Uhr, Parken im Hof">${esc(s.i||'')}</textarea></label>
     <div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
 /* Tage: zugeklappt eine Zeile, Tagesfelder hinter „Tag bearbeiten“ */
@@ -1673,7 +1704,7 @@ const drawTrip=()=>{
   const json=`<details class="pp" data-s="json"${o('json')?' open':''}><summary><b>Für Profis</b><small>Alle Daten als JSON</small></summary><div class="bd"><textarea class="code" id="edjson" spellcheck="false" autocapitalize="off" aria-label="Alle Daten dieser Reise"></textarea><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p></div></details>`;
   const nLinks=ED.links.reduce((a,g)=>a+g.items.length,0);
   const nN=ED.stays.reduce((a,s)=>a+nightsOf(s),0);
-  const stays=`<div class="its">${ED.stays.map((s,j)=>stayHTML('stays.'+j,s,j)).join('')}</div>`+addb('Unterkunft','stays','stay')+'<p class="hintx">Steht in der Übersicht unter „Unterkunft“ und im Ablauf am Ende jedes Tages. Gleiches Hotel an zwei Terminen = zwei Einträge.</p>';
+  const stays=`<div class="its">${ED.stays.map((s,j)=>stayHTML('stays.'+j,s,j)).join('')}</div>`+addb('Unterkunft','stays','stay')+'<p class="hintx">Steht in der Übersicht unter „Unterkunft“, antippen zeigt die Infos. Im Ablauf steht es am Ende jedes Tages. Gleiches Hotel an zwei Terminen = zwei Einträge, die Infos reichen bei einem davon.</p>';
   const mehr=`<b class="subh">Kacheln</b>${tiles}<b class="subh">Packliste und Coaster</b>${extras}${json}`;
   const msgBox=EDK.id&&!draft?`<a class="arow" href="#edit-nachricht-${esc(EDK.id)}"><span class="main"><b>Nachricht an die Mitreisenden</b><small>Benachrichtigung aufs Handy</small></span>${CHEV}</a>`:'';
   const nIt=ED.days.reduce((a,d)=>a+d.it.length,0);
@@ -1730,7 +1761,7 @@ const normTrip=()=>{
   d.qt=(d.qt||[]).filter(q=>+q.id>0).map(q=>{const x=(QTL||[]).find(y=>+y.id===+q.id);const z={id:+q.id,n:x?x.n:q.n||'Park '+q.id};if(q.d)z.d=q.d;return z});
   if(!d.qt.length)delete d.qt;
   d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
-  d.stays=(d.stays||[]).map(s=>{const z={};['n','x','in','out','ci','co','u','q'].forEach(k=>{const v=T_(s[k]);if(v)z[k]=v});return z}).filter(s=>s.n);
+  d.stays=(d.stays||[]).map(s=>{const z={};['n','x','in','out','ci','co','u','q','i'].forEach(k=>{const v=T_(s[k]);if(v)z[k]=v});return z}).filter(s=>s.n);
   d.stays.forEach(s=>{if(s.in&&s.out&&s.out<=s.in)throw `Bei „${s.n}“ muss die Abreise nach der Anreise liegen.`;if(s.u&&!/^https?:\/\//i.test(s.u))s.u='https://'+s.u});
   d.stays.sort((a,b)=>(a.in||'').localeCompare(b.in||''));if(!d.stays.length)delete d.stays;
   d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
