@@ -498,7 +498,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
   <p class="sub" id="ps"></p>
   <div class="seg" id="pseg" role="group" aria-label="Was zeigen" hidden><button type="button" data-all="0">Für mich</button><button type="button" data-all="1">Alle</button></div>
   <div class="chips" id="chips" role="tablist" aria-label="Tage"></div>
-  <p class="clg" id="clg" hidden><i></i>Convention-Tag</p>
+  <p class="clg" id="clg" hidden><i></i><span id="clgt">Besonderer Tag</span></p>
   <div class="dayhd"><h3 id="dh"></h3><span class="pill" id="dp"></span></div>
   <ul class="tl" id="tl"></ul>
 </section>
@@ -1008,7 +1008,7 @@ $('pseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
 const renderPlan=()=>{
   $('v-plan').classList.toggle('solo',T.days.length===1);
-  $('clg').hidden=!T.days.some(d=>d.con);
+  $('clg').hidden=!T.days.some(d=>d.con);$('clgt').textContent=T.conLabel||'Besonderer Tag';
   $('ps').textContent=T.sub;showDay(0);
 };
 
@@ -1525,9 +1525,9 @@ const drawTrip=()=>{
   const plan=ED.days.map((d,i)=>{const b='days.'+i;return `<div class="grp"><h4>${d.d?esc(fmt(d.d,{weekday:'long',day:'numeric',month:'long'})):'Ideen (ohne Datum)'}<span class="mb">${i?ub(b):''}${xb(b)}</span></h4>
     <div class="g2">${inp('Datum (leer = Ideen)',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
     <div class="g2">${inp('Überschrift',b+'.w',{ph:'z. B. Anreise'})}${d.d?inp('Ort (Rückseite)',b+'.o',{ph:'z. B. Berlin'}):''}</div>
-    <div class="chk">${cb('Convention-Tag (grün)',b+'.con')}</div>
+    <div class="chk">${cb('Tag hervorheben (grün)',b+'.con')}</div>
     <div class="its">${d.it.map((it,j)=>itemHTML(`${b}.it.${j}`,it,j)).join('')}</div>
-    ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day')+(ED.days.length?'<p class="hintx">Programmpunkt antippen zum Bearbeiten.</p>':'');
+    ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day')+(ED.days.some(d=>d.con)?inp('Grüne Tage heißen','conLabel',{ph:'Besonderer Tag'})+'<p class="hintx">Steht im Ablauf als Erklärung, z. B. Convention-Tag, Hochzeit, Konzert.</p>':'')+(ED.days.length?'<p class="hintx">Programmpunkt antippen zum Bearbeiten.</p>':'');
   const tiles=ED.tiles.map((t,i)=>{const b='tiles.'+i;return `<div class="grp"><div class="g2x">${inp('Titel',b+'.t')}${inp('Text',b+'.s')}${xb(b)}</div><div class="g2">${inp('Link',b+'.u',{type:'url',ph:'https://'})}<label class="f">Symbol<select data-p="${b}.ic">${Object.entries(IC_N).map(([k,v])=>`<option value="${k}"${t.ic===k?' selected':''}>${v}</option>`).join('')}</select></label></div></div>`}).join('')+addb('Kachel','tiles','tile')+'<p class="hintx">Nur für Infos, die nicht schon als Link dastehen.</p>';
   const links=ED.links.map((g,i)=>{const b='links.'+i;return `<div class="grp"><div class="g2x" style="grid-template-columns:minmax(0,1fr) auto">${inp('Gruppe',b+'.g',{ph:'z. B. Park'})}${xb(b)}</div>
     ${g.items.map((l,j)=>{const c=`${b}.items.${j}`;return `<div class="it"><div class="g2">${inp('Titel',c+'.t')}${inp('Text',c+'.s')}</div>${inp('Link',c+'.u',{type:'url',ph:'https://'})}<div class="chk">${cb('breit',c+'.wide')}${cb('fehlt noch',c+'.miss')}</div><div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
@@ -1587,6 +1587,7 @@ const normTrip=()=>{
   d.sub=T_(d.sub)||rangeTxt(sd,ed);d.mode=T_(d.mode)||(n===1?'Tagestrip':n+' Tage');
   if(!/^#[0-9a-f]{6}$/i.test(d.color||''))d.color='#3b5bdb';
   d.facts=d.facts.map(f=>[T_(f[0]),T_(f[1])]).filter(f=>f[0]||f[1]);
+  d.conLabel=T_(d.conLabel);if(!d.conLabel||!d.days.some(x=>x.con))delete d.conLabel;
   d.days=d.days.map(x=>{
     const it=x.it.map(i=>{const a=Array.from(i,T_);while(a.length>2&&!a[a.length-1])a.pop();return a}).filter(a=>a[1]);
     const y={...x,w:T_(x.w),tag:T_(x.tag),o:T_(x.o),it};if(!y.o||!y.d)delete y.o;
@@ -1910,7 +1911,7 @@ $('eform').addEventListener('change',e=>{
     }catch(x){$('jerr').textContent='Das ist kein gültiges JSON. Nichts geändert.'}
     return}
   edInput(e);
-  if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.d$/.test(e.target.dataset.p||''))drawTrip();
+  if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.(d|con)$/.test(e.target.dataset.p||''))drawTrip();
   if(EDK&&EDK.kind==='umfrage'&&e.target.dataset.p==='kind')drawPoll();
 });
 $('eform').addEventListener('click',async e=>{
