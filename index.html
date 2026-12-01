@@ -782,13 +782,29 @@ const loadQt=async id=>{
 const qtGet=id=>{const o=QT[id];if(!o||(!o.loading&&Date.now()-(o.at||0)>9e4))loadQt(id);return QT[id]};
 const rideN=n=>n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s\-'’(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):n;
 const hm=iso=>iso?new Date(iso).toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'';
+const qtCur=t=>{
+  const ps=qtParks(t);if(ps.length<2)return 0;
+  const today=dayKey(Date.now());
+  let i=ps.findIndex(p=>p.d===today);if(i>=0)return i;
+  const day=(t.days||[]).find(d=>d.d===today);
+  if(day){const now=Date.now();let best=-1,bt=-1,first=-1;let last='07:00';
+    (day.it||[]).forEach(it=>{let tm=/^\d\d:\d\d$/.test(it[0])?it[0]:(SLOT[it[0]]||last);if(tm<last)tm=last;last=tm;
+      const txt=(it[1]+' '+(it[2]||'')).toLowerCase(),j=ps.findIndex(p=>txt.includes(p.n.toLowerCase().split(/[\s(]/)[0]));
+      if(j<0)return;if(first<0)first=j;const a=+at(today,tm);if(a<=now&&a>=bt){bt=a;best=j}});
+    if(best>=0)return best;if(first>=0)return first;
+    const w=((day.w||'')+' '+(day.tag||'')).toLowerCase();i=ps.findIndex(p=>w.includes(p.n.toLowerCase().split(/[\s(]/)[0]));if(i>=0)return i}
+  ps.forEach(p=>qtGet(p.id));
+  i=ps.findIndex(p=>QT[p.id]&&QT[p.id].d&&QT[p.id].d.open);return i>=0?i:0;
+};
 const qtTiles=t=>{
   const ps=qtParks(t);if(!ps.length)return [];
   if(state(t).k==='past')return [];
   const live=!(t.id==='vorschau'||t!==T&&EDK&&t.id===EDK.id);
-  return ps.map((p,i)=>{
+  /* Mehrere Parks: eine Kachel für den aktuellen Park (Tag aus dem Verwalten, sonst laut Ablauf, sonst der geöffnete) */
+  const i=live?qtCur(t):0,p=ps[i];
+  return [p].map(p=>{
     const u='#'+t.id+'-warte'+(i?'-'+i:''),k='Wartezeiten'+(ps.length>1?' · '+p.n.split(' ')[0]:''),base={u,ic:'clock',k,big:1};
-    if(!live)return btile({...base,v:'Live',s:p.n});
+    if(!live)return btile({...base,v:'Live',s:ps.map(x=>x.n).join(' · ')});
     const o=qtGet(p.id)||{};
     if(!o.d)return btile({...base,v:o.err?'–':'…',s:o.err?'Gerade nicht erreichbar':p.n});
     const op=o.d.rides.filter(r=>r.o);
@@ -1132,7 +1148,7 @@ const route=()=>{
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
     paint('#ff5640');return}
   const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte)(?:-(\d))?$/);
-  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=+(m[3]||0)}
+  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=m[3]!=null?+m[3]:(t?qtCur(t):0)}
   if(!t){location.replace('#trips');return}
   const views=viewsOf(t);if(v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'?'reise':v;
   $('navpack').style.display=hasPack(t)?'':'none';$('navcoaster').style.display=views.includes('coaster')?'':'none';
@@ -1523,8 +1539,8 @@ const qtField=()=>{
   if(!QTL)loadQtList();
   const rows=ED.qt.map((q,i)=>{const b='qt.'+i,list=[...(QTL||[])];
     if(q.id&&!list.some(x=>+x.id===+q.id))list.unshift({id:q.id,n:q.n||'Park '+q.id,c:''});
-    return `<div class="g2x" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">Park für Live-Wartezeiten<select data-p="${b}.id"><option value="">${QTL?'Park wählen':'Liste lädt …'}</option>${list.map(x=>`<option value="${+x.id}"${+x.id===+q.id?' selected':''}>${esc(x.n)}${x.c?' · '+esc(x.c):''}</option>`).join('')}</select></label>${xb(b)}</div>`}).join('');
-  return rows+addb('Park für Wartezeiten','qt','qt')+'<p class="hintx">Die Reise bekommt eine Kachel mit den Live-Wartezeiten. Nicht jeder Park ist dabei (z. B. Karls fehlt).</p>';
+    return `<div class="g2x" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">Park für Live-Wartezeiten<select data-p="${b}.id"><option value="">${QTL?'Park wählen':'Liste lädt …'}</option>${list.map(x=>`<option value="${+x.id}"${+x.id===+q.id?' selected':''}>${esc(x.n)}${x.c?' · '+esc(x.c):''}</option>`).join('')}</select></label>${xb(b)}</div>${ED.qt.length>1?inp('An welchem Tag (optional)',b+'.d',{type:'date'}):''}`}).join('');
+  return rows+addb('Park für Wartezeiten','qt','qt')+'<p class="hintx">Die Reise bekommt eine Kachel mit den Live-Wartezeiten. Nicht jeder Park ist dabei (z. B. Karls fehlt). Bei mehreren Parks zeigt die Kachel den Park des Tages, sonst den laut Plan oder den, der gerade offen hat.</p>';
 };
 /* Tricount hat ein eigenes Feld (ED.tc); in den gespeicherten Daten bleibt es ein Link mit tricount:1 */
 const splitTc=d=>{
@@ -1662,7 +1678,7 @@ const normTrip=()=>{
     return y;
   }).filter(y=>y.d||y.it.length).sort((a,b)=>(a.d?0:1)-(b.d?0:1)||(a.d||'').localeCompare(b.d||''));
   if(!d.days.some(x=>x.d))d.days.unshift({d:sd,k:wdShort(sd),n:String(+sd.slice(8)),w:d.name,tag:'',it:[]});
-  d.qt=(d.qt||[]).filter(q=>+q.id>0).map(q=>{const x=(QTL||[]).find(y=>+y.id===+q.id);return {id:+q.id,n:x?x.n:q.n||'Park '+q.id}});
+  d.qt=(d.qt||[]).filter(q=>+q.id>0).map(q=>{const x=(QTL||[]).find(y=>+y.id===+q.id);const z={id:+q.id,n:x?x.n:q.n||'Park '+q.id};if(q.d)z.d=q.d;return z});
   if(!d.qt.length)delete d.qt;
   d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
   d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
