@@ -966,12 +966,30 @@ const showLogin=()=>{
   $('lform').hidden=pending;$('noacc').hidden=!pending;
   $('lsub').textContent=pending?'Fast geschafft.':'Melde dich an, um deine Reisen zu sehen.';
 };
+let lastLoad=0;
 const refresh=async user=>{
-  const d=await fetchData(user);
+  const d=await fetchData(user);lastLoad=Date.now();
   if(!d.me){pending=true;setData({});writeCache(null);route();return}
   pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();
 };
+/* Zurück in der App (z. B. aus dem Hintergrund): still neu laden, nur neu zeichnen, wenn sich etwas geändert hat */
+const quietRefresh=async()=>{
+  if(!sb||!ME||Date.now()-lastLoad<6e4)return;
+  const h=location.hash.slice(1),a=document.activeElement;
+  if(/^(admin|edit-)/.test(h)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  lastLoad=Date.now();
+  try{const s=(await sb.auth.getSession()).data.session;if(!s)return;
+    const d=await fetchData(s.user);if(!d.me)return;
+    if(JSON.stringify(d)===JSON.stringify(DATA))return;
+    const id=T&&T.id,sc=document.querySelector('main').scrollTop;
+    setData(d);writeCache(d);T=null;route();
+    if(id&&T&&T.id===id)document.querySelector('main').scrollTop=sc;
+  }catch(e){}
+};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')quietRefresh()});
+window.addEventListener('online',quietRefresh);
 const boot=async()=>{
+  if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
   const c=readCache();
   if(c&&c.me){setData(c);route()}
   if(!sb){if(!c)showLogin(),$('lerr').textContent='Keine Verbindung. Bitte später nochmal öffnen.';return}
@@ -1160,7 +1178,7 @@ const bakAdm=()=>{
   if(BAK===false)return '<p class="bakinfo">Sicherungen konnten nicht geladen werden. Bist du online?</p>';
   const row=f=>{const k=(f.name.match(/_([a-z-]+)\.sql$/)||[])[1];
     return `<div class="arow bak"><span class="main"><b>${esc(bakWhen(f))}</b><small>${esc(BKIND[k]||'Sicherung')} · ${Math.max(1,Math.round(f.size/1024))} KB</small></span><button type="button" class="mbtn" data-bdl="${esc(f.name)}">Laden</button><button type="button" class="mbtn" data-brs="${esc(f.name)}">Zurück&shy;spielen</button></div>`};
-  return `<p class="bakinfo">Jede Nacht um 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p>`+
+  return `<p class="bakinfo">Jede Nacht gegen 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Eigene Notizen bleiben privat und sind nicht dabei. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p>`+
     `<button type="button" class="newbtn" id="baknow" style="width:100%;background:none;cursor:pointer;font-family:inherit">+ Jetzt sichern</button>`+
     (BAK.length?BAK.map(row).join(''):'<p class="bakinfo">Noch keine Sicherung vorhanden.</p>');
 };
