@@ -783,7 +783,7 @@ document.addEventListener('click',async e=>{
     const a=b.dataset.push;
     if(a==='on'){const r=await pushOn();if(r!=='wait')toast('Benachrichtigungen an')}
     else if(a==='off'){await pushOff();toast('Benachrichtigungen aus')}
-    else{await pushFn({action:'test'});toast(RTA?'Test kommt in den nächsten Minuten':'Test ist unterwegs')}
+    else{await pushFn({action:'test'});if(RTA&&RTA.pollNow){setTimeout(()=>RTA.pollNow(),800);toast('Test ist unterwegs')}else toast(RTA?'Test kommt in den nächsten Minuten':'Test ist unterwegs')}
   }catch(err){toast(err.message==='perm'?'Nicht erlaubt. Im Browser freigeben.':'Hat nicht geklappt. Bist du online?')}
   finally{pushBusy=false;b.disabled=false;drawPush()}
 });
