@@ -1782,19 +1782,19 @@ $('eform').addEventListener('click',async e=>{
 const drawMsg=()=>{
   const today=dayKey(Date.now()),trips=ADM.trips.filter(t=>t.data.end.slice(0,10)>=today&&t.published!==false);
   const cnt=id=>ADM.tm.filter(x=>x.trip_id===id&&x.email!==MYMAIL).length,others=ADM.people.filter(p=>p.email!==MYMAIL);
-  $('eform').innerHTML=`<div class="box2"><label class="f">An<select data-p="to"><option value="alle"${ED.to==='alle'?' selected':''}>Alle (${others.length})</option>${trips.map(t=>`<option value="t:${esc(t.id)}"${ED.to==='t:'+t.id?' selected':''}>Mitreisende ${esc(t.data.name||t.data.title)} (${cnt(t.id)})</option>`).join('')}<option value="wahl"${ED.to==='wahl'?' selected':''}>Einzelne Personen …</option></select></label>
+  $('eform').innerHTML=`<div class="box2"><label class="f">An<select data-p="to"><option value="alle"${ED.to==='alle'?' selected':''}>Alle (${others.length} + du)</option>${trips.map(t=>`<option value="t:${esc(t.id)}"${ED.to==='t:'+t.id?' selected':''}>Mitreisende ${esc(t.data.name||t.data.title)} (${cnt(t.id)} + du)</option>`).join('')}<option value="wahl"${ED.to==='wahl'?' selected':''}>Einzelne Personen …</option></select></label>
     ${ED.to==='wahl'?memChk(others.map(p=>[p.email,p.name]),EDK.mem):''}
     ${inp('Titel','title',{ph:'z. B. Walibi Winter'})}
     <label class="f">Text<textarea data-p="body" maxlength="240" style="min-height:90px" placeholder="z. B. Treffpunkt jetzt 8:30 am Hauptbahnhof">${esc(ED.body||'')}</textarea></label>
-    <p class="hintx">Kommt bei allen an, die Benachrichtigungen eingeschaltet haben. Du selbst bekommst sie nicht.</p></div>`;
+    <p class="hintx">Kommt bei allen an, die Benachrichtigungen eingeschaltet haben. Du bekommst sie immer mit, so siehst du, dass sie rausgegangen ist.</p></div>`;
 };
 const sendMsg=async()=>{
   const title=T_(ED.title).slice(0,80),body=T_(ED.body).slice(0,240);if(!title)throw 'Bitte einen Titel eingeben.';
   let em,trip=null;
   if(ED.to==='alle')em=ADM.people.map(p=>p.email);else if(ED.to==='wahl')em=[...EDK.mem];else{trip=ED.to.slice(2);em=ADM.tm.filter(x=>x.trip_id===trip).map(x=>x.email)}
-  em=em.filter(x=>x!==MYMAIL);if(!em.length)throw 'Bitte mindestens eine Person auswählen.';
+  em=em.filter(x=>x!==MYMAIL);if(!em.length)throw 'Bitte mindestens eine Person auswählen.';em.push(MYMAIL);
   let r;try{r=await pushFn({action:'send',emails:em,title,body,...(trip?{trip_id:trip}:{})})}catch(e){throw 'Senden hat nicht geklappt. Bist du online?'}
-  const n=(r&&r.people)||em.length;EDK.okMsg=`Gesendet an ${n} ${n===1?'Person':'Personen'}`;
+  const n=((r&&r.people)||em.length)-1;EDK.okMsg=`Gesendet an ${n} ${n===1?'Person':'Personen'} und dich`;
   return '#admin-reisen';
 };
 
