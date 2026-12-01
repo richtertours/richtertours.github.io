@@ -458,9 +458,9 @@ a.btn{display:grid;place-content:center;text-decoration:none}
       <label for="lpw">Passwort<input id="lpw" type="password" autocomplete="current-password" required></label>
       <p class="err" id="lerr" role="alert"></p>
       <button class="btn" id="lbtn" type="submit">Anmelden</button>
-      <button type="button" class="lforgot" id="lforgot" aria-expanded="false" onclick="var h=document.getElementById('lfhint');h.hidden=!h.hidden;this.setAttribute('aria-expanded',!h.hidden)">Passwort vergessen?</button>
+      <button type="button" class="lforgot" id="lforgot" aria-expanded="false" onclick="var h=document.getElementById('lfhint');h.hidden=!h.hidden;document.getElementById('lzug').hidden=!h.hidden;this.setAttribute('aria-expanded',!h.hidden)">Passwort vergessen?</button>
       <p class="lfhint" id="lfhint" hidden>Kein Problem. Sag Janek Bescheid, er setzt dir ein neues Passwort, und du meldest dich damit hier an.</p>
-      <p class="hintx" style="margin:4px 0 0;text-align:center">Zugang bekommst du von Janek.</p>
+      <p class="hintx" id="lzug" style="margin:4px 0 0;text-align:center">Zugang bekommst du von Janek.</p>
     </form>
     <div class="form" id="noacc" hidden>
       <p style="margin:0">Du bist angemeldet, aber noch für keine Reise freigeschaltet. Sag Janek Bescheid.</p>
