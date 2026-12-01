@@ -286,6 +286,17 @@ a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .irow{background:var(--card);border-radius:16px;padding:12px 14px}
 .irow small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
 .irow b{font-weight:600}
+.wtop{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px}
+.wsel{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.wsel button{flex:none;border:0;border-radius:99px;height:34px;padding:0 14px;background:var(--card);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer}
+.wsel button.on{background:var(--acc);color:#fff}
+.wl{display:grid;gap:6px}
+.wr{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:11px 14px}
+.wr .main{flex:1;min-width:0}.wr b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}.wr small{color:var(--mute);font-size:12px}
+.wr .m{font:600 17px Unbounded,sans-serif;white-space:nowrap}.wr .m small{font:500 11px Inter,sans-serif;margin-left:3px}
+.wr.hi .m{color:var(--acc)}
+.wr.off{background:transparent;border:1px solid var(--sep);padding:9px 14px}.wr.off b{font-weight:500;color:var(--mute)}
+.wsrc{margin-top:18px;text-align:center}.wsrc a{text-decoration:underline}
 .irow.empty{color:var(--mute);font-size:14px}
 .form textarea{font:16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:14px;min-height:110px;padding:12px 14px;width:100%;resize:vertical}
 .form textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
@@ -373,6 +384,13 @@ a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
   <h1>Für dich</h1>
   <p class="sub" id="ichs"></p>
   <div id="ich"></div>
+</section>
+
+<section class="view" id="v-warte">
+  <div class="top"><a class="backbtn" id="wback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Reise</a><button class="status" id="wre" type="button" style="border:0;background:none;cursor:pointer;font:inherit;font-size:13px;color:var(--mute)">Aktualisieren</button></div>
+  <h1>Wartezeiten</h1>
+  <p class="sub" id="ws"></p>
+  <div id="wbody"></div>
 </section>
 
 <section class="view" id="v-umfrage">
@@ -581,6 +599,54 @@ const wxTile=t=>{
   if(w.err)return card({...base,k,v:'–',s:'Gerade nicht erreichbar'});
   return card({...base,k,v:`${w.hi}° / ${w.lo}°`,s:WMO(w.code)+(w.rain!=null?` · ${w.rain} % Regenrisiko`:'')});
 };
+/* Live-Wartezeiten über die Edge Function „wartezeiten“ (Daten: Queue-Times.com). Kachel nur an Reisetagen. */
+const QT={};let QSEL=0,qtTimer=0;
+const qtParks=t=>(Array.isArray(t.qt)?t.qt:[]).filter(p=>p&&+p.id>0);
+const qtDay=t=>{const d=dayKey(Date.now());return state(t).k!=='past'&&d>=t.start.slice(0,10)&&d<=t.end.slice(0,10)};
+const loadQt=async id=>{
+  const o=QT[id]||(QT[id]={});if(o.loading)return;o.loading=1;
+  try{const r=await sb.functions.invoke('wartezeiten',{body:{park:+id}});if(r.error||!r.data||!r.data.rides)throw 0;Object.assign(o,{d:r.data,err:0})}
+  catch(e){o.err=1}
+  o.loading=0;o.at=Date.now();
+  if(T&&qtParks(T).some(p=>+p.id===+id)){renderBento();if($('v-warte').classList.contains('on'))renderWarte()}
+};
+const qtGet=id=>{const o=QT[id];if(!o||(!o.loading&&Date.now()-(o.at||0)>9e4))loadQt(id);return QT[id]};
+const rideN=n=>n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s\-'’(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):n;
+const hm=iso=>iso?new Date(iso).toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'';
+const qtTiles=t=>{
+  const ps=qtParks(t);if(!ps.length)return [];
+  if(state(t).k==='past')return [];
+  const live=qtDay(t)&&!(t.id==='vorschau'||t!==T&&EDK&&t.id===EDK.id);
+  return ps.map((p,i)=>{
+    const u='#'+t.id+'-warte'+(i?'-'+i:''),k='Wartezeiten'+(ps.length>1?' · '+p.n.split(' ')[0]:''),base={u,ic:'clock',k,big:1};
+    if(!live)return card({...base,v:'Live',s:p.n+' · am Reisetag'});
+    const o=qtGet(p.id)||{};
+    if(!o.d)return card({...base,v:o.err?'–':'…',s:o.err?'Gerade nicht erreichbar':p.n});
+    const op=o.d.rides.filter(r=>r.o);
+    if(!op.length)return card({...base,v:'Zu',s:'Gerade keine Bahn offen'});
+    const avg=Math.round(op.reduce((a,r)=>a+r.w,0)/op.length);
+    return card({...base,v:`Ø ${avg} Min`,s:`${op.length} offen · Stand ${hm(o.d.updated)}`});
+  });
+};
+const renderWarte=()=>{
+  const ps=qtParks(T);$('wback').href='#'+T.id+'-reise';
+  if(QSEL>=ps.length)QSEL=0;
+  const p=ps[QSEL];if(!p){$('ws').textContent='';$('wbody').innerHTML='<p class="hintx">Für diese Reise ist kein Park hinterlegt.</p>';return}
+  const o=qtGet(p.id)||{};
+  $('ws').textContent=p.n+(o.d&&o.d.updated?' · Stand '+hm(o.d.updated):'');
+  const sel=ps.length>1?`<div class="wsel">${ps.map((x,i)=>`<button type="button" data-qs="${i}" class="${i===QSEL?'on':''}">${esc(x.n)}</button>`).join('')}</div>`:'';
+  let body;
+  if(!o.d)body=`<p class="hintx">${o.err?'Die Wartezeiten sind gerade nicht erreichbar. Gleich nochmal versuchen.':'Lädt …'}</p>`;
+  else{
+    const op=o.d.rides.filter(r=>r.o).sort((a,b)=>a.w-b.w||a.n.localeCompare(b.n)),cl=o.d.rides.filter(r=>!r.o).sort((a,b)=>a.n.localeCompare(b.n));
+    const row=r=>`<div class="wr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small></span>`:''}</div>`;
+    body=(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}</div>`)+
+      (cl.length&&op.length?`<h2>Geschlossen · ${cl.length}</h2><div class="wl">${cl.map(row).join('')}</div>`:'');
+  }
+  $('wbody').innerHTML=(sel?`<div class="wtop">${sel}</div>`:'')+body+`<p class="hintx wsrc"><a href="https://queue-times.com/parks/${+p.id}" target="_blank" rel="noopener">Powered by Queue-Times.com</a></p>`;
+};
+$('wbody').addEventListener('click',e=>{const b=e.target.closest('[data-qs]');if(b){QSEL=+b.dataset.qs;renderWarte()}});
+$('wre').addEventListener('click',()=>{const p=qtParks(T)[QSEL];if(p){QT[p.id]&&(QT[p.id].at=0);loadQt(p.id);renderWarte()}});
 const credAll=t=>(t.parks||[]).reduce((a,p)=>a+p.c.length,0);
 let cred={};
 const ckey=()=>'trip-cred-'+T.id;
@@ -612,7 +678,7 @@ const nextUp=(t=T)=>{
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN())};
 const bentoHTML=(T,n,cn)=>{
   const tc=T.links.flatMap(g=>g.items).find(l=>l.tricount);
-  const small=[wxTile(T),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.map(tile)].filter(Boolean);
+  const small=[wxTile(T),...qtTiles(T),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.map(tile)].filter(Boolean);
   if(small.length%2)small[small.length-1]=small[small.length-1].replace('class="tile"','class="tile wide"');
   return (()=>{const nu=nextUp(T);return nu?card({u:'#'+T.id+'-plan',ic:'cal',wide:1,tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):''})()+
    small.join('')+meTile(T)+
@@ -840,10 +906,10 @@ const route=()=>{
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
     paint('#ff5640');return}
-  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich)$/);
-  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2]}
+  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte)(?:-(\d))?$/);
+  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=+(m[3]||0)}
   if(!t){location.replace('#trips');return}
-  const views=viewsOf(t);if(v==='ich'?!PERS:!views.includes(v))v='reise';const nv=v==='ich'?'reise':v;
+  const views=viewsOf(t);if(v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'?'reise':v;
   $('navpack').style.display=hasPack(t)?'':'none';$('navcoaster').style.display=views.includes('coaster')?'':'none';
   $('nav').style.setProperty('--n',views.length);
   openTrip(t);
@@ -852,6 +918,7 @@ const route=()=>{
   document.querySelectorAll('nav a').forEach(a=>{a.href='#'+t.id+'-'+a.dataset.v;const on=a.dataset.v===nv;a.classList.toggle('on',on);a.setAttribute('aria-current',on?'page':'false')});
   $('ind').style.transform=`translateX(${views.indexOf(nv)*100}%)`;
   if(v==='ich')renderIch();
+  clearInterval(qtTimer);if(v==='warte'){renderWarte();qtTimer=setInterval(()=>{if(document.visibilityState==='visible')renderWarte()},3e4)}
   document.querySelector('main').scrollTop=0;
 };
 
@@ -1120,6 +1187,7 @@ const sec=(k,title,hint,body,open)=>`<details data-s="${k}"${open?' open':''}><s
 const memChk=(items,sel)=>`<div class="chk">${items.map(([k,l])=>`<label><input type="checkbox" data-mem="${esc(k)}"${sel.has(k)?' checked':''}>${esc(l)}</label>`).join('')}</div>`;
 
 const TPL={
+  qt:()=>({id:'',n:''}),
   fact:()=>['',''],
   item:()=>['','','',''],
   tile:()=>({t:'',s:'',u:'',ic:'info'}),
@@ -1140,10 +1208,23 @@ const fixTrip=d=>{
   d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','',''].slice(0,4));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
   d.geo=Object.assign({q:''},d.geo||{});
+  d.qt=Array.isArray(d.qt)?d.qt:[];
   d.shareCrew=d.shareCrew!==false;
   return d;
 };
 let EDopen=null;
+/* Parkliste für Live-Wartezeiten (Queue-Times, Europa), einmal pro Sitzung */
+let QTL=null,qtlBusy=0;
+const loadQtList=async()=>{if(QTL||qtlBusy)return;qtlBusy=1;
+  try{const r=await sb.functions.invoke('wartezeiten',{body:{action:'parks'}});if(Array.isArray(r.data))QTL=r.data}catch(e){}
+  qtlBusy=0;if(QTL&&EDK&&EDK.kind==='reise'&&ED)drawTrip()};
+const qtField=()=>{
+  if(!QTL)loadQtList();
+  const rows=ED.qt.map((q,i)=>{const b='qt.'+i,list=[...(QTL||[])];
+    if(q.id&&!list.some(x=>+x.id===+q.id))list.unshift({id:q.id,n:q.n||'Park '+q.id,c:''});
+    return `<div class="g2x" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">Park für Live-Wartezeiten<select data-p="${b}.id"><option value="">${QTL?'Park wählen':'Liste lädt …'}</option>${list.map(x=>`<option value="${+x.id}"${+x.id===+q.id?' selected':''}>${esc(x.n)}${x.c?' · '+esc(x.c):''}</option>`).join('')}</select></label>${xb(b)}</div>`}).join('');
+  return rows+addb('Park für Wartezeiten','qt','qt')+'<p class="hintx">Am Reisetag zeigt die App eine Kachel mit den Live-Wartezeiten. Nicht jeder Park ist dabei (z. B. Karls fehlt).</p>';
+};
 const drawTrip=()=>{
   const prev=$('eform').querySelectorAll('details[data-s]');
   const open=new Set(prev.length?[...prev].filter(d=>d.open).map(d=>d.dataset.s):['basis']);
@@ -1156,7 +1237,7 @@ const drawTrip=()=>{
     `<div class="g2">${inp('Von (Kürzel)','from.0',{ph:'BER'})}${inp('Von (klein)','from.1',{ph:'Zoo · Do abends'})}</div>`+
     `<div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>`+
     inp('Dauer unten rechts','mode',{ph:'leer = automatisch'})+
-    inp('Ort fürs Wetter','geo.q',{ph:'z. B. Wavre'})+'<p class="hintx">Die Vorhersage lädt die App selbst, etwa zwei Wochen vor der Reise.</p>';
+    inp('Ort fürs Wetter','geo.q',{ph:'z. B. Wavre'})+'<p class="hintx">Die Vorhersage lädt die App selbst, etwa zwei Wochen vor der Reise.</p>'+qtField();
   const who=memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)+'<p class="hintx">Nur angehakte Personen sehen die Reise.</p>';
   const plan=ED.days.map((d,i)=>{const b='days.'+i;return `<div class="grp"><h4>${d.d?esc(fmt(d.d,{weekday:'long',day:'numeric',month:'long'})):'Ideen (ohne Datum)'}<span class="mb">${i?ub(b):''}${xb(b)}</span></h4>
     <div class="g2">${inp('Datum (leer = Ideen)',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
@@ -1222,6 +1303,8 @@ const normTrip=()=>{
     return y;
   }).filter(y=>y.d||y.it.length).sort((a,b)=>(a.d?0:1)-(b.d?0:1)||(a.d||'').localeCompare(b.d||''));
   if(!d.days.some(x=>x.d))d.days.unshift({d:sd,k:wdShort(sd),n:String(+sd.slice(8)),w:d.name,tag:'',it:[]});
+  d.qt=(d.qt||[]).filter(q=>+q.id>0).map(q=>{const x=(QTL||[]).find(y=>+y.id===+q.id);return {id:+q.id,n:x?x.n:q.n||'Park '+q.id}});
+  if(!d.qt.length)delete d.qt;
   d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
   d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
   return d;
