@@ -139,6 +139,10 @@ a.brow:active{background:var(--sep)}
 .tl li::before{content:"";position:absolute;left:5px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--acc)}
 .tl.con li::before{border-color:var(--lag)}
 .ev{display:block;background:var(--card);border-radius:16px;padding:12px 14px}
+.seg{display:inline-flex;gap:2px;padding:3px;margin:-6px 2px 14px;border-radius:99px;background:var(--card)}
+.seg button{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;padding:7px 14px;min-height:34px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tl li.none::before{display:none}
 .ev .who{margin-left:8px;font-size:11px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:1px 8px;border-radius:99px}
 .ev .t{font-size:12px;font-weight:600;color:var(--mute)}
 .ev b{display:block;font-weight:600}
@@ -471,6 +475,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 <section class="view" id="v-plan">
   <h1>Ablauf</h1>
   <p class="sub" id="ps"></p>
+  <div class="seg" id="pseg" role="group" aria-label="Was zeigen" hidden><button type="button" data-all="0">Für mich</button><button type="button" data-all="1">Alle</button></div>
   <div class="chips" id="chips" role="tablist" aria-label="Tage"></div>
   <p class="clg" id="clg" hidden><i></i>Convention-Tag</p>
   <div class="dayhd"><h3 id="dh"></h3><span class="pill" id="dp"></span></div>
@@ -957,14 +962,18 @@ document.addEventListener('submit',async e=>{
   finally{btn.disabled=false}
 });
 
-/* Plan */
+/* Plan: Standard „Für mich“ (allgemeine + eigene Punkte), umschaltbar auf „Alle“ */
+let DAYI=0,PALL=false;try{PALL=localStorage.getItem('rt-plan-all')==='1'}catch(e){}
+const drawSeg=()=>{const has=T.days.some(d=>d.it.some(x=>whoOf(x).length));$('pseg').hidden=!has;
+  $('pseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.all==='1')===PALL)))};
 const showDay=i=>{
-  const d=T.days[i];
+  DAYI=i;drawSeg();
+  const d=T.days[i],its=d.it.filter(x=>PALL||$('pseg').hidden||forMe(x));
   $('chips').innerHTML=T.days.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===i}" class="chip${j===i?' on':''}${x.con?' con':''}${x.idea?' idea':''}" data-i="${j}">${x.idea?`<b style="font-size:15px">${esc(x.k)}</b>`:`<small>${esc(x.k)}</small><b>${esc(x.n)}</b>`}</button>`).join('');
   $('dh').textContent=d.w;
   $('dp').textContent=d.tag;$('dp').className='pill'+(d.con?' con':'');
   $('tl').className='tl'+(d.con?' con':'');
-  $('tl').innerHTML=d.it.map(x=>{
+  $('tl').innerHTML=(its.length?'':'<li class="none"><div class="ev"><small>Für dich steht an diesem Tag nichts Eigenes an.</small></div></li>')+its.map(x=>{
     const [ti,su,open]=noPruef(x[1],x[2]);
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
@@ -972,6 +981,7 @@ const showDay=i=>{
     return `<li${mine?'':' class="other"'}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
   }).join('');
 };
+$('pseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PALL=b.dataset.all==='1';try{localStorage.setItem('rt-plan-all',PALL?'1':'0')}catch(err){}showDay(DAYI)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
 const renderPlan=()=>{
   $('v-plan').classList.toggle('solo',T.days.length===1);
