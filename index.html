@@ -1794,6 +1794,7 @@ const sendMsg=async()=>{
   if(ED.to==='alle')em=ADM.people.map(p=>p.email);else if(ED.to==='wahl')em=[...EDK.mem];else{trip=ED.to.slice(2);em=ADM.tm.filter(x=>x.trip_id===trip).map(x=>x.email)}
   em=em.filter(x=>x!==MYMAIL);if(!em.length)throw 'Bitte mindestens eine Person auswählen.';em.push(MYMAIL);
   let r;try{r=await pushFn({action:'send',emails:em,title,body,...(trip?{trip_id:trip}:{})})}catch(e){throw 'Senden hat nicht geklappt. Bist du online?'}
+  if(RTA&&RTA.pollNow)setTimeout(()=>{try{RTA.pollNow()}catch(e){}},800);
   const n=((r&&r.people)||em.length)-1;EDK.okMsg=`Gesendet an ${n} ${n===1?'Person':'Personen'} und dich`;
   return '#admin-reisen';
 };
