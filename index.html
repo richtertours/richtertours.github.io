@@ -233,6 +233,11 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .mini.blkt.haspoll{cursor:pointer}.mini.blkt.haspoll:active{transform:scale(.98)}
 .mini.blkt .nm{font-size:21px}
 .mini.past{filter:grayscale(.85);opacity:.7}
+.mini .track .ld{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+.mini.board::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.16) 50%,transparent 65%) no-repeat;background-size:250% 100%;background-position:150% 0;animation:sheen 5s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,55%{background-position:150% 0}100%{background-position:-50% 0}}
+.bdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:bpulse 1.6s ease-in-out infinite}
+@keyframes bpulse{50%{opacity:.25}}
 .brand{display:flex;align-items:center;gap:12px;margin:4px 2px 6px}
 .brand h1{margin:0;font-size:30px}
 .brand h1 span{color:var(--acc)}
@@ -662,12 +667,17 @@ const save=()=>{try{localStorage.setItem(pkey(),JSON.stringify(done))}catch(e){}
 const packed=()=>T.pack.filter((p,i)=>done[i]).length;
 
 /* Übersicht */
+/* Countdown-Ticket: die Strecke füllt sich in den letzten 90 Tagen vor der Abfahrt, am Abreisetag „Boarding“ */
+const LOADD=90;
+const loadOf=t=>{const s=state(t);if(s.k!=='soon')return 1;return Math.max(0,Math.min(1,1-(atISO(t.start)-Date.now())/(LOADD*864e5)))};
+const boarding=t=>state(t).k!=='past'&&dayKey(Date.now())===t.start.slice(0,10);
+const TRK='M0 30 C30 30 35 6 60 6 S90 34 110 34 S140 4 160 10 S190 30 200 30';
 const miniTicket=t=>{
-  const s=state(t);
-  return `<a class="mini${s.k==='past'?' past':''}" href="#${esc(t.id)}-reise" style="background:${esc(t.color)}"><div class="perf"></div>
-    <div class="trow"><span>${esc(t.sub)}</span><span>${t.draft?'Entwurf · ':''}${esc(s.st)}</span></div>
+  const s=state(t),b=boarding(t),p=s.k==='past'?0:loadOf(t);
+  return `<a class="mini${s.k==='past'?' past':''}${b?' board':''}" href="#${esc(t.id)}-reise" style="background:${esc(t.color)}"><div class="perf"></div>
+    <div class="trow"><span>${esc(t.sub)}</span><span>${t.draft?'Entwurf · ':''}${b?'<i class="bdot"></i>Boarding':esc(s.st)}</span></div>
     <div class="nm">${esc(t.name||t.title)}</div>
-    <div class="foot"><div class="route"><div class="code">${esc(t.from[0])}</div><div class="track"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 30 C30 30 35 6 60 6 S90 34 110 34 S140 4 160 10 S190 30 200 30" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/></svg></div><div class="code">${esc(t.to[0])}</div></div><span>${esc(t.mode)}</span></div></a>`;
+    <div class="foot"><div class="route"><div class="code">${esc(t.from[0])}</div><div class="track"${p?` data-p="${b?1:p.toFixed(3)}"${b?' data-b':''}`:''}><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${TRK}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>${p?`<path d="${TRK}" pathLength="100" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="${(b?100:p*100).toFixed(1)} 200" vector-effect="non-scaling-stroke"/>`:''}</svg>${p&&(s.k==='soon'||b)?'<i class="ld"></i>':''}</div><div class="code">${esc(t.to[0])}</div></div><span>${esc(t.mode)}</span></div></a>`;
 };
 const fmt=(d,o)=>at(d,'12:00').toLocaleDateString('de-DE',{timeZone:TZ,...o});
 const blockCard=b=>{
@@ -698,6 +708,7 @@ const renderList=()=>{
     fold('arch',sech('Archiv','Vergangene Reisen',past.length),past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>')+
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     '';
+  placeLoad();
   const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
   $('mebtn').innerHTML=esc((ME&&ME.name||'?').trim().charAt(0).toUpperCase())+(ME&&ME.is_admin?CROWN:'');
   vipGag();
@@ -1455,6 +1466,15 @@ document.addEventListener('click',e=>{if(!e.target.closest('.bm'))return;const n
     L=L||tp.getTotalLength();if(!L)return;const d=(n%3200)/3200*L,p=tp.getPointAtLength(d),q=tp.getPointAtLength(Math.min(L,d+1));
     car.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI).toFixed(1)})`)};
   requestAnimationFrame(f)})();
+/* Punkt auf der Strecke des Countdown-Tickets; am Abreisetag fährt er die Strecke ab */
+const trkPath=(()=>{let P=null;return()=>{if(!P){P=document.createElementNS('http://www.w3.org/2000/svg','path');P.setAttribute('d',TRK);const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.style.cssText='position:absolute;width:0;height:0';sv.appendChild(P);document.body.appendChild(sv)}return P}})();
+const dotAt=(el,f)=>{const P=trkPath(),L=P.getTotalLength(),q=P.getPointAtLength(f*L);el.style.left=(q.x/2)+'%';el.style.top=(q.y/.4)+'%'};
+const placeLoad=()=>document.querySelectorAll('.mini .track[data-p]').forEach(tr=>{const d=tr.querySelector('.ld');if(d)dotAt(d,+tr.dataset.p)});
+(()=>{const RM=matchMedia('(prefers-reduced-motion: reduce)');
+  const f=n=>{requestAnimationFrame(f);if(RM.matches||document.hidden||!$('v-trips').classList.contains('on'))return;
+    const ds=document.querySelectorAll('#tlist .track[data-b] .ld');if(!ds.length)return;
+    const x=(n%4200)/4200,e=x<.8?(1-Math.cos(Math.PI*x/.8))/2:1;ds.forEach(d=>{dotAt(d,e);d.style.opacity=x<.8?1:1-(x-.8)/.2})};
+  requestAnimationFrame(f)})();
 const toast=t=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>40?4500:2600)};
 const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s.slice(0,5)+'-'+s.slice(5)};
 
@@ -1729,6 +1749,7 @@ const drawPreview=()=>{
   let d;try{d=normTrip()}catch(e){b.innerHTML=`<p class="hintx">${esc(typeof e==='string'?e:'Vorschau geht gerade nicht.')}</p>`;return}
   d.id=EDK.id||'vorschau';
   b.innerHTML=miniTicket(d)+`<div class="bento">${bentoHTML(d,0,0)}</div>${staysHTML(d)}<p class="hintx" style="margin-top:10px">So sehen es alle in der App. Antippen geht hier nicht.</p>`;
+  placeLoad();
 };
 const pvLater=()=>{if(!PV)return;clearTimeout(pvT);pvT=setTimeout(drawPreview,250)};
 const fillJson=()=>{const t=$('edjson');if(t){const d=joinTc(ED);delete d.id;t.value=JSON.stringify(d,null,1)}};
