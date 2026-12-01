@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RichterTours</title>
 <meta name="theme-color" content="#f5f4f0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -201,6 +203,9 @@ nav.hide{display:none}
 .acct button{border:0;background:none;color:var(--mute);font:500 14px Inter,sans-serif;min-height:44px;padding:0 4px;cursor:pointer}
 .acct button:hover{color:var(--ink)}
 #pwbox{margin-top:8px}
+.acct.push{margin-top:6px;padding-top:6px;border-top:1px solid var(--sep)}
+.acct.push small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.acct button.on{color:var(--ink)}
 
 /* verwalten */
 .pill:empty{display:none}
@@ -458,7 +463,9 @@ const renderList=()=>{
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     (ME&&ME.is_admin?`<a class="add adm" href="#admin">Verwalten<span>Reisen, Termine und Personen bearbeiten</span></a>`:'')+
     `<div class="acct"><span>Angemeldet als <b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?` · ${esc(ME.rank)}`:''}</span><span><button type="button" id="pwtog">Passwort ändern</button><button type="button" data-out>Abmelden</button></span></div>
-    <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>`;
+    <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
+    <div class="acct push" id="pushrow"></div>`;
+  drawPush();
 };
 
 /* Reise */
@@ -665,7 +672,7 @@ const showLogin=()=>{
 const refresh=async user=>{
   const d=await fetchData(user);
   if(!d.me){pending=true;setData({});writeCache(null);route();return}
-  pending=false;setData(d);writeCache(d);T=null;route();
+  pending=false;setData(d);writeCache(d);T=null;route();pushSync();
 };
 const boot=async()=>{
   const c=readCache();
@@ -693,6 +700,7 @@ $('lform').addEventListener('submit',async e=>{
 });
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-out]')){
+    try{await pushOff()}catch(err){}
     try{sb&&await sb.auth.signOut()}catch(err){}
     pending=false;T=null;setData({});writeCache(null);history.replaceState(null,'','#trips');route();
   }else if(e.target.id==='pwtog'){const b=$('pwbox');b.hidden=!b.hidden;if(!b.hidden)$('pwnew').focus()}
@@ -706,6 +714,84 @@ document.addEventListener('submit',async e=>{
     $('pwnew').value='';out.classList.add('ok');out.textContent='Gespeichert. Ab jetzt gilt das neue Passwort.';
   }catch(err){out.textContent='Keine Verbindung.'}
 });
+
+/* ===== Benachrichtigungen =====
+   Browser (Android-Chrome, Desktop, iPhone als Home-Bildschirm-App): Web-Push über sw.js.
+   Android-App (WebView): window.RTApp, die App fragt alle 15 Minuten neue Nachrichten ab. */
+const RTA=window.RTApp||null;
+const PKEY='rt-push';
+const pushFn=async body=>{
+  const r=await sb.functions.invoke('push',{body});
+  if(r.error){let j=null;try{j=await r.error.context.json()}catch(e){}const er=new Error((j&&j.error)||'fn');er.code=(j&&j.error)||'fn';throw er}
+  return r.data;
+};
+const webOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const swReg=()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready);
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+let PUSHON=false,pushBusy=false;
+const flag=v=>{try{v==null?localStorage.removeItem(PKEY):localStorage.setItem(PKEY,v)}catch(e){}};
+const pushCheck=async()=>{
+  if(RTA){let f=null;try{f=localStorage.getItem(PKEY)}catch(e){}return f==='1'&&RTA.allowed()}
+  if(!webOK()||Notification.permission!=='granted')return false;
+  const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+  return !!sub;
+};
+const drawPush=async()=>{
+  const el=$('pushrow');if(!el)return;
+  let txt='',btns='';
+  if(!RTA&&!webOK()){
+    txt=isIOS()?'<small>Auf dem iPhone: erst über Teilen „Zum Home-Bildschirm“, dann dort einschalten.</small>':'<small>Dieser Browser kann keine Benachrichtigungen.</small>';
+  }else{
+    try{PUSHON=await pushCheck()}catch(e){PUSHON=false}
+    const blocked=!RTA&&Notification.permission==='denied';
+    txt=blocked?'<small>Im Browser blockiert. In den Website-Einstellungen erlauben.</small>':PUSHON?'<small>An. Du bekommst Infos zu deinen Reisen.</small>':'<small>Aus</small>';
+    btns=blocked?'':PUSHON?'<button type="button" data-push="test">Testen</button><button type="button" data-push="off">Ausschalten</button>':'<button type="button" class="on" data-push="on">Einschalten</button>';
+  }
+  if(!$('pushrow'))return;
+  $('pushrow').innerHTML=`<span><b>Benachrichtigungen</b>${txt}</span><span>${btns}</span>`;
+};
+const pushOn=async()=>{
+  if(RTA){
+    if(!RTA.allowed()){RTA.ask();return 'wait'}
+    await pushFn({action:'subscribe',kind:'android',token:RTA.token()});flag('1');return;
+  }
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted')throw new Error('perm');
+  const reg=await swReg();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){const {key}=await pushFn({action:'key'});sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)})}
+  await pushFn({action:'subscribe',kind:'web',sub:sub.toJSON()});flag('1');
+};
+const pushOff=async()=>{
+  if(RTA){let f=null;try{f=localStorage.getItem(PKEY)}catch(e){}if(f==='1')await pushFn({action:'unsubscribe',token:RTA.token()}).catch(()=>{});flag(null);return}
+  if(!webOK())return;
+  const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+  if(sub){await pushFn({action:'unsubscribe',endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe().catch(()=>{})}
+  flag(null);
+};
+// Antwort der Android-App auf die Berechtigungsfrage
+window.rtPushPerm=async ok=>{
+  if(!ok){toast('Benachrichtigungen sind in den Android-Einstellungen aus.');drawPush();return}
+  try{await pushOn();toast('Benachrichtigungen an')}catch(e){toast('Hat nicht geklappt. Bist du online?')}
+  drawPush();
+};
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-push]');if(!b||pushBusy)return;
+  pushBusy=true;b.disabled=true;
+  try{
+    const a=b.dataset.push;
+    if(a==='on'){const r=await pushOn();if(r!=='wait')toast('Benachrichtigungen an')}
+    else if(a==='off'){await pushOff();toast('Benachrichtigungen aus')}
+    else{await pushFn({action:'test'});toast(RTA?'Test kommt in den nächsten Minuten':'Test ist unterwegs')}
+  }catch(err){toast(err.message==='perm'?'Nicht erlaubt. Im Browser freigeben.':'Hat nicht geklappt. Bist du online?')}
+  finally{pushBusy=false;b.disabled=false;drawPush()}
+});
+// Bestehendes Abo still auffrischen (Push-Adressen können sich ändern)
+const pushSync=async()=>{try{if(await pushCheck()){
+  if(RTA)await pushFn({action:'subscribe',kind:'android',token:RTA.token()});
+  else{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg.pushManager.getSubscription();await pushFn({action:'subscribe',kind:'web',sub:sub.toJSON()})}
+}}catch(e){}};
 
 /* ===== Verwalten (nur Admins; die Datenbank-Rechte erlauben Admins alles) ===== */
 let ADM=null,ACC=null,ED=null,EDK=null,EDH=null,lvT=0;
@@ -850,7 +936,11 @@ const drawTrip=()=>{
 sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
     sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
     sec('json','Für Profis','JSON',json,o('json'))+
-    (EDK.id?`<div class="box2"><b>Als Vorlage nutzen</b><p class="hintx">Neue Reise mit gleichem Plan, Links und Kacheln. Du trägst nur das neue Datum ein, die Plan-Tage rücken automatisch mit.</p><a class="btn sm" href="#edit-reise-kopie-${esc(EDK.id)}">Neue Reise daraus machen</a></div>`:'');
+    (EDK.id?`<div class="box2"><b>Als Vorlage nutzen</b><p class="hintx">Neue Reise mit gleichem Plan, Links und Kacheln. Du trägst nur das neue Datum ein, die Plan-Tage rücken automatisch mit.</p><a class="btn sm" href="#edit-reise-kopie-${esc(EDK.id)}">Neue Reise daraus machen</a></div>
+    <div class="box2"><b>Nachricht an alle Mitreisenden</b><p class="hintx">Z. B. wenn sich Treffpunkt oder Plan ändert. Kommt als Benachrichtigung bei allen, die sie eingeschaltet haben.</p>
+    <label class="f">Titel<input id="pmt" maxlength="80" value="${esc(ED.name||'')}"></label>
+    <label class="f">Text<input id="pmb" maxlength="240" placeholder="z. B. Treffpunkt jetzt 8:30 am Hauptbahnhof"></label>
+    <p class="err" id="pmerr" role="status"></p><button type="button" class="btn sm" id="pmsend">Senden</button></div>`:'');
   fillJson();PV=o('vorschau');if(PV)drawPreview();
 };
 let PV=false,pvT=0;
@@ -904,7 +994,11 @@ const saveTrip=async()=>{
   const r=EDK.id?await sb.from('trips').update(row).eq('id',id):await sb.from('trips').insert({id,...row});
   if(r.error)throw r.error;
   EDK.id=id;
-  await syncMembers('trip_members','trip_id',id,'email',ADM.tm.filter(x=>x.trip_id===id).map(x=>x.email),[...EDK.mem]);
+  const oldMem=ADM.tm.filter(x=>x.trip_id===id).map(x=>x.email);
+  await syncMembers('trip_members','trip_id',id,'email',oldMem,[...EDK.mem]);
+  // Neu Eingetragene bekommen Bescheid (nur bei Reisen, die noch kommen; man selbst nicht)
+  const neu=[...EDK.mem].filter(x=>!oldMem.includes(x)&&x!==MYMAIL);
+  if(neu.length&&Date.parse(row.ends_at)>Date.now())pushFn({action:'send',trip_id:id,emails:neu,title:'Du bist dabei: '+(d.name||'Neue Reise'),body:rangeTxt(sd,ed)}).catch(()=>{});
   if(EDK.fromBlock){const r2=await sb.from('blocks').delete().eq('id',EDK.fromBlock);if(r2.error)throw r2.error;EDK.fromBlock=null}
   return '#admin-reisen';
 };
@@ -1073,6 +1167,16 @@ $('eform').addEventListener('change',e=>{
     return}
   edInput(e);
   if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.d$/.test(e.target.dataset.p||''))drawTrip();
+});
+$('eform').addEventListener('click',async e=>{
+  if(e.target.id!=='pmsend')return;const b=e.target,out=$('pmerr');
+  const title=$('pmt').value.trim(),body=$('pmb').value.trim();out.classList.remove('ok');
+  if(!title){out.textContent='Bitte einen Titel eingeben.';return}
+  if(EDK.dirty){out.textContent='Erst speichern, dann senden.';return}
+  b.disabled=true;out.textContent='';
+  try{const r=await pushFn({action:'send',trip_id:EDK.id,title,body});out.classList.add('ok');out.textContent=`Gesendet an ${r.people} ${r.people===1?'Person':'Personen'}.`;$('pmb').value=''}
+  catch(err){out.textContent='Senden hat nicht geklappt. Bist du online?'}
+  finally{b.disabled=false}
 });
 $('eform').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.s;if(k==='json'&&e.target.open)fillJson();if(k==='vorschau'){PV=e.target.open;if(PV)drawPreview()}},true);
 $('eform').addEventListener('click',e=>{
