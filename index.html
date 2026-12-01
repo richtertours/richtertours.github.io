@@ -804,7 +804,7 @@ const bentoHTML=(T,n,cn)=>{
   const lk=[tc?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
-  const nu=nextUp(T),next=nu?(nu.nav?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a><a class="navbtn" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a></div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s})):'';
+  const nu=nextUp(T),next=nu?(nu.nav?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a><a class="navbtn" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a></div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
   const pack=hasPack(T)?btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
   const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'?x:{...x,k:x.v,s:x.k})].filter(Boolean);
