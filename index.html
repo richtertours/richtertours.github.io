@@ -479,6 +479,31 @@ const renderReise=()=>{
 };
 /* Wetter: hi/lo leer lassen, solange es keine Werte gibt */
 const wx=w=>w?card({u:w.u,ext:1,ic:'cloud',k:'Wetter · '+w.day,v:w.hi!=null?`${w.hi}° / ${w.lo}°`:'Folgt',big:1,s:w.rain!=null?`${w.cond} · ${w.rain} % Regen`:w.cond}):'';
+/* Wetter automatisch von Open-Meteo, sobald die Reise in Reichweite der Vorhersage ist (ca. 16 Tage) */
+const WX={};
+const WMO=c=>c===0?'Sonnig':c<=2?'Leicht bewölkt':c===3?'Bewölkt':c<=48?'Nebel':c<=57?'Nieselregen':c<=67?'Regen':c<=77?'Schnee':c<=82?'Regenschauer':c<=86?'Schneeschauer':'Gewitter';
+const plusDays=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+const loadWx=async(t,d)=>{
+  const g=t.geo;WX[t.id]={d,loading:1,at:Date.now()};
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin&start_date=${d}&end_date=${d}`);
+    const x=(await r.json()).daily;if(!x||x.temperature_2m_max[0]==null)throw 0;
+    WX[t.id]={d,at:Date.now(),hi:Math.round(x.temperature_2m_max[0]),lo:Math.round(x.temperature_2m_min[0]),code:x.weather_code[0],rain:x.precipitation_probability_max[0]};
+  }catch(e){WX[t.id]={d,at:Date.now(),err:1}}
+  if(T===t)renderBento();
+};
+const wxTile=t=>{
+  const g=t.geo;if(!g||g.lat==null)return wx(t.weather);
+  const s=state(t);if(s.k==='past')return '';
+  const d=s.k==='now'?dayKey(Date.now()):t.start.slice(0,10),u='https://www.google.com/search?q='+encodeURIComponent('Wetter '+g.q);
+  const base={u,ext:1,ic:'cloud',big:1};
+  if(dayDiff(d)>15)return card({...base,k:'Wetter · '+g.q,v:'Folgt',s:'Vorhersage ab '+fmt(plusDays(d,-15),{day:'numeric',month:'numeric'})});
+  const w=WX[t.id];
+  if(!w||w.d!==d||(!w.loading&&Date.now()-w.at>36e5))loadWx(t,d);
+  const k='Wetter · '+fmt(d,{weekday:'short',day:'numeric',month:'numeric'}).replace('.,','');
+  if(!w||w.d!==d||w.loading)return card({...base,k,v:'…',s:g.q});
+  if(w.err)return card({...base,k,v:'–',s:'Gerade nicht erreichbar'});
+  return card({...base,k,v:`${w.hi}° / ${w.lo}°`,s:WMO(w.code)+(w.rain!=null?` · ${w.rain} % Regenrisiko`:'')});
+};
 const credAll=t=>(t.parks||[]).reduce((a,p)=>a+p.c.length,0);
 let cred={};
 const ckey=()=>'trip-cred-'+T.id;
@@ -509,7 +534,7 @@ const nextUp=()=>{
 };
 const renderBento=()=>{
   const n=packed(),tc=T.links.flatMap(g=>g.items).find(l=>l.tricount);
-  const small=[wx(T.weather),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${credN()} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.map(tile)].filter(Boolean);
+  const small=[wxTile(T),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${credN()} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.map(tile)].filter(Boolean);
   if(small.length%2)small[small.length-1]=small[small.length-1].replace('class="tile"','class="tile wide"');
   $('bento').innerHTML=
    (()=>{const nu=nextUp();return nu?card({u:'#'+T.id+'-plan',ic:'cal',wide:1,tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):''})()+
@@ -752,7 +777,7 @@ const TPL={
 
 /* Reise-Editor */
 const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],to:['',''],mode:'',facts:[],days:[],
-  weather:{day:'',hi:null,lo:null,cond:'',u:''},tiles:[],
+  tiles:[],
   links:[{g:'Gruppe',items:[{t:'Tricount',s:'Kosten teilen',u:'https://tricount.com',miss:1,tricount:1},{t:'Gruppenchat',s:'WhatsApp',u:'https://web.whatsapp.com',miss:1},{t:'Coaster-Count',s:'Credits eintragen',u:'https://coaster-count.com',wide:1}]}],
   showPack:false,pack:[],showCredits:false,parks:[]});
 const fixTrip=d=>{
@@ -760,7 +785,7 @@ const fixTrip=d=>{
   ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','',''].slice(0,4));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
-  d.weather=Object.assign({day:'',hi:null,lo:null,cond:'',u:''},d.weather||{});
+  d.geo=Object.assign({q:''},d.geo||{});
   return d;
 };
 let EDopen=null;
@@ -775,7 +800,8 @@ const drawTrip=()=>{
     `<div class="g2">${inp('Start','start',{type:'datetime-local'})}${inp('Ende','end',{type:'datetime-local'})}</div>`+
     `<div class="g2">${inp('Von (Kürzel)','from.0',{ph:'BER'})}${inp('Von (klein)','from.1',{ph:'Zoo · Do abends'})}</div>`+
     `<div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>`+
-    inp('Dauer unten rechts','mode',{ph:'leer = automatisch'});
+    inp('Dauer unten rechts','mode',{ph:'leer = automatisch'})+
+    inp('Ort fürs Wetter','geo.q',{ph:'z. B. Wavre'})+'<p class="hintx">Die Vorhersage lädt die App selbst, etwa zwei Wochen vor der Reise.</p>';
   const who=memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)+'<p class="hintx">Nur angehakte Personen sehen die Reise.</p>';
   const plan=ED.days.map((d,i)=>{const b='days.'+i;return `<div class="grp"><h4>${d.d?esc(fmt(d.d,{weekday:'long',day:'numeric',month:'long'})):'Ideen (ohne Datum)'}<span class="mb">${i?ub(b):''}${xb(b)}</span></h4>
     <div class="g2">${inp('Datum (leer = Ideen)',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
@@ -784,10 +810,6 @@ const drawTrip=()=>{
     ${d.it.map((it,j)=>{const c=`${b}.it.${j}`;return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
     ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day');
   const facts=ED.facts.map((f,i)=>`<div class="g2x">${inp('Bezeichnung','facts.'+i+'.0',{ph:'Hotel'})}${inp('Wert','facts.'+i+'.1')}${xb('facts.'+i)}</div>`).join('')+addb('Zeile','facts','fact');
-  const wet=`<div class="g2">${inp('Für wann','weather.day',{ph:'Sa 20.2.'})}${inp('Beschreibung','weather.cond',{ph:'Bewölkt'})}</div>
-    <div class="g2">${inp('Höchstwert °','weather.hi',{t:'num'})}${inp('Tiefstwert °','weather.lo',{t:'num'})}</div>
-    <div class="g2">${inp('Regen %','weather.rain',{t:'num'})}${inp('Link','weather.u',{type:'url',ph:'leer = Google-Wetter'})}</div>
-    <p class="hintx">Alles leer = keine Wetter-Kachel. Ohne Grad steht dort „Folgt“.</p>`;
   const tiles=ED.tiles.map((t,i)=>{const b='tiles.'+i;return `<div class="grp"><div class="g2x">${inp('Titel',b+'.t')}${inp('Text',b+'.s')}${xb(b)}</div><div class="g2">${inp('Link',b+'.u',{type:'url',ph:'https://'})}<label class="f">Symbol<select data-p="${b}.ic">${Object.entries(IC_N).map(([k,v])=>`<option value="${k}"${t.ic===k?' selected':''}>${v}</option>`).join('')}</select></label></div></div>`}).join('')+addb('Kachel','tiles','tile')+'<p class="hintx">Erscheinen auf der Reise-Seite neben Wetter und Tricount.</p>';
   const links=ED.links.map((g,i)=>{const b='links.'+i;return `<div class="grp"><div class="g2x" style="grid-template-columns:minmax(0,1fr) auto">${inp('Gruppe',b+'.g',{ph:'z. B. Park'})}${xb(b)}</div>
     ${g.items.map((l,j)=>{const c=`${b}.items.${j}`;return `<div class="it"><div class="g2">${inp('Titel',c+'.t')}${inp('Text',c+'.s')}</div>${inp('Link',c+'.u',{type:'url',ph:'https://'})}<div class="chk">${cb('breit',c+'.wide')}${cb('Tricount',c+'.tricount')}${cb('fehlt noch',c+'.miss')}</div><div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
@@ -797,7 +819,7 @@ const drawTrip=()=>{
   const json=`<label class="f">Alle Daten dieser Reise<textarea class="code" id="edjson" spellcheck="false" autocapitalize="off"></textarea></label><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p>`;
   $('eform').innerHTML=sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+
     sec('plan','Plan',ED.days.length+' Tage',plan,o('plan'))+sec('facts','Rückseite','Fakten am Ticket',facts,o('facts'))+
-    sec('wetter','Wetter','von Hand',wet,o('wetter'))+sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
+sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
     sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
     sec('json','Für Profis','JSON',json,o('json'));
   fillJson();
@@ -824,9 +846,13 @@ const saveTrip=async()=>{
     return y;
   }).filter(y=>y.d||y.it.length).sort((a,b)=>(a.d?0:1)-(b.d?0:1)||(a.d||'').localeCompare(b.d||''));
   if(!d.days.some(x=>x.d))d.days.unshift({d:sd,k:wdShort(sd),n:String(+sd.slice(8)),w:d.name,tag:'',it:[]});
-  const w=d.weather;
-  if(!T_(w.day)&&!T_(w.cond)&&w.hi==null&&w.lo==null)delete d.weather;
-  else{w.day=T_(w.day);w.cond=T_(w.cond);if(w.rain==null)delete w.rain;w.u=T_(w.u)||'https://www.google.com/search?q='+encodeURIComponent('Wetter '+(d.to[1]||d.name))}
+  const g=d.geo||{};g.q=T_(g.q);
+  if(!g.q)delete d.geo;
+  else if(g.q!==EDK.geoQ||g.lat==null){
+    const j=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&format=json&name='+encodeURIComponent(g.q.split(',')[0])).then(r=>r.json()).catch(()=>null);
+    const x=j&&j.results&&j.results[0];if(!x)throw j?`Den Ort „${g.q}“ finde ich nicht. Probier die nächste Stadt.`:'Ort fürs Wetter konnte nicht geprüft werden. Bist du online?';
+    d.geo={q:g.q,lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)};
+  }
   d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
   d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
   const id=EDK.id||tripSlug(d.name,sd.slice(2,4));d.id=id;
@@ -911,7 +937,7 @@ const openEditor=(kind,key)=>{
   if(kind==='reise'){
     const t=ADM.trips.find(x=>x.id===key);if(key!=='neu'&&!t){location.replace('#admin-reisen');return}
     ED=fixTrip(t?clone(t.data):newTrip());
-    EDK={kind,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
+    EDK={kind,geoQ:t&&t.data.geo?t.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
     $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):'Name, Datum und Kürzel reichen für den Anfang.';
     paint(ED.color||'#3b5bdb');
   }else if(kind==='termin'){
