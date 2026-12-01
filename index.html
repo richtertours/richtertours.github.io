@@ -615,7 +615,7 @@ const renderList=()=>{
     (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
     sech('Geblockt','Termine ohne Ziel',bl.length)+(bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
-    (past.length?`<details class="arch"${ARCH?' open':''}><summary>${sech('Archiv','Vergangene Reisen',past.length)}</summary>${past.map(miniTicket).join('')}</details>`:'')+
+    `<details class="arch"${ARCH?' open':''}><summary>${sech('Archiv','Vergangene Reisen',past.length)}</summary>${past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>'}</details>`+
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     '';
   const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
