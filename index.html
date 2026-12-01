@@ -398,6 +398,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .wsel{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .wsel button{flex:none;border:0;border-radius:99px;height:34px;padding:0 14px;background:var(--card);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer}
 .wsel button.on{background:var(--acc);color:#fff}
+.wsort{flex:none;border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer;padding:8px 2px;white-space:nowrap}
 .wl{display:grid;gap:6px}
 .wr{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:11px 14px}
 .wr .main{flex:1;min-width:0}.wr b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}.wr small{color:var(--mute);font-size:12px}
@@ -768,7 +769,7 @@ const wxTile=t=>{
   const c=WMO(w.code);return btile({...base,k,v:`${w.hi}° / ${w.lo}°`,s:c+(w.rain!=null?(/regen|niesel|schauer|gewitter/i.test(c)?` · ${w.rain} %`:` · ${w.rain} % Regen`):'')});
 };
 /* Live-Wartezeiten über die Edge Function „wartezeiten“ (Daten: Queue-Times.com). Kachel bis zum Reiseende. */
-const QT={};let QSEL=0,qtTimer=0;
+const QT={};let QSEL=0,qtTimer=0,QASC=false;try{QASC=localStorage.getItem('rt-qt-sort')==='asc'}catch(e){}
 const qtParks=t=>(Array.isArray(t.qt)?t.qt:[]).filter(p=>p&&+p.id>0);
 const qtDay=t=>{const d=dayKey(Date.now());return state(t).k!=='past'&&d>=t.start.slice(0,10)&&d<=t.end.slice(0,10)};
 const loadQt=async id=>{
@@ -806,14 +807,15 @@ const renderWarte=()=>{
   let body;
   if(!o.d)body=`<p class="hintx">${o.err?'Die Wartezeiten sind gerade nicht erreichbar. Gleich nochmal versuchen.':'Lädt …'}</p>`;
   else{
-    const op=o.d.rides.filter(r=>r.o).sort((a,b)=>a.w-b.w||a.n.localeCompare(b.n)),cl=o.d.rides.filter(r=>!r.o).sort((a,b)=>a.n.localeCompare(b.n));
+    const op=o.d.rides.filter(r=>r.o).sort((a,b)=>(QASC?a.w-b.w:b.w-a.w)||a.n.localeCompare(b.n)),cl=o.d.rides.filter(r=>!r.o).sort((a,b)=>a.n.localeCompare(b.n));
     const row=r=>`<div class="wr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small></span>`:''}</div>`;
     body=(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}</div>`)+
       (cl.length&&op.length?`<h2>Geschlossen · ${cl.length}</h2><div class="wl">${cl.map(row).join('')}</div>`:'');
   }
-  $('wbody').innerHTML=(sel?`<div class="wtop">${sel}</div>`:'')+body+`<p class="hintx wsrc"><a href="https://queue-times.com/parks/${+p.id}" target="_blank" rel="noopener">Powered by Queue-Times.com</a></p>`;
+  const sortb=o.d&&o.d.rides.some(r=>r.o)?`<button type="button" class="wsort" data-qsort aria-label="Sortierung umdrehen">${QASC?'Kürzeste zuerst ↑':'Längste zuerst ↓'}</button>`:'';
+  $('wbody').innerHTML=(sel||sortb?`<div class="wtop">${sel||'<span></span>'}${sortb}</div>`:'')+body+`<p class="hintx wsrc"><a href="https://queue-times.com/parks/${+p.id}" target="_blank" rel="noopener">Powered by Queue-Times.com</a></p>`;
 };
-$('wbody').addEventListener('click',e=>{const b=e.target.closest('[data-qs]');if(b){QSEL=+b.dataset.qs;renderWarte()}});
+$('wbody').addEventListener('click',e=>{if(e.target.closest('[data-qsort]')){QASC=!QASC;try{localStorage.setItem('rt-qt-sort',QASC?'asc':'desc')}catch(x){}renderWarte();return}const b=e.target.closest('[data-qs]');if(b){QSEL=+b.dataset.qs;renderWarte()}});
 $('wre').addEventListener('click',()=>{const p=qtParks(T)[QSEL];if(p){QT[p.id]&&(QT[p.id].at=0);loadQt(p.id);renderWarte()}});
 const credAll=t=>(t.parks||[]).reduce((a,p)=>a+p.c.length,0);
 let cred={};
