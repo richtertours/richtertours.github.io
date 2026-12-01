@@ -599,7 +599,7 @@ const wxTile=t=>{
   if(w.err)return card({...base,k,v:'–',s:'Gerade nicht erreichbar'});
   return card({...base,k,v:`${w.hi}° / ${w.lo}°`,s:WMO(w.code)+(w.rain!=null?` · ${w.rain} % Regenrisiko`:'')});
 };
-/* Live-Wartezeiten über die Edge Function „wartezeiten“ (Daten: Queue-Times.com). Kachel nur an Reisetagen. */
+/* Live-Wartezeiten über die Edge Function „wartezeiten“ (Daten: Queue-Times.com). Kachel bis zum Reiseende. */
 const QT={};let QSEL=0,qtTimer=0;
 const qtParks=t=>(Array.isArray(t.qt)?t.qt:[]).filter(p=>p&&+p.id>0);
 const qtDay=t=>{const d=dayKey(Date.now());return state(t).k!=='past'&&d>=t.start.slice(0,10)&&d<=t.end.slice(0,10)};
@@ -616,14 +616,14 @@ const hm=iso=>iso?new Date(iso).toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-
 const qtTiles=t=>{
   const ps=qtParks(t);if(!ps.length)return [];
   if(state(t).k==='past')return [];
-  const live=qtDay(t)&&!(t.id==='vorschau'||t!==T&&EDK&&t.id===EDK.id);
+  const live=!(t.id==='vorschau'||t!==T&&EDK&&t.id===EDK.id);
   return ps.map((p,i)=>{
     const u='#'+t.id+'-warte'+(i?'-'+i:''),k='Wartezeiten'+(ps.length>1?' · '+p.n.split(' ')[0]:''),base={u,ic:'clock',k,big:1};
-    if(!live)return card({...base,v:'Live',s:p.n+' · am Reisetag'});
+    if(!live)return card({...base,v:'Live',s:p.n});
     const o=qtGet(p.id)||{};
     if(!o.d)return card({...base,v:o.err?'–':'…',s:o.err?'Gerade nicht erreichbar':p.n});
     const op=o.d.rides.filter(r=>r.o);
-    if(!op.length)return card({...base,v:'Zu',s:'Gerade keine Bahn offen'});
+    if(!op.length)return card({...base,v:'Zu',s:'Gerade geschlossen'});
     const avg=Math.round(op.reduce((a,r)=>a+r.w,0)/op.length);
     return card({...base,v:`Ø ${avg} Min`,s:`${op.length} offen · Stand ${hm(o.d.updated)}`});
   });
@@ -1223,7 +1223,7 @@ const qtField=()=>{
   const rows=ED.qt.map((q,i)=>{const b='qt.'+i,list=[...(QTL||[])];
     if(q.id&&!list.some(x=>+x.id===+q.id))list.unshift({id:q.id,n:q.n||'Park '+q.id,c:''});
     return `<div class="g2x" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">Park für Live-Wartezeiten<select data-p="${b}.id"><option value="">${QTL?'Park wählen':'Liste lädt …'}</option>${list.map(x=>`<option value="${+x.id}"${+x.id===+q.id?' selected':''}>${esc(x.n)}${x.c?' · '+esc(x.c):''}</option>`).join('')}</select></label>${xb(b)}</div>`}).join('');
-  return rows+addb('Park für Wartezeiten','qt','qt')+'<p class="hintx">Am Reisetag zeigt die App eine Kachel mit den Live-Wartezeiten. Nicht jeder Park ist dabei (z. B. Karls fehlt).</p>';
+  return rows+addb('Park für Wartezeiten','qt','qt')+'<p class="hintx">Die Reise bekommt eine Kachel mit den Live-Wartezeiten. Nicht jeder Park ist dabei (z. B. Karls fehlt).</p>';
 };
 const drawTrip=()=>{
   const prev=$('eform').querySelectorAll('details[data-s]');
