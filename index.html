@@ -210,8 +210,8 @@ nav.hide{display:none}
 
 /* verwalten */
 .pill:empty{display:none}
-.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--card);border-radius:99px;padding:4px;margin:4px 0 16px}
-.seg a{height:40px;display:grid;place-content:center;border-radius:99px;font-size:14px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;background:var(--card);border-radius:99px;padding:4px;margin:4px 0 16px}
+.seg a{height:40px;white-space:nowrap;padding:0 10px;display:grid;place-content:center;border-radius:99px;font-size:14px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seg a.on{background:var(--ink);color:var(--bg)}
 .alist{display:grid;gap:8px}
 .arow{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:12px 14px;min-height:64px;transition:transform .2s}
@@ -231,6 +231,12 @@ nav.hide{display:none}
 .todo .arow .dot{height:20px;margin-top:2px}
 .pv{pointer-events:none}
 .pv .mini{margin:0}
+.bakinfo{color:var(--mute);font-size:13px;margin:0 4px 12px}
+.arow.bak{min-height:60px;gap:6px;padding-right:10px}
+.arow.bak b,.arow.bak small{white-space:nowrap}
+.mbtn{border:0;background:var(--bg);color:var(--ink);height:36px;padding:0 10px;border-radius:99px;cursor:pointer;font:600 13px Inter,sans-serif;flex:none}
+.mbtn.arm{background:var(--acc);color:#fff}
+.mbtn:disabled{opacity:.5}
 .newrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
 .newrow .newbtn{margin:0}
 a.btn{display:grid;place-content:center;text-decoration:none}
@@ -1141,7 +1147,38 @@ const issuesOf=d=>{
   if(!d.geo||d.geo.lat==null)out.push('Kein Ort fürs Wetter');
   return out;
 };
-const ATAB={reisen:'Reisen & Termine',personen:'Personen'};
+const ATAB={reisen:'Reisen & Termine',personen:'Personen',sicherung:'Sicherung'};
+
+/* Datensicherung läuft über die Supabase-Funktion „backup“ (jede Nacht automatisch, Dateien im privaten Speicher) */
+let BAK=null;
+const backupFn=async body=>{const r=await sb.functions.invoke('backup',{body});if(r.error)throw r.error;return r.data};
+const loadBak=()=>backupFn({action:'list'}).then(d=>{BAK=d.files||[]}).catch(()=>{BAK=false}).finally(()=>{if(location.hash==='#admin-sicherung')renderAdmin('sicherung')});
+const BKIND={auto:'Automatisch',manuell:'Von Hand','vor-wiederherstellung':'Stand vor dem Zurückspielen'};
+const bakWhen=f=>{const d=new Date(f.created_at),o=d.getFullYear()!==new Date().getFullYear();return d.toLocaleDateString('de-DE',{weekday:'short'})+' '+d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',...(o?{year:'2-digit'}:{})})+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};
+const bakAdm=()=>{
+  if(BAK===null){loadBak();return '<p class="bakinfo">Lädt …</p>'}
+  if(BAK===false)return '<p class="bakinfo">Sicherungen konnten nicht geladen werden. Bist du online?</p>';
+  const row=f=>{const k=(f.name.match(/_([a-z-]+)\.sql$/)||[])[1];
+    return `<div class="arow bak"><span class="main"><b>${esc(bakWhen(f))}</b><small>${esc(BKIND[k]||'Sicherung')} · ${Math.max(1,Math.round(f.size/1024))} KB</small></span><button type="button" class="mbtn" data-bdl="${esc(f.name)}">Laden</button><button type="button" class="mbtn" data-brs="${esc(f.name)}">Zurück&shy;spielen</button></div>`};
+  return `<p class="bakinfo">Jede Nacht um 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p>`+
+    `<button type="button" class="newbtn" id="baknow" style="width:100%;background:none;cursor:pointer;font-family:inherit">+ Jetzt sichern</button>`+
+    (BAK.length?BAK.map(row).join(''):'<p class="bakinfo">Noch keine Sicherung vorhanden.</p>');
+};
+$('alist').addEventListener('click',async e=>{
+  const now=e.target.closest('#baknow'),dl=e.target.closest('[data-bdl]'),rs=e.target.closest('[data-brs]');
+  if(now){now.disabled=true;now.textContent='Sichere …';
+    try{await backupFn({action:'run'});toast('Gesichert');BAK=null;renderAdmin('sicherung')}
+    catch(x){toast('Sichern hat nicht geklappt');now.disabled=false;now.textContent='+ Jetzt sichern'}}
+  else if(dl){dl.disabled=true;
+    try{const d=await backupFn({action:'link',name:dl.dataset.bdl});location.href=d.url}
+    catch(x){toast('Download hat nicht geklappt')}
+    finally{dl.disabled=false}}
+  else if(rs){
+    if(!rs.classList.contains('arm')){rs.classList.add('arm');rs.textContent='Wirklich?';setTimeout(()=>{if(rs.isConnected&&!rs.disabled){rs.classList.remove('arm');rs.innerHTML='Zurück&shy;spielen'}},4000);return}
+    rs.disabled=true;rs.textContent='Läuft …';
+    try{await backupFn({action:'restore',name:rs.dataset.brs});await loadAdmin();BAK=null;renderAdmin('sicherung');toast('Zurückgespielt')}
+    catch(x){toast('Zurückspielen hat nicht geklappt');rs.disabled=false;rs.classList.remove('arm');rs.innerHTML='Zurück&shy;spielen'}}
+});
 const nameOf=e=>{const p=ADM.people.find(x=>x.email===e);return p?p.name:e};
 const renderAdmin=tab=>{
   $('aseg').innerHTML=Object.entries(ATAB).map(([k,v])=>`<a href="#admin-${k}" role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}">${v}</a>`).join('');
@@ -1157,6 +1194,8 @@ const renderAdmin=tab=>{
     const todo=ADM.trips.filter(t=>t.data.end>=today).map(t=>[t,issuesOf(t.data)]).filter(x=>x[1].length),tn=todo.reduce((a,x)=>a+x[1].length,0);
     h=(tn?`<details class="todo"><summary><b>Offene Punkte</b><small>„prüfen“ und fehlende Links</small><span class="badge a">${tn}</span></summary><div class="bd">${todo.map(([t,is])=>`<a class="arow" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title)}</b>${is.map(i=>`<small>${esc(i)}</small>`).join('')}</span>${CHEV}</a>`).join('')}</div></details>`:'')+
       `<div class="newrow"><a class="newbtn" href="#edit-reise-neu">+ Reise</a><a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a></div>`+up.map(x=>row(x)).join('')+pollsAdm()+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
+  }else if(tab==='sicherung'){
+    h=bakAdm();
   }else{
     const row=p=>{const n=ADM.tm.filter(x=>x.email===p.email).length;
       const acc=ACC instanceof Set?(ACC.has(p.email)?'':'<span class="badge">Kein Login</span>'):'';
