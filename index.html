@@ -218,6 +218,13 @@ nav.hide{display:none}
 .arow>svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}
 .badge.a{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.todo{margin-bottom:10px}
+.todo .badge{flex:none}
+.todo summary::after{display:none}
+.todo .arow{background:var(--bg);align-items:flex-start}
+.todo .arow .dot{height:20px;margin-top:2px}
+.pv{pointer-events:none}
+.pv .mini{margin:0}
 .newrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
 .newrow .newbtn{margin:0}
 a.btn{display:grid;place-content:center;text-decoration:none}
@@ -349,7 +356,7 @@ a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
   <button class="reset" id="reset" type="button">Alle Haken entfernen</button>
 </section>
 
-<section class="view" id="v-admin">
+<section class="view ed" id="v-admin">
   <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
   <h1>Verwalten</h1>
   <p class="sub">Nur für Admins sichtbar</p>
@@ -493,6 +500,7 @@ const loadWx=async(t,d)=>{
     WX[t.id]={d,at:Date.now(),hi:Math.round(x.temperature_2m_max[0]),lo:Math.round(x.temperature_2m_min[0]),code:x.weather_code[0],rain:x.precipitation_probability_max[0]};
   }catch(e){WX[t.id]={d,at:Date.now(),err:1}}
   if(T===t)renderBento();
+  if(PV)drawPreview();
 };
 const wxTile=t=>{
   const g=t.geo;if(!g||g.lat==null)return wx(t.weather);
@@ -521,8 +529,8 @@ const renderCoaster=()=>{
 };
 $('parks').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;cred[k]=e.target.checked;saveCred();try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}renderCoaster();renderBento();if(e.target.checked&&credN()===credAll(T))confetti()});
 const SLOT={morgens:'08:00',vormittags:'10:00',mittags:'12:00',nachmittags:'14:00',tagsüber:'10:00',abends:'18:00'};
-const nextUp=()=>{
-  const s=state(T),days=T.days.filter(d=>d.d);
+const nextUp=(t=T)=>{
+  const s=state(t),days=t.days.filter(d=>d.d);
   if(s.k==='past')return {tag:'Vorbei',v:'Die Reise ist vorbei',s:'Bis zum nächsten Mal'};
   const flat=[];
   /* Zeiten pro Tag nie rückwärts: „tagsüber“ nach 11:00 zählt als 11:00 */
@@ -535,12 +543,12 @@ const nextUp=()=>{
   const f=flat[i];
   return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v:f.it[1],s:f.it[2]||''};
 };
-const renderBento=()=>{
-  const n=packed(),tc=T.links.flatMap(g=>g.items).find(l=>l.tricount);
-  const small=[wxTile(T),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${credN()} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.map(tile)].filter(Boolean);
+const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN())};
+const bentoHTML=(T,n,cn)=>{
+  const tc=T.links.flatMap(g=>g.items).find(l=>l.tricount);
+  const small=[wxTile(T),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.map(tile)].filter(Boolean);
   if(small.length%2)small[small.length-1]=small[small.length-1].replace('class="tile"','class="tile wide"');
-  $('bento').innerHTML=
-   (()=>{const nu=nextUp();return nu?card({u:'#'+T.id+'-plan',ic:'cal',wide:1,tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):''})()+
+  return (()=>{const nu=nextUp(T);return nu?card({u:'#'+T.id+'-plan',ic:'cal',wide:1,tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):''})()+
    small.join('')+
    (hasPack(T)?card({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'');
 };
@@ -604,6 +612,10 @@ const route=()=>{
   const h=location.hash.slice(1);
   let t=null,v='reise';
   if(!ME){showLogin();return}
+  if(EDH&&h!==EDH&&EDK&&EDK.dirty&&!EDK.leave){
+    EDK.leave=1;history.pushState(null,'','#'+EDH);toast('Nicht gespeichert. Nochmal tippen zum Verwerfen.');
+    clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
+  if(EDH&&h!==EDH){EDH=null;if(EDK)EDK.dirty=0}
   if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
   if(h==='trips'||!h){renderList();
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
@@ -696,7 +708,8 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ===== Verwalten (nur Admins; die Datenbank-Rechte erlauben Admins alles) ===== */
-let ADM=null,ACC=null,ED=null,EDK=null;
+let ADM=null,ACC=null,ED=null,EDK=null,EDH=null,lvT=0;
+window.addEventListener('beforeunload',e=>{if(EDH&&EDK&&EDK.dirty){e.preventDefault();e.returnValue=''}});
 const COLS=['#ff5640','#3b5bdb','#0d9488','#7c3aed','#e8590c','#d6336c','#2f9e44','#1c7ed6','#495057'];
 const IC_N={cal:'Kalender',cloud:'Wetter',euro:'Geld',clock:'Uhr',info:'Info',bed:'Hotel',home:'Haus',coaster:'Achterbahn',bag:'Tasche'};
 const CHEV='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
@@ -736,6 +749,16 @@ const myMail=async()=>((await sb.auth.getSession()).data.session?.user?.email||'
 let MYMAIL='';
 
 /* Liste */
+const issuesOf=d=>{
+  const P=/prüf/i,out=[],has=(...a)=>a.some(x=>P.test(String(x||'')));
+  (d.facts||[]).forEach(f=>{if(has(f[0],f[1]))out.push(`Rückseite: ${f[0]} – ${f[1]}`)});
+  (d.days||[]).forEach(x=>(x.it||[]).forEach(i=>{if(has(i[0],i[1],i[2]))out.push(`${x.idea?x.k:x.k+' '+x.n+'.'}: ${i[1]}`)}));
+  (d.tiles||[]).forEach(t=>{if(has(t.t,t.s))out.push(`Kachel: ${t.t}`)});
+  (d.links||[]).forEach(g=>g.items.forEach(l=>{if(l.miss)out.push(`Link fehlt: ${l.t}`);else if(has(l.t,l.s))out.push(`Link: ${l.t}`)}));
+  (d.parks||[]).forEach(p=>(p.meta||[]).forEach(m=>{if(has(m))out.push(`${p.n}: ${m}`)}));
+  if(!d.geo||d.geo.lat==null)out.push('Kein Ort fürs Wetter');
+  return out;
+};
 const ATAB={reisen:'Reisen & Termine',personen:'Personen'};
 const nameOf=e=>{const p=ADM.people.find(x=>x.email===e);return p?p.name:e};
 const renderAdmin=tab=>{
@@ -749,7 +772,9 @@ const renderAdmin=tab=>{
         return `<a class="arow${p?' past':''}" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title||t.id)}</b><small>${esc(t.data.sub||'')} · ${n} ${n===1?'Person':'Personen'}</small></span>${CHEV}</a>`}
       const b=x.b,m=ADM.bm.filter(y=>y.block_id===b.id).map(y=>nameOf(y.email)),one=b.date_from===b.date_to;
       return `<a class="arow${p?' past':''}" href="#edit-termin-${b.id}"><span class="dot"></span><span class="main"><b>${esc(b.note||'Ziel offen')}</b><small>${esc(one?fmt(b.date_from,{weekday:'short',day:'numeric',month:'long',year:'numeric'}):rangeTxt(b.date_from,b.date_to))} · ${esc(m.length?m.join(', '):'alle')}</small></span><span class="badge">Geblockt</span>${CHEV}</a>`};
-    h=`<div class="newrow"><a class="newbtn" href="#edit-reise-neu">+ Reise</a><a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a></div>`+up.map(x=>row(x)).join('')+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
+    const todo=ADM.trips.filter(t=>t.data.end>=today).map(t=>[t,issuesOf(t.data)]).filter(x=>x[1].length),tn=todo.reduce((a,x)=>a+x[1].length,0);
+    h=(tn?`<details class="todo"><summary><b>Offene Punkte</b><small>„prüfen“ und fehlende Links</small><span class="badge a">${tn}</span></summary><div class="bd">${todo.map(([t,is])=>`<a class="arow" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title)}</b>${is.map(i=>`<small>${esc(i)}</small>`).join('')}</span>${CHEV}</a>`).join('')}</div></details>`:'')+
+      `<div class="newrow"><a class="newbtn" href="#edit-reise-neu">+ Reise</a><a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a></div>`+up.map(x=>row(x)).join('')+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
   }else{
     const row=p=>{const n=ADM.tm.filter(x=>x.email===p.email).length;
       const acc=ACC instanceof Set?(ACC.has(p.email)?'':'<span class="badge">Kein Login</span>'):'';
@@ -820,17 +845,27 @@ const drawTrip=()=>{
   const mehr=`<div class="chk">${cb('Packliste zeigen','showPack','boolv')}${cb('Coaster-Tab zeigen','showCredits','boolv')}</div>
     <label class="f">Packliste (eine Sache pro Zeile)<textarea data-p="pack" data-t="lines">${esc((ED.pack||[]).join('\n'))}</textarea></label>`;
   const json=`<label class="f">Alle Daten dieser Reise<textarea class="code" id="edjson" spellcheck="false" autocapitalize="off"></textarea></label><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p>`;
-  $('eform').innerHTML=sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+
+  $('eform').innerHTML=sec('vorschau','Vorschau','Ticket und Kacheln','<div id="pvbox" class="pv"></div>',o('vorschau'))+sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+
     sec('plan','Plan',ED.days.length+' Tage',plan,o('plan'))+sec('facts','Rückseite','Fakten am Ticket',facts,o('facts'))+
 sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
     sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
-    sec('json','Für Profis','JSON',json,o('json'));
-  fillJson();
+    sec('json','Für Profis','JSON',json,o('json'))+
+    (EDK.id?`<div class="box2"><b>Als Vorlage nutzen</b><p class="hintx">Neue Reise mit gleichem Plan, Links und Kacheln. Du trägst nur das neue Datum ein, die Plan-Tage rücken automatisch mit.</p><a class="btn sm" href="#edit-reise-kopie-${esc(EDK.id)}">Neue Reise daraus machen</a></div>`:'');
+  fillJson();PV=o('vorschau');if(PV)drawPreview();
 };
+let PV=false,pvT=0;
+const drawPreview=()=>{
+  const b=$('pvbox');if(!b||!EDK||EDK.kind!=='reise'){PV=false;return}
+  let d;try{d=normTrip()}catch(e){b.innerHTML=`<p class="hintx">${esc(typeof e==='string'?e:'Vorschau geht gerade nicht.')}</p>`;return}
+  d.id=EDK.id||'vorschau';
+  b.innerHTML=miniTicket(d)+`<div class="bento">${bentoHTML(d,0,0)}</div><p class="hintx" style="margin-top:10px">So sehen es alle in der App. Antippen geht hier nicht.</p>`;
+};
+const pvLater=()=>{if(!PV)return;clearTimeout(pvT);pvT=setTimeout(drawPreview,250)};
 const fillJson=()=>{const t=$('edjson');if(t){const d=clone(ED);delete d.id;t.value=JSON.stringify(d,null,1)}};
 const tripSlug=(n,y)=>{let s=n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[^a-z0-9]/g,'').slice(0,14)||'reise';s+=y;let id=s,i=2;while(ADM.trips.some(t=>t.id===id))id=s+(i++);return id};
-const saveTrip=async()=>{
-  const d=clone(ED),T_=s=>(s==null?'':String(s)).trim();
+const T_=s=>(s==null?'':String(s)).trim();
+const normTrip=()=>{
+  const d=clone(ED);
   d.name=T_(d.name);if(!d.name)throw 'Bitte einen Namen eingeben.';
   if(!d.start||!d.end)throw 'Bitte Start und Ende eintragen.';
   if(d.end<d.start)throw 'Das Ende liegt vor dem Start.';
@@ -838,6 +873,8 @@ const saveTrip=async()=>{
   if(!d.from[0]||!d.to[0])throw 'Bitte die Kürzel für Start und Ziel eintragen (z. B. BER).';
   if(!d.title||!EDK.id)d.title=d.name;
   const sd=d.start.slice(0,10),ed=d.end.slice(0,10),n=Math.round((Date.parse(ed)-Date.parse(sd))/864e5)+1;
+  const shift=EDK.shiftFrom?Math.round((Date.parse(sd)-Date.parse(EDK.shiftFrom))/864e5):0;
+  if(shift)d.days.forEach(x=>{if(x.d)x.d=plusDays(x.d,shift)});
   d.sub=T_(d.sub)||rangeTxt(sd,ed);d.mode=T_(d.mode)||(n===1?'Tagestrip':n+' Tage');
   if(!/^#[0-9a-f]{6}$/i.test(d.color||''))d.color='#3b5bdb';
   d.facts=d.facts.map(f=>[T_(f[0]),T_(f[1])]).filter(f=>f[0]||f[1]);
@@ -849,6 +886,12 @@ const saveTrip=async()=>{
     return y;
   }).filter(y=>y.d||y.it.length).sort((a,b)=>(a.d?0:1)-(b.d?0:1)||(a.d||'').localeCompare(b.d||''));
   if(!d.days.some(x=>x.d))d.days.unshift({d:sd,k:wdShort(sd),n:String(+sd.slice(8)),w:d.name,tag:'',it:[]});
+  d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
+  d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
+  return d;
+};
+const saveTrip=async()=>{
+  const d=normTrip(),sd=d.start.slice(0,10),ed=d.end.slice(0,10);
   const g=d.geo||{};g.q=T_(g.q);
   if(!g.q)delete d.geo;
   else if(g.q!==EDK.geoQ||g.lat==null){
@@ -856,8 +899,6 @@ const saveTrip=async()=>{
     const x=j&&j.results&&j.results[0];if(!x)throw j?`Den Ort „${g.q}“ finde ich nicht. Probier die nächste Stadt.`:'Ort fürs Wetter konnte nicht geprüft werden. Bist du online?';
     d.geo={q:g.q,lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)};
   }
-  d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
-  d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
   const id=EDK.id||tripSlug(d.name,sd.slice(2,4));d.id=id;
   const row={starts_at:at(sd,d.start.slice(11,16)).toISOString(),ends_at:at(ed,d.end.slice(11,16)).toISOString(),data:d};
   const r=EDK.id?await sb.from('trips').update(row).eq('id',id):await sb.from('trips').insert({id,...row});
@@ -942,12 +983,15 @@ const openEditor=(kind,key)=>{
   $('eform').innerHTML='';
   if(kind==='reise'){
     const t=ADM.trips.find(x=>x.id===key),fb=/^neu-\d+$/.test(key)?ADM.blocks.find(x=>String(x.id)===key.slice(4)):null;
-    if(key!=='neu'&&!t&&!fb){location.replace('#admin-reisen');return}
-    ED=fixTrip(t?clone(t.data):newTrip());
+    const src=/^kopie-/.test(key)?ADM.trips.find(x=>x.id===key.slice(6)):null;
+    if(key!=='neu'&&!t&&!fb&&!src){location.replace('#admin-reisen');return}
+    ED=fixTrip(t?clone(t.data):src?clone(src.data):newTrip());
+    if(src){delete ED.id;delete ED.title;ED.start='';ED.end='';ED.sub='';ED.mode='';
+      ED.links.forEach(g=>g.items.forEach(l=>{if(l.tricount){l.u='https://tricount.com';l.miss=1}}))}
     if(fb){ED.start=fb.date_from+'T08:00';ED.end=fb.date_to+'T20:00';ED.name=fb.note||''}
     const fbm=fb?ADM.bm.filter(x=>x.block_id===fb.id).map(x=>x.email):[];
-    EDK={kind,fromBlock:fb?fb.id:null,geoQ:t&&t.data.geo?t.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):fbm.length?fbm:ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
-    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):fb?'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.':'Name, Datum und Kürzel reichen für den Anfang.';
+    EDK={kind,shiftFrom:src?src.data.start.slice(0,10):null,fromBlock:fb?fb.id:null,geoQ:t&&t.data.geo?t.data.geo.q:src&&src.data.geo?src.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):src?ADM.tm.filter(x=>x.trip_id===src.id).map(x=>x.email):fbm.length?fbm:ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
+    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):fb?'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.':src?`Kopie von „${src.data.name||src.data.title}“. Trag das neue Datum ein.`:'Name, Datum und Kürzel reichen für den Anfang.';
     paint(ED.color||'#3b5bdb');
   }else if(kind==='termin'){
     const b=ADM.blocks.find(x=>String(x.id)===key);if(key!=='neu'&&!b){location.replace('#admin-reisen');return}
@@ -976,7 +1020,7 @@ const routeAdmin=async h=>{
   if(!isEd){const tab=h.split('-')[1];renderAdmin(ATAB[tab]?tab:'reisen');return}
   const m=h.match(/^edit-(reise|termin|person)-(.+)$/);
   if(!m){location.replace('#admin');return}
-  $('ebar').hidden=false;openEditor(m[1],m[2]);
+  $('ebar').hidden=false;EDH=h;openEditor(m[1],m[2]);
 };
 const afterChange=async(msg,to)=>{
   await loadAdmin();
@@ -987,7 +1031,7 @@ const afterChange=async(msg,to)=>{
 $('esave').addEventListener('click',async e=>{
   const b=e.currentTarget;if(b.disabled)return;
   $('eerr').textContent='';b.disabled=true;b.textContent='Speichert …';
-  try{const to=await EDK.save();await afterChange('Gespeichert',to)}
+  try{const to=await EDK.save();EDK.dirty=0;await afterChange('Gespeichert',to)}
   catch(err){$('eerr').textContent=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Bist du online?')}
   finally{b.disabled=false;b.textContent='Speichern'}
 });
@@ -1003,14 +1047,14 @@ $('edel').addEventListener('click',async e=>{
     else{r=await sb.from('people').delete().eq('email',EDK.orig);to='#admin-personen';
       if(!r.error&&ACC instanceof Set&&ACC.has(EDK.orig)){try{await konten({action:'delete',email:EDK.orig});ACC.delete(EDK.orig)}catch(x){}}}
     if(r.error)throw r.error;
-    await afterChange('Gelöscht',to);
+    EDK.dirty=0;await afterChange('Gelöscht',to);
   }catch(err){$('eerr').textContent='Löschen hat nicht geklappt.'}
   finally{b.disabled=false;b.classList.remove('arm');b.textContent='Löschen'}
 });
 const edInput=e=>{
   const el=e.target;if(!ED)return;
-  if(el.dataset.mem!=null){el.checked?EDK.mem.add(el.dataset.mem):EDK.mem.delete(el.dataset.mem);return}
-  const p=el.dataset.p;if(!p)return;
+  if(el.dataset.mem!=null){el.checked?EDK.mem.add(el.dataset.mem):EDK.mem.delete(el.dataset.mem);EDK.dirty=1;pvLater();return}
+  const p=el.dataset.p;if(!p)return;EDK.dirty=1;pvLater();
   const t=el.dataset.t;let v;
   if(t==='num'){const s=el.value.trim().replace(',','.');v=s===''||isNaN(+s)?null:+s}
   else if(t==='bool')v=el.checked?1:undefined;
@@ -1024,17 +1068,18 @@ $('eform').addEventListener('input',edInput);
 $('eform').addEventListener('change',e=>{
   if(e.target.id==='edjson'){
     try{const d=JSON.parse(e.target.value);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;
-      const id=ED.id;ED=fixTrip(d);if(id)ED.id=id;drawTrip();$('jerr').textContent='Übernommen. Zum Sichern noch speichern.';
+      const id=ED.id;ED=fixTrip(d);if(id)ED.id=id;EDK.dirty=1;drawTrip();$('jerr').textContent='Übernommen. Zum Sichern noch speichern.';
     }catch(x){$('jerr').textContent='Das ist kein gültiges JSON. Nichts geändert.'}
     return}
   edInput(e);
   if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.d$/.test(e.target.dataset.p||''))drawTrip();
 });
-$('eform').addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.s==='json'&&e.target.open)fillJson()},true);
+$('eform').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.s;if(k==='json'&&e.target.open)fillJson();if(k==='vorschau'){PV=e.target.open;if(PV)drawPreview()}},true);
 $('eform').addEventListener('click',e=>{
   const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc]');if(!el)return;
   if(el.dataset.acc){accAction(el.dataset.acc);return}
   if(el.hasAttribute('data-gen')){$('accpw').value=genPw();return}
+  EDK.dirty=1;pvLater();
   if(el.dataset.col){const c=el.dataset.col;ED.color=c;paint(c);document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x===el));const ci=document.querySelector('.sw input');if(ci)ci.value=c;return}
   if(el.dataset.add){const a=getP(ED,el.dataset.add);a.push(TPL[el.dataset.tpl](a))}
   else{const k=parts(el.dataset.del||el.dataset.up),i=k.pop(),a=getP(ED,k.join('.'));
