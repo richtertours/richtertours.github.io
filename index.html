@@ -100,6 +100,11 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .bento .tile .s{font-size:13px;line-height:1.35}
 .bento .tile.next{background:color-mix(in srgb,var(--acc) 9%,var(--card))}
 .bento .tile.next .v{font-size:18px}
+.nextw{grid-column:span 2;display:grid;border-radius:20px;overflow:hidden;background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+.nextw .tile{grid-column:1/-1;border-radius:0;background:none;padding-bottom:10px}
+.navbtn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 16px 16px;min-height:44px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:15px}
+.navbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.navbtn:active{transform:scale(.98)}
 .bento .tile.half{min-height:112px}
 #rlinks .blist{display:grid}
 .blist{grid-column:span 2;display:grid;background:var(--card);border-radius:20px;overflow:hidden}
@@ -766,6 +771,9 @@ const noPruef=(ti,su)=>{
 /* Programmpunkte nur für bestimmte Leute: 5. Feld = Namen, z. B. "Rene, Malte" (leer = alle) */
 const whoOf=it=>String(it[4]||'').split(/\s*(?:,|&|\bund\b)\s*/i).map(x=>x.trim()).filter(Boolean);
 const forMe=it=>{const w=whoOf(it);if(!w.length||!ME||!ME.name)return true;const me=ME.name.trim().toLowerCase();return w.some(n=>me===n.toLowerCase()||me.startsWith(n.toLowerCase()+' '))};
+/* Google-Maps-Suchlink -> Routenlink (öffnet direkt die Navigation) */
+const MAPS=/google\.[a-z.]+\/maps|maps\.app\.goo|maps\.apple/i;
+const navUrl=u=>{if(!u||!MAPS.test(u))return '';try{const x=new URL(u),q=x.searchParams.get('query')||x.searchParams.get('q');if(q)return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)}catch(e){}return u};
 const SLOT={morgens:'08:00',vormittags:'10:00',mittags:'12:00',nachmittags:'14:00',tagsüber:'10:00',abends:'18:00'};
 const nextUp=(t=T)=>{
   const s=state(t),days=t.days.filter(d=>d.d);
@@ -780,7 +788,7 @@ const nextUp=(t=T)=>{
   else if(i>0&&now-flat[i-1].at<60*6e4)i=i-1;
   const f=flat[i];
   const [v,su]=noPruef(f.it[1],f.it[2]);
-  return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v,s:su};
+  return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v,s:su,nav:navUrl(f.it[3])};
 };
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=linksHTML(T)};
 /* Links stehen jetzt unten auf der Reise-Seite (kein eigener Reiter mehr). Tricount steht schon oben. */
@@ -796,7 +804,7 @@ const bentoHTML=(T,n,cn)=>{
   const lk=[tc?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
-  const nu=nextUp(T),next=nu?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):'';
+  const nu=nextUp(T),next=nu?(nu.nav?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a><a class="navbtn" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a></div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s})):'';
   const pack=hasPack(T)?btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
   const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'?x:{...x,k:x.v,s:x.k})].filter(Boolean);
@@ -959,9 +967,9 @@ const showDay=i=>{
   $('tl').innerHTML=d.it.map(x=>{
     const [ti,su,open]=noPruef(x[1],x[2]);
     const who=whoOf(x),mine=forMe(x);
-    const maps=/google\.[a-z.]+\/maps|maps\.app\.goo|maps\.apple/i.test(x[3]||'');
-    const inner=`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(who.join(' & '))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Karte':'Öffnen'} →</span>`:''}`;
-    return `<li${mine?'':' class="other"'}>${x[3]?`<a class="ev" href="${esc(x[3])}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
+    const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
+    const inner=`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(who.join(' & '))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
+    return `<li${mine?'':' class="other"'}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
   }).join('');
 };
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
@@ -1398,12 +1406,12 @@ const memChk=(items,sel)=>`<div class="chk">${items.map(([k,l])=>`<label><input 
 const TPL={
   qt:()=>({id:'',n:''}),
   fact:()=>['',''],
-  item:()=>['','','',''],
+  item:()=>['','','','',''],
   tile:()=>({t:'',s:'',u:'',ic:'info'}),
   link:()=>({t:'',s:'',u:''}),
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
   opt:()=>({label:'',date_from:'',date_to:''}),
-  day:arr=>{const last=[...arr].reverse().find(d=>d.d);return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','']]}}
+  day:arr=>{const last=[...arr].reverse().find(d=>d.d);return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','','']]}}
 };
 
 /* Reise-Editor */
@@ -1414,7 +1422,7 @@ const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],
 const fixTrip=d=>{
   d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
   ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
-  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','',''].slice(0,4));if(x.idea)x.d=''});
+  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','',''].slice(0,5));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
   d.geo=Object.assign({q:''},d.geo||{});
   d.qt=Array.isArray(d.qt)?d.qt:[];
