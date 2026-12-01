@@ -1374,16 +1374,6 @@ const myMail=async()=>((await sb.auth.getSession()).data.session?.user?.email||'
 let MYMAIL='';
 
 /* Liste */
-const issuesOf=d=>{
-  const P=/prüf/i,out=[],has=(...a)=>a.some(x=>P.test(String(x||'')));
-  (d.facts||[]).forEach(f=>{if(has(f[0],f[1]))out.push(`Rückseite: ${f[0]} – ${f[1]}`)});
-  (d.days||[]).forEach(x=>(x.it||[]).forEach(i=>{if(has(i[0],i[1],i[2]))out.push(`${x.idea?x.k:x.k+' '+x.n+'.'}: ${i[1]}`)}));
-  (d.tiles||[]).forEach(t=>{if(has(t.t,t.s))out.push(`Kachel: ${t.t}`)});
-  (d.links||[]).forEach(g=>g.items.forEach(l=>{if(l.miss)out.push(`Link fehlt: ${l.t}`);else if(has(l.t,l.s))out.push(`Link: ${l.t}`)}));
-  (d.parks||[]).forEach(p=>(p.meta||[]).forEach(m=>{if(has(m))out.push(`${p.n}: ${m}`)}));
-  if(!d.geo||d.geo.lat==null)out.push('Kein Ort fürs Wetter');
-  return out;
-};
 const ATAB={reisen:'Reisen & Termine',personen:'Personen',sicherung:'Sicherung'};
 
 /* Datensicherung läuft über die Supabase-Funktion „backup“ (jede Nacht automatisch, Dateien im privaten Speicher) */
@@ -1428,8 +1418,7 @@ const renderAdmin=tab=>{
         return `<a class="arow${p?' past':''}" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title||t.id)}</b><small>${esc(t.data.sub||'')} · ${n} ${n===1?'Person':'Personen'}</small></span>${t.published===false?'<span class="badge">Entwurf</span>':''}${CHEV}</a>`}
       const b=x.b,m=ADM.bm.filter(y=>y.block_id===b.id).map(y=>nameOf(y.email)),one=b.date_from===b.date_to;
       return `<a class="arow${p?' past':''}" href="#edit-termin-${b.id}"><span class="dot"></span><span class="main"><b>${esc(one?fmt(b.date_from,{weekday:'short',day:'numeric',month:'long',year:'numeric'}):rangeTxt(b.date_from,b.date_to))}</b><small>${esc(b.note||'Ziel offen')} · ${esc(m.length?m.join(', '):'alle')}</small></span>${CHEV}</a>`};
-    const todo=ADM.trips.filter(t=>t.data.end>=today).map(t=>[t,issuesOf(t.data)]).filter(x=>x[1].length),tn=todo.reduce((a,x)=>a+x[1].length,0);
-    h=`<a class="arow" href="#edit-nachricht-neu"><span class="main"><b>Nachricht senden</b><small>An alle, eine Reise oder einzelne Personen</small></span>${CHEV}</a>`+(tn?`<details class="todo"><summary><b>Offene Punkte</b><small>„prüfen“ und fehlende Links</small><span class="badge a">${tn}</span></summary><div class="bd">${todo.map(([t,is])=>`<a class="arow" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title)}</b>${is.map(i=>`<small>${esc(i)}</small>`).join('')}</span>${CHEV}</a>`).join('')}</div></details>`:'')+
+    h=`<a class="arow" href="#edit-nachricht-neu"><span class="main"><b>Nachricht senden</b><small>An alle, eine Reise oder einzelne Personen</small></span>${CHEV}</a>`+
       sech('Reisen','Geplant',up.filter(x=>x.t).length)+up.filter(x=>x.t).map(x=>row(x)).join('')+'<a class="newbtn" href="#edit-reise-neu">+ Reise</a>'+
       sech('Termine','Geblockt, Ziel offen',up.filter(x=>x.b).length)+up.filter(x=>x.b).map(x=>row(x)).join('')+'<a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a>'+
       pollsAdm()+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
