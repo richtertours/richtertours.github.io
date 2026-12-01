@@ -204,7 +204,7 @@ nav.hide{display:none}
 
 /* verwalten */
 .pill:empty{display:none}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:99px;padding:4px;margin:4px 0 16px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--card);border-radius:99px;padding:4px;margin:4px 0 16px}
 .seg a{height:40px;display:grid;place-content:center;border-radius:99px;font-size:14px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seg a.on{background:var(--ink);color:var(--bg)}
 .alist{display:grid;gap:8px}
@@ -218,6 +218,9 @@ nav.hide{display:none}
 .arow>svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}
 .badge.a{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.newrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.newrow .newbtn{margin:0}
+a.btn{display:grid;place-content:center;text-decoration:none}
 .newbtn{display:flex;align-items:center;justify-content:center;border:2px dashed var(--sep);border-radius:18px;min-height:56px;color:var(--mute);font-weight:600;font-size:14px;margin-top:4px}
 a.add.adm{display:block;margin-top:22px;color:var(--ink);font-weight:600}
 a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
@@ -733,20 +736,20 @@ const myMail=async()=>((await sb.auth.getSession()).data.session?.user?.email||'
 let MYMAIL='';
 
 /* Liste */
-const ATAB={reisen:'Reisen',termine:'Termine',personen:'Personen'};
+const ATAB={reisen:'Reisen & Termine',personen:'Personen'};
 const nameOf=e=>{const p=ADM.people.find(x=>x.email===e);return p?p.name:e};
 const renderAdmin=tab=>{
   $('aseg').innerHTML=Object.entries(ATAB).map(([k,v])=>`<a href="#admin-${k}" role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}">${v}</a>`).join('');
   const today=dayKey(Date.now());let h='';
   if(tab==='reisen'){
-    const up=ADM.trips.filter(t=>t.data.end>=today),past=ADM.trips.filter(t=>t.data.end<today).reverse();
-    const row=(t,p)=>{const n=ADM.tm.filter(x=>x.trip_id===t.id).length;return `<a class="arow${p?' past':''}" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title||t.id)}</b><small>${esc(t.data.sub||'')} · ${n} ${n===1?'Person':'Personen'}</small></span>${CHEV}</a>`};
-    h=`<a class="newbtn" href="#edit-reise-neu">+ Neue Reise</a>`+up.map(t=>row(t)).join('')+past.map(t=>row(t,1)).join('');
-  }else if(tab==='termine'){
-    const row=b=>{const m=ADM.bm.filter(x=>x.block_id===b.id).map(x=>nameOf(x.email));const one=b.date_from===b.date_to;
-      return `<a class="arow${b.date_to<today?' past':''}" href="#edit-termin-${b.id}"><span class="dot"></span><span class="main"><b>${esc(one?fmt(b.date_from,{weekday:'short',day:'numeric',month:'long',year:'numeric'}):rangeTxt(b.date_from,b.date_to))}</b><small>${esc(b.note||'Ziel offen')} · ${esc(m.length?m.join(', '):'Alle sehen ihn')}</small></span>${CHEV}</a>`};
-    const bl=[...ADM.blocks].sort((a,b)=>(a.date_to<today)-(b.date_to<today)||a.date_from.localeCompare(b.date_from));
-    h=`<a class="newbtn" href="#edit-termin-neu">+ Neuer Termin</a>`+bl.map(row).join('');
+    const items=[...ADM.trips.map(t=>({t,from:t.data.start.slice(0,10),to:t.data.end.slice(0,10)})),...ADM.blocks.map(b=>({b,from:b.date_from,to:b.date_to}))];
+    const up=items.filter(x=>x.to>=today).sort((a,b)=>a.from.localeCompare(b.from)),past=items.filter(x=>x.to<today).sort((a,b)=>b.from.localeCompare(a.from));
+    const row=(x,p)=>{
+      if(x.t){const t=x.t,n=ADM.tm.filter(y=>y.trip_id===t.id).length;
+        return `<a class="arow${p?' past':''}" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title||t.id)}</b><small>${esc(t.data.sub||'')} · ${n} ${n===1?'Person':'Personen'}</small></span>${CHEV}</a>`}
+      const b=x.b,m=ADM.bm.filter(y=>y.block_id===b.id).map(y=>nameOf(y.email)),one=b.date_from===b.date_to;
+      return `<a class="arow${p?' past':''}" href="#edit-termin-${b.id}"><span class="dot"></span><span class="main"><b>${esc(b.note||'Ziel offen')}</b><small>${esc(one?fmt(b.date_from,{weekday:'short',day:'numeric',month:'long',year:'numeric'}):rangeTxt(b.date_from,b.date_to))} · ${esc(m.length?m.join(', '):'alle')}</small></span><span class="badge">Geblockt</span>${CHEV}</a>`};
+    h=`<div class="newrow"><a class="newbtn" href="#edit-reise-neu">+ Reise</a><a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a></div>`+up.map(x=>row(x)).join('')+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
   }else{
     const row=p=>{const n=ADM.tm.filter(x=>x.email===p.email).length;
       const acc=ACC instanceof Set?(ACC.has(p.email)?'':'<span class="badge">Kein Login</span>'):'';
@@ -859,7 +862,9 @@ const saveTrip=async()=>{
   const row={starts_at:at(sd,d.start.slice(11,16)).toISOString(),ends_at:at(ed,d.end.slice(11,16)).toISOString(),data:d};
   const r=EDK.id?await sb.from('trips').update(row).eq('id',id):await sb.from('trips').insert({id,...row});
   if(r.error)throw r.error;
+  EDK.id=id;
   await syncMembers('trip_members','trip_id',id,'email',ADM.tm.filter(x=>x.trip_id===id).map(x=>x.email),[...EDK.mem]);
+  if(EDK.fromBlock){const r2=await sb.from('blocks').delete().eq('id',EDK.fromBlock);if(r2.error)throw r2.error;EDK.fromBlock=null}
   return '#admin-reisen';
 };
 const syncMembers=async(tbl,key,id,col,old,want)=>{
@@ -871,7 +876,8 @@ const syncMembers=async(tbl,key,id,col,old,want)=>{
 /* Termin-Editor */
 const drawBlock=()=>{
   $('eform').innerHTML=`<div class="box2"><div class="g2">${inp('Von','from',{type:'date'})}${inp('Bis','to',{type:'date'})}</div>${inp('Notiz','note',{ph:'leer = „Ziel offen“'})}</div>
-  <div class="box2"><b>Wer sieht den Termin</b>${memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)}<p class="hintx">Niemand angehakt = alle sehen ihn.</p></div>`;
+  <div class="box2"><b>Wer sieht den Termin</b>${memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)}<p class="hintx">Niemand angehakt = alle sehen ihn.</p></div>
+  ${EDK.id?`<div class="box2"><b>Ziel steht fest?</b><p class="hintx">Dann mach aus dem Termin eine Reise. Datum, Notiz und Personen werden übernommen, der Termin verschwindet beim Speichern der Reise.</p><a class="btn sm" href="#edit-reise-neu-${EDK.id}">Zur Reise machen</a></div>`:''}`;
 };
 const saveBlock=async()=>{
   if(!ED.from)throw 'Bitte ein Datum eintragen.';
@@ -881,7 +887,7 @@ const saveBlock=async()=>{
   if(id){const r=await sb.from('blocks').update(row).eq('id',id);if(r.error)throw r.error}
   else{const r=await sb.from('blocks').insert(row).select('id').single();if(r.error)throw r.error;id=r.data.id}
   await syncMembers('block_members','block_id',id,'email',ADM.bm.filter(x=>x.block_id===id).map(x=>x.email),[...EDK.mem]);
-  return '#admin-termine';
+  return '#admin-reisen';
 };
 
 /* Personen-Editor */
@@ -935,13 +941,16 @@ const openEditor=(kind,key)=>{
   $('eerr').textContent='';const del=$('edel');del.classList.remove('arm');del.textContent='Löschen';
   $('eform').innerHTML='';
   if(kind==='reise'){
-    const t=ADM.trips.find(x=>x.id===key);if(key!=='neu'&&!t){location.replace('#admin-reisen');return}
+    const t=ADM.trips.find(x=>x.id===key),fb=/^neu-\d+$/.test(key)?ADM.blocks.find(x=>String(x.id)===key.slice(4)):null;
+    if(key!=='neu'&&!t&&!fb){location.replace('#admin-reisen');return}
     ED=fixTrip(t?clone(t.data):newTrip());
-    EDK={kind,geoQ:t&&t.data.geo?t.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
-    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):'Name, Datum und Kürzel reichen für den Anfang.';
+    if(fb){ED.start=fb.date_from+'T08:00';ED.end=fb.date_to+'T20:00';ED.name=fb.note||''}
+    const fbm=fb?ADM.bm.filter(x=>x.block_id===fb.id).map(x=>x.email):[];
+    EDK={kind,fromBlock:fb?fb.id:null,geoQ:t&&t.data.geo?t.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):fbm.length?fbm:ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
+    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):fb?'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.':'Name, Datum und Kürzel reichen für den Anfang.';
     paint(ED.color||'#3b5bdb');
   }else if(kind==='termin'){
-    const b=ADM.blocks.find(x=>String(x.id)===key);if(key!=='neu'&&!b){location.replace('#admin-termine');return}
+    const b=ADM.blocks.find(x=>String(x.id)===key);if(key!=='neu'&&!b){location.replace('#admin-reisen');return}
     ED=b?{from:b.date_from,to:b.date_to,note:b.note||''}:{from:'',to:'',note:''};
     EDK={kind,id:b?b.id:null,mem:new Set(b?ADM.bm.filter(x=>x.block_id===b.id).map(x=>x.email):[]),draw:drawBlock,save:saveBlock};
     $('eh').textContent=b?'Termin':'Neuer Termin';$('es').textContent='Geblockter Zeitraum ohne festes Ziel';
@@ -953,7 +962,7 @@ const openEditor=(kind,key)=>{
   }
   EDK.isNew=kind==='person'?!EDK.orig:!EDK.id;
   $('edel').hidden=EDK.isNew||(kind==='person'&&EDK.orig===MYMAIL);
-  $('eback').href='#admin-'+{reise:'reisen',termin:'termine',person:'personen'}[kind];
+  $('eback').href='#admin-'+(kind==='person'?'personen':'reisen');
   EDK.draw();
 };
 const routeAdmin=async h=>{
@@ -990,7 +999,7 @@ $('edel').addEventListener('click',async e=>{
   try{
     let r,to;
     if(EDK.kind==='reise'){r=await sb.from('trips').delete().eq('id',EDK.id);to='#admin-reisen'}
-    else if(EDK.kind==='termin'){r=await sb.from('blocks').delete().eq('id',EDK.id);to='#admin-termine'}
+    else if(EDK.kind==='termin'){r=await sb.from('blocks').delete().eq('id',EDK.id);to='#admin-reisen'}
     else{r=await sb.from('people').delete().eq('email',EDK.orig);to='#admin-personen';
       if(!r.error&&ACC instanceof Set&&ACC.has(EDK.orig)){try{await konten({action:'delete',email:EDK.orig});ACC.delete(EDK.orig)}catch(x){}}}
     if(r.error)throw r.error;
