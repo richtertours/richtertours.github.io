@@ -1282,7 +1282,7 @@ const loadAcc=()=>{ACC=null;konten({action:'list'}).then(d=>{ACC=new Set(d.email
 })};
 const loadAdmin=async()=>{
   const [p,t,tm,b,bm]=await Promise.all([
-    sb.from('people').select('email,name,is_admin,rank').order('name'),
+    sb.from('people').select('*').order('name'),
     sb.from('trips').select('*').order('starts_at'),
     sb.from('trip_members').select('trip_id,email'),
     sb.from('blocks').select('id,date_from,date_to,note').order('date_from'),
@@ -1364,7 +1364,7 @@ const renderAdmin=tab=>{
   }else{
     const row=p=>{const n=ADM.tm.filter(x=>x.email===p.email).length;
       const acc=ACC instanceof Set?(ACC.has(p.email)?'':'<span class="badge">Kein Login</span>'):'';
-      return `<a class="arow" href="#edit-person-${encodeURIComponent(p.email)}"><span class="main"><b>${esc(p.name)}</b><small>${esc(p.rank||'Ohne Rang')} · ${n} ${n===1?'Reise':'Reisen'}</small></span>${p.is_admin?'<span class="badge a">Admin</span>':''}${acc}${CHEV}</a>`};
+      return `<a class="arow" href="#edit-person-${encodeURIComponent(p.email)}"><span class="main"><b>${esc(p.name)}</b><small>${esc(p.rank||'Ohne Rang')}${p.ort?' · '+esc(p.ort):''} · ${n} ${n===1?'Reise':'Reisen'}</small></span>${p.is_admin?'<span class="badge a">Admin</span>':''}${acc}${CHEV}</a>`};
     h=`<a class="newbtn" href="#edit-person-neu">+ Neue Person</a>`+ADM.people.map(row).join('');
   }
   $('alist').innerHTML=h;
@@ -1654,7 +1654,8 @@ const drawPerson=()=>{
   const self=EDK.orig&&EDK.orig===MYMAIL,locked=EDK.orig&&ACC instanceof Set&&ACC.has(EDK.orig);
   $('eform').innerHTML=`<div class="box2">${inp('Name','name',{ph:'Vorname'})}${inp('E-Mail','email',{type:'email',ph:'name@beispiel.de',ro:locked})}
     ${locked?'<p class="hintx">Die E-Mail ist das Login und lässt sich nicht mehr ändern.</p>':''}
-    ${inp('Rang','rank',{ph:'z. B. VIP',list:'ranks'})}<datalist id="ranks"><option value="Reiseleiter"><option value="VIP"><option value="Mitreisend"></datalist>
+    ${inp('Rang','rank',{ph:'z. B. VIP',list:'ranks'})}
+    ${inp('Wohnort (nur Ort, keine Adresse)','ort',{ph:'z. B. Kempen'})}<datalist id="ranks"><option value="Reiseleiter"><option value="VIP"><option value="Mitreisend"></datalist>
     <div class="chk">${cb('Admin (darf alles bearbeiten)','is_admin','boolv',self)}</div></div>
   <div class="box2"><b>Reisen</b>${ADM.trips.length?memChk(ADM.trips.map(t=>[t.id,t.data.name||t.data.title||t.id]),EDK.mem):'<p class="hintx">Noch keine Reisen.</p>'}</div>
   <div class="box2" id="accbox"></div>`;
@@ -1688,7 +1689,7 @@ const savePerson=async()=>{
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw 'Bitte eine gültige E-Mail eingeben.';
   if(email!==EDK.orig&&ADM.people.some(p=>p.email===email))throw 'Diese E-Mail gibt es schon.';
   const self=EDK.orig===MYMAIL;
-  const row={email,name,rank:(ED.rank||'').trim()||null,is_admin:self?true:!!ED.is_admin};
+  const row={email,name,rank:(ED.rank||'').trim()||null,...('ort' in ED?{ort:(ED.ort||'').trim()||null}:{}),is_admin:self?true:!!ED.is_admin};
   const r=EDK.orig?await sb.from('people').update(row).eq('email',EDK.orig):await sb.from('people').insert(row);
   if(r.error)throw r.error;
   await syncMembers('trip_members','email',email,'trip_id',ADM.tm.filter(x=>x.email===(EDK.orig||email)).map(x=>x.trip_id),[...EDK.mem]);
@@ -1735,7 +1736,7 @@ const openEditor=(kind,key)=>{
     $('eh').textContent=p?'Abstimmung':'Neue Abstimmung';$('es').textContent=p?'':'Frage stellen, Möglichkeiten eintragen, fertig.';
   }else{
     const em=key==='neu'?null:decodeURIComponent(key),p=em&&ADM.people.find(x=>x.email===em);if(em&&!p){location.replace('#admin-personen');return}
-    ED=p?{email:p.email,name:p.name,rank:p.rank||'',is_admin:p.is_admin}:{email:'',name:'',rank:'VIP',is_admin:false};
+    ED=p?{email:p.email,name:p.name,rank:p.rank||'',ort:p.ort||'',is_admin:p.is_admin}:{email:'',name:'',rank:'VIP',ort:'',is_admin:false};
     EDK={kind,orig:p?p.email:null,mem:new Set(p?ADM.tm.filter(x=>x.email===p.email).map(x=>x.trip_id):[]),draw:drawPerson,save:savePerson};
     $('eh').textContent=p?p.name:'Neue Person';$('es').textContent=p?(p.rank||''):'Danach kannst du ein Login anlegen.';
   }
