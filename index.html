@@ -253,6 +253,10 @@ nav.hide{display:none}
 /* Menü oben rechts */
 .me{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:700 16px Unbounded,Inter,sans-serif;cursor:pointer;flex:none;display:grid;place-content:center;transition:transform .15s}
 .me:active{transform:scale(.94)}
+.me{position:relative}
+.me .crown{position:absolute;top:-9px;right:-5px;width:20px;height:16px;transform:rotate(18deg);pointer-events:none}
+.me .crown path{fill:#f5b800;stroke:var(--bg);stroke-width:1.5;stroke-linejoin:round}
+.bm{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
 .me[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .menu{background:var(--card);border-radius:22px;padding:6px 16px;margin:12px 0 18px;box-shadow:0 10px 30px rgba(0,0,0,.08);animation:in .2s}
 .mhd{display:flex;align-items:baseline;gap:8px;padding:12px 0 10px;border-bottom:1px solid var(--sep)}
@@ -417,7 +421,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .wel h2{font:700 22px/1.15 Unbounded,Inter,sans-serif;color:var(--ink);margin:0;letter-spacing:-.02em}
 .wel p{margin:0 0 6px;color:var(--mute);font-size:15px}
 .wel .btn{margin:0}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;white-space:nowrap}
+.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -620,8 +624,9 @@ const blockCard=b=>{
     <div class="foot"><span>${esc(b.note||'Ziel offen')}${pl?' · Abstimmung läuft':''}</span><span>${days===1?'1 Tag':days+' Tage'}</span></div></${pl?'a':'div'}>`;
 };
 const sech=(t,s,n)=>`<div class="sech"><h3>${esc(t)}</h3><span>${esc(s)}</span>${n!=null?`<b>${n}</b>`:''}</div>`;
-let ARCH=false;
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('arch'))ARCH=e.target.open},true);
+const OPEN={};
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.classList.contains('arch'))OPEN[k]=e.target.open},true);
+const fold=(k,h,body)=>`<details class="arch" data-k="${k}"${OPEN[k]?' open':''}><summary>${h}</summary>${body}</details>`;
 const renderList=()=>{
   ADM=null;
   const up=byStart.filter(t=>state(t).k!=='past'),past=byStart.filter(t=>state(t).k==='past').reverse();
@@ -631,12 +636,13 @@ const renderList=()=>{
   $('tlist').innerHTML=
     (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
-    sech('Geblockt','Termine ohne Ziel',bl.length)+(bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
-    `<details class="arch"${ARCH?' open':''}><summary>${sech('Archiv','Vergangene Reisen',past.length)}</summary>${past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>'}</details>`+
+    fold('bl',sech('Geblockt','Termine ohne Ziel',bl.length),bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
+    fold('arch',sech('Archiv','Vergangene Reisen',past.length),past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>')+
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     '';
   const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
-  $('mebtn').textContent=(ME&&ME.name||'?').trim().charAt(0).toUpperCase();
+  $('mebtn').innerHTML=esc((ME&&ME.name||'?').trim().charAt(0).toUpperCase())+(ME&&ME.is_admin?CROWN:'');
+  vipGag();
   $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
     (ME&&ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
     `<div class="mrow" id="pushrow"></div>
@@ -1018,9 +1024,9 @@ const renderLinks=()=>{
 };
 
 /* Packen */
-const confetti=()=>{
+const confetti=c=>{
   const w=document.createElement('div');w.className='conf';
-  const cols=[T.color,'#0d9488','#ffb703','#8ecae6'];
+  const cols=[c||T.color,'#0d9488','#ffb703','#8ecae6'];
   for(let i=0;i<40;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%4];p.style.animationDelay=Math.random()*.4+'s';w.appendChild(p)}
   document.body.appendChild(w);setTimeout(()=>w.remove(),2200);
 };
@@ -1314,6 +1320,15 @@ const addDay=d=>new Date(Date.parse(d)+864e5).toISOString().slice(0,10);
 const rangeTxt=(a,b)=>a===b?fmt(a,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):
   fmt(a,{month:'long',year:'numeric'})===fmt(b,{month:'long',year:'numeric'})?`${fmt(a,{day:'numeric'})}.–${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`:
   `${fmt(a,{day:'numeric',month:'long'})} – ${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`;
+const CROWN='<svg class="crown" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 14 1 4l5 4 4-7 4 7 5-4-1 10z"/></svg>';
+let VIPG=false;
+const vipGag=()=>{if(VIPG||!ME||!/vip/i.test(ME.rank||''))return;VIPG=true;if(Math.random()<.15)setTimeout(()=>toast('VIP-Lounge heute geschlossen'),1500)};
+let LTAP=0,LT=0,INV=0;
+/* Kopfstand auf dem Ablauf: Handy umdrehen */
+addEventListener('deviceorientation',e=>{if(e.beta==null||!$('v-plan').classList.contains('on'))return;
+  if(e.beta<-60&&!INV){INV=1;toast('Inversion erkannt')}else if(e.beta>30)INV=0});
+document.addEventListener('click',e=>{if(!e.target.closest('.bm'))return;const n=Date.now();LTAP=n-LT<1500?LTAP+1:1;LT=n;
+  if(LTAP>=7){LTAP=0;const nx=byStart.find(t=>state(t).k!=='past');confetti(nx&&nx.color||'#ff5640');toast('Reiseleiter-Modus aktiviert')}});
 const toast=t=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
 const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s.slice(0,5)+'-'+s.slice(5)};
 
