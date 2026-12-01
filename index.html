@@ -443,7 +443,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .wel h2{font:700 22px/1.15 Unbounded,Inter,sans-serif;color:var(--ink);margin:0;letter-spacing:-.02em}
 .wel p{margin:0 0 6px;color:var(--mute);font-size:15px}
 .wel .btn{margin:0}
-.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;white-space:nowrap}
+.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:22px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;text-align:center;line-height:1.35;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -1373,7 +1373,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.bm'))return;const n
     L=L||tp.getTotalLength();if(!L)return;const d=(n%3200)/3200*L,p=tp.getPointAtLength(d),q=tp.getPointAtLength(Math.min(L,d+1));
     car.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI).toFixed(1)})`)};
   requestAnimationFrame(f)})();
-const toast=t=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
+const toast=t=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>40?4500:2600)};
 const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s.slice(0,5)+'-'+s.slice(5)};
 
 /* Login-Konten laufen über die Supabase-Funktion „konten“ (die App selbst darf keine Konten anlegen) */
@@ -1769,7 +1769,7 @@ $('eform').addEventListener('click',async e=>{
   const b=e.target.closest('[data-pact],[data-pub]');if(!b||!EDK)return;
   if(b.dataset.pub!=null){EDK.pubNext=b.dataset.pub==='1';EDK.dirty=1;$('esave').click();return}
   if(EDK.kind!=='umfrage')return;
-  if(EDK.dirty){$('eerr').textContent='Erst speichern.';return}
+  if(EDK.dirty){$('eerr').textContent='Erst speichern.';toast('Erst speichern.');return}
   const p=EDK.p;b.disabled=true;$('eerr').textContent='';
   try{
     if(b.dataset.pact==='close'){
@@ -1782,7 +1782,7 @@ $('eform').addEventListener('click',async e=>{
       const r=await sb.from('polls').update({closed_at:null,winner:null,...(p.ends_at&&Date.parse(p.ends_at)<Date.now()?{ends_at:null}:{})}).eq('id',p.id);if(r.error)throw r.error;
       await afterChange('Wieder offen','edit-umfrage-'+p.id);
     }
-  }catch(err){$('eerr').textContent='Hat nicht geklappt. Bist du online?'}
+  }catch(err){$('eerr').textContent='Hat nicht geklappt. Bist du online?';toast('Hat nicht geklappt. Bist du online?')}
   finally{b.disabled=false}
 });
 
@@ -1933,7 +1933,7 @@ $('esave').addEventListener('click',async e=>{
   const b=e.currentTarget;if(b.disabled)return;
   $('eerr').textContent='';b.disabled=true;b.textContent='Speichert …';
   try{const to=await EDK.save();EDK.dirty=0;await afterChange(EDK.okMsg||'Gespeichert',to)}
-  catch(err){$('eerr').textContent=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Bist du online?')}
+  catch(err){const m=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Bist du online?');$('eerr').textContent=m;toast(m)}
   finally{b.disabled=false;b.textContent=b.dataset.lab||'Speichern';if(EDK)EDK.pubNext=null}
 });
 let armT=0;
@@ -1950,7 +1950,7 @@ $('edel').addEventListener('click',async e=>{
       if(!r.error&&ACC instanceof Set&&ACC.has(EDK.orig)){try{await konten({action:'delete',email:EDK.orig});ACC.delete(EDK.orig)}catch(x){}}}
     if(r.error)throw r.error;
     EDK.dirty=0;await afterChange('Gelöscht',to);
-  }catch(err){$('eerr').textContent='Löschen hat nicht geklappt.'}
+  }catch(err){$('eerr').textContent='Löschen hat nicht geklappt.';toast('Löschen hat nicht geklappt.')}
   finally{b.disabled=false;b.classList.remove('arm');b.textContent='Löschen'}
 });
 const edInput=e=>{
