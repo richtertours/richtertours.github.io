@@ -305,7 +305,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .ed summary b{font:700 15px/1.2 Unbounded,sans-serif}
 .ed summary small{color:var(--mute);font-size:13px;flex:1}
 .ed summary::after{content:"+";font:500 20px/1 Inter,sans-serif;color:var(--mute)}
-.ed details[open] summary::after{content:"–"}
+.ed details[open]>summary::after{content:"–"}
 .ed .bd{padding:0 16px 16px;display:grid;gap:12px}
 .ed .box2{padding:16px;display:grid;gap:12px}
 .ed .box2>b{font:700 15px/1.2 Unbounded,sans-serif}
@@ -336,9 +336,26 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .g2x .x{height:44px}
 .addl{border:0;background:none;color:var(--acc);font:600 14px Inter,sans-serif;min-height:40px;cursor:pointer;justify-self:start;padding:0 2px}
 .hintx{font-size:13px;color:var(--mute);margin:0}
+.its{display:grid;gap:8px}
+.whof{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--mute)}
+.irow{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+.irow .tm{font-size:13px;font-weight:600;color:var(--mute);width:58px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow .wa{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow .wh{font-size:12px;font-weight:600;color:var(--acc);flex:none;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed details.pp{border:1px solid var(--sep);border-radius:16px;margin:0;background:none}
+.ed details.pp summary{padding:12px 14px;min-height:46px}
+.ed details.pp summary b{font:600 14px/1.2 Inter,sans-serif;flex:none}
+.ed details.pp summary small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ed details.pp .bd{padding:0 14px 14px}
+.ed .bd .subh{font:700 13px/1.2 Unbounded,sans-serif;margin-top:8px}
+.ed .bd .subh:first-child{margin-top:0}
+.dnote{margin:-4px 2px 12px}
+.addl.delx{color:var(--mute);justify-self:center;margin-top:4px}
+.addl.delx.arm{color:var(--acc)}
 .savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;margin-top:14px;z-index:5}
 .savebar .btn{flex:1;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.15)}
 .savebar .btn.del{flex:none;background:var(--card);color:var(--acc);padding:0 18px;border:1px solid var(--sep)}
+.savebar .btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--sep)}
 .savebar .btn.del.arm{background:var(--acc);color:#fff;border-color:var(--acc)}
 .btn.sm{height:44px;margin:0;font-size:15px}
 .hl{background:var(--soft);border-radius:20px;padding:16px;margin-bottom:12px}
@@ -518,7 +535,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
   <p class="sub" id="es"></p>
   <div id="eform"></div>
   <p class="err" id="eerr" role="alert"></p>
-  <div class="savebar" id="ebar"><button class="btn del" id="edel" type="button">Löschen</button><button class="btn" id="esave" type="button">Speichern</button></div>
+  <div class="savebar" id="ebar"><button class="btn del" id="edel" type="button">Löschen</button><button class="btn" id="esave" type="button">Speichern</button><button class="btn" id="epub" type="button" hidden>Veröffentlichen</button></div>
 </section>
 
 </div></main>
@@ -1437,6 +1454,7 @@ const fixTrip=d=>{
   d.geo=Object.assign({q:''},d.geo||{});
   d.qt=Array.isArray(d.qt)?d.qt:[];
   d.shareCrew=d.shareCrew!==false;
+  splitTc(d);
   return d;
 };
 let EDopen=null;
@@ -1452,50 +1470,90 @@ const qtField=()=>{
     return `<div class="g2x" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">Park für Live-Wartezeiten<select data-p="${b}.id"><option value="">${QTL?'Park wählen':'Liste lädt …'}</option>${list.map(x=>`<option value="${+x.id}"${+x.id===+q.id?' selected':''}>${esc(x.n)}${x.c?' · '+esc(x.c):''}</option>`).join('')}</select></label>${xb(b)}</div>`}).join('');
   return rows+addb('Park für Wartezeiten','qt','qt')+'<p class="hintx">Die Reise bekommt eine Kachel mit den Live-Wartezeiten. Nicht jeder Park ist dabei (z. B. Karls fehlt).</p>';
 };
+/* Tricount hat ein eigenes Feld (ED.tc); in den gespeicherten Daten bleibt es ein Link mit tricount:1 */
+const splitTc=d=>{
+  if(d.tc&&typeof d.tc==='object')return;
+  let tc=null;
+  d.links.forEach(g=>{const i=g.items.findIndex(l=>l.tricount);if(i>=0&&!tc){const l=g.items[i];tc={u:l.miss?'':(l.u||''),s:l.s||'',g:g.g||'Gruppe'};g.items.splice(i,1)}});
+  if(tc)d.links=d.links.filter(g=>g.items.length||g.g!==tc.g);
+  d.tc=tc||{u:'',s:'',g:'Gruppe'};
+};
+const joinTc=src=>{
+  const d=clone(src),tc=d.tc;delete d.tc;if(!Array.isArray(d.links))d.links=[];
+  if(tc){const u=T_(tc.u),gn=T_(tc.g)||'Gruppe';
+    let g=d.links.find(x=>x.g===gn);if(!g){g={g:gn,items:[]};d.links.unshift(g)}
+    g.items.unshift({t:'Tricount',s:T_(tc.s)||'Kosten teilen',u:u||'https://tricount.com',tricount:1,...(u?{}:{miss:1})})}
+  return d;
+};
+/* Programmpunkte: zugeklappt eine Zeile, aufgeklappt alle Felder */
+let EDIT_OPEN=new Set();
+const tripNames=()=>ADM.people.filter(p=>EDK.mem.has(p.email)).map(p=>p.name);
+const whoChips=(c,it)=>{
+  const sel=whoOf(it).map(x=>x.toLowerCase()),names=tripNames();
+  const all=[...names,...whoOf(it).filter(n=>!names.some(m=>m.toLowerCase()===n.toLowerCase()))];
+  return `<div class="whof"><span>Nur für</span><div class="chk">${all.map(n=>`<label><input type="checkbox" data-who="${c}" data-n="${esc(n)}"${sel.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')||'<span class="hintx">Erst unter „Wer ist dabei“ Personen anhaken.</span>'}</div><span class="hintx" style="font-weight:400">Niemand angehakt = für alle.</span></div>`;
+};
+const itemHTML=(c,it,j)=>{
+  if(!EDIT_OPEN.has(c)){const w=whoOf(it);
+    return `<button type="button" class="irow" data-io="${c}"><span class="tm">${esc(it[0]||'–')}</span><span class="wa">${esc(it[1]||'Neuer Programmpunkt')}</span>${w.length?`<span class="wh">${esc(w.join(', '))}</span>`:''}</button>`}
+  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${whoChips(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`;
+};
+const dtF=(lab,k)=>{const v=ED[k]||'';return `<div class="g2"><label class="f">${lab}<input type="date" data-dt="${k}" data-part="d" value="${esc(v.slice(0,10))}"></label><label class="f">Uhrzeit<input type="time" data-dt="${k}" data-part="t" value="${esc(v.slice(11,16))}"></label></div>`};
 const drawTrip=()=>{
   const prev=$('eform').querySelectorAll('details[data-s]');
   const open=new Set(prev.length?[...prev].filter(d=>d.open).map(d=>d.dataset.s):['basis']);
   const o=k=>open.has(k);
+  const draft=ADM.pub&&!EDK.pub;
   const auto=ED.start&&ED.end?rangeTxt(ED.start.slice(0,10),ED.end.slice(0,10)):'leer = Datum automatisch';
   const basis=inp('Name der Reise','name',{ph:'z. B. Walibi Winter'})+
-    inp('Untertitel','sub',{ph:auto})+
     `<div class="f">Farbe<div class="sw">${COLS.map(c=>`<button type="button" data-col="${c}" style="background:${c}" class="${(ED.color||'').toLowerCase()===c?'on':''}" aria-label="Farbe ${c}"></button>`).join('')}<input type="color" data-p="color" value="${esc(/^#[0-9a-f]{6}$/i.test(ED.color||'')?ED.color:'#3b5bdb')}" aria-label="Eigene Farbe"></div></div>`+
-    `<div class="g2">${inp('Start','start',{type:'datetime-local'})}${inp('Ende','end',{type:'datetime-local'})}</div>`+
-    `<div class="g2">${inp('Von (Kürzel)','from.0',{ph:'BER'})}${inp('Von (klein)','from.1',{ph:'Zoo · Do abends'})}</div>`+
-    `<div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>`+
-    inp('Dauer unten rechts','mode',{ph:'leer = automatisch'})+
-    inp('Ort fürs Wetter','geo.q',{ph:'z. B. Wavre'})+'<p class="hintx">Die Vorhersage lädt die App selbst, etwa zwei Wochen vor der Reise.</p>'+qtField();
+    dtF('Start','start')+dtF('Ende','end')+
+    inp('Ort fürs Wetter','geo.q',{ph:'z. B. Wavre'})+'<p class="hintx">Die Vorhersage lädt die App selbst, etwa zwei Wochen vor der Reise.</p>'+
+    inp('Tricount-Link','tc.u',{type:'url',ph:'https://tricount.com/…'})+
+    qtField()+
+    `<div class="grp"><h4>Ticket-Beschriftung</h4>
+    <div class="g2">${inp('Von (Kürzel)','from.0',{ph:'BER'})}${inp('Von (klein)','from.1',{ph:'Zoo · Do abends'})}</div>
+    <div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>
+    ${inp('Untertitel','sub',{ph:auto})}${inp('Dauer unten rechts','mode',{ph:'leer = automatisch'})}</div>`;
   const who=memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)+'<p class="hintx">Nur angehakte Personen sehen die Reise.</p>';
   const plan=ED.days.map((d,i)=>{const b='days.'+i;return `<div class="grp"><h4>${d.d?esc(fmt(d.d,{weekday:'long',day:'numeric',month:'long'})):'Ideen (ohne Datum)'}<span class="mb">${i?ub(b):''}${xb(b)}</span></h4>
     <div class="g2">${inp('Datum (leer = Ideen)',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
     <div class="g2">${inp('Überschrift',b+'.w',{ph:'z. B. Anreise'})}${d.d?inp('Ort (Rückseite)',b+'.o',{ph:'z. B. Berlin'}):''}</div>
     <div class="chk">${cb('Convention-Tag (grün)',b+'.con')}</div>
-    ${d.it.map((it,j)=>{const c=`${b}.it.${j}`;return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${inp('Nur für (leer = alle)',c+'.4',{ph:'z. B. Rene, Malte'})}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
-    ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day');
-  const facts=ED.facts.map((f,i)=>`<div class="g2x">${inp('Bezeichnung','facts.'+i+'.0',{ph:'Hotel'})}${inp('Wert','facts.'+i+'.1')}${xb('facts.'+i)}</div>`).join('')+addb('Zeile','facts','fact');
-  const tiles=ED.tiles.map((t,i)=>{const b='tiles.'+i;return `<div class="grp"><div class="g2x">${inp('Titel',b+'.t')}${inp('Text',b+'.s')}${xb(b)}</div><div class="g2">${inp('Link',b+'.u',{type:'url',ph:'https://'})}<label class="f">Symbol<select data-p="${b}.ic">${Object.entries(IC_N).map(([k,v])=>`<option value="${k}"${t.ic===k?' selected':''}>${v}</option>`).join('')}</select></label></div></div>`}).join('')+addb('Kachel','tiles','tile')+'<p class="hintx">Erscheinen auf der Reise-Seite neben Wetter und Tricount.</p>';
+    <div class="its">${d.it.map((it,j)=>itemHTML(`${b}.it.${j}`,it,j)).join('')}</div>
+    ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day')+(ED.days.length?'<p class="hintx">Programmpunkt antippen zum Bearbeiten.</p>':'');
+  const tiles=ED.tiles.map((t,i)=>{const b='tiles.'+i;return `<div class="grp"><div class="g2x">${inp('Titel',b+'.t')}${inp('Text',b+'.s')}${xb(b)}</div><div class="g2">${inp('Link',b+'.u',{type:'url',ph:'https://'})}<label class="f">Symbol<select data-p="${b}.ic">${Object.entries(IC_N).map(([k,v])=>`<option value="${k}"${t.ic===k?' selected':''}>${v}</option>`).join('')}</select></label></div></div>`}).join('')+addb('Kachel','tiles','tile')+'<p class="hintx">Nur für Infos, die nicht schon als Link dastehen.</p>';
   const links=ED.links.map((g,i)=>{const b='links.'+i;return `<div class="grp"><div class="g2x" style="grid-template-columns:minmax(0,1fr) auto">${inp('Gruppe',b+'.g',{ph:'z. B. Park'})}${xb(b)}</div>
-    ${g.items.map((l,j)=>{const c=`${b}.items.${j}`;return `<div class="it"><div class="g2">${inp('Titel',c+'.t')}${inp('Text',c+'.s')}</div>${inp('Link',c+'.u',{type:'url',ph:'https://'})}<div class="chk">${cb('breit',c+'.wide')}${cb('Tricount',c+'.tricount')}${cb('fehlt noch',c+'.miss')}</div><div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
+    ${g.items.map((l,j)=>{const c=`${b}.items.${j}`;return `<div class="it"><div class="g2">${inp('Titel',c+'.t')}${inp('Text',c+'.s')}</div>${inp('Link',c+'.u',{type:'url',ph:'https://'})}<div class="chk">${cb('breit',c+'.wide')}${cb('fehlt noch',c+'.miss')}</div><div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
     ${addb('Link',b+'.items','link')}</div>`}).join('')+addb('Gruppe','links','group');
-  const mehr=`<div class="chk">${cb('Packliste zeigen','showPack','boolv')}${cb('Coaster-Tab zeigen','showCredits','boolv')}</div>
+  const extras=`<div class="chk">${cb('Packliste zeigen','showPack','boolv')}${cb('Coaster-Tab zeigen','showCredits','boolv')}</div>
     <label class="f">Packliste (eine Sache pro Zeile)<textarea data-p="pack" data-t="lines">${esc((ED.pack||[]).join('\n'))}</textarea></label>`;
   const pmem=ADM.people.filter(p=>EDK.mem.has(p.email));
   const pers=ADM.info?`<div class="chk">${cb('Mitfahrt und Zimmer für alle Mitreisenden sichtbar','shareCrew','boolv')}</div>`+
-    (pmem.length?pmem.map(p=>{const x=EDK.info[p.email]||{};return `<div class="grp"><h4>${esc(p.name)}</h4>${FIELDS.map(([k,l,ph])=>`<label class="f">${esc(l)}<input data-info="${esc(p.email)}" data-k="${k}" maxlength="${k==='hinweis'?500:200}" placeholder="${esc(ph)}" value="${esc(x[k]||'')}"></label>`).join('')}</div>`}).join(''):'<p class="hintx">Erst unter „Wer ist dabei“ Personen anhaken.</p>')+
+    (pmem.length?pmem.map(p=>{const x=EDK.info[p.email]||{},k='pp:'+p.email;
+      const sum=FIELDS.filter(([f])=>T_(x[f])).map(([f,l])=>f==='hinweis'?'Hinweis':T_(x[f])).join(' · ');
+      return `<details class="pp" data-s="${esc(k)}"${o(k)?' open':''}><summary><b>${esc(p.name)}</b><small>${esc(sum||'noch leer')}</small></summary><div class="bd">${FIELDS.map(([f,l,ph])=>`<label class="f">${esc(l)}<input data-info="${esc(p.email)}" data-k="${f}" maxlength="${f==='hinweis'?500:200}" placeholder="${esc(ph)}" value="${esc(x[f]||'')}"></label>`).join('')}</div></details>`}).join(''):'<p class="hintx">Erst unter „Wer ist dabei“ Personen anhaken.</p>')+
     '<p class="hintx">Jeder sieht seine eigenen Angaben unter „Für dich“. Die Anreise kann jeder selbst eintragen. Ein neuer Hinweis kommt als Benachrichtigung.</p>':'';
-  const json=`<label class="f">Alle Daten dieser Reise<textarea class="code" id="edjson" spellcheck="false" autocapitalize="off"></textarea></label><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p>`;
-  const pubBox=ADM.pub?`<div class="box2"><b>${EDK.pub?'Veröffentlicht':'Entwurf'}</b><p class="hintx">${EDK.pub?'Alle angehakten Mitreisenden sehen die Reise.':'Nur Admins sehen die Reise. Die Mitreisenden sehen sie erst nach dem Veröffentlichen und bekommen dann Bescheid.'}</p>${EDK.pub?'<button type="button" class="btn sm ghost" data-pub="0">Zurück zum Entwurf</button>':'<button type="button" class="btn sm" data-pub="1">Speichern und veröffentlichen</button>'}</div>`:'';
-  const msgBox=EDK.id&&(EDK.pub||!ADM.pub)?sec('msg','Nachricht an alle','Benachrichtigung an die Mitreisenden',`<p class="hintx">Z. B. wenn sich Treffpunkt oder Plan ändert. Kommt bei allen an, die Benachrichtigungen eingeschaltet haben.</p>
+  const filled=pmem.filter(p=>FIELDS.some(([f])=>T_((EDK.info[p.email]||{})[f]))).length;
+  const json=`<details class="pp" data-s="json"${o('json')?' open':''}><summary><b>Für Profis</b><small>Alle Daten als JSON</small></summary><div class="bd"><textarea class="code" id="edjson" spellcheck="false" autocapitalize="off" aria-label="Alle Daten dieser Reise"></textarea><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p></div></details>`;
+  const nLinks=ED.links.reduce((a,g)=>a+g.items.length,0);
+  const mehr=`<b class="subh">Links</b>${links}<b class="subh">Kacheln</b>${tiles}<b class="subh">Packliste und Coaster</b>${extras}${json}`;
+  const msgBox=EDK.id&&!draft?sec('msg','Nachricht an alle','Benachrichtigung an die Mitreisenden',`<p class="hintx">Z. B. wenn sich Treffpunkt oder Plan ändert. Kommt bei allen an, die Benachrichtigungen eingeschaltet haben.</p>
     <label class="f">Titel<input id="pmt" maxlength="80" value="${esc(ED.name||'')}"></label>
     <label class="f">Text<input id="pmb" maxlength="240" placeholder="z. B. Treffpunkt jetzt 8:30 am Hauptbahnhof"></label>
     <p class="err" id="pmerr" role="status"></p><button type="button" class="btn sm" id="pmsend">Senden</button>`,o('msg')):'';
-  $('eform').innerHTML=(EDK.pub?'':pubBox)+msgBox+sec('vorschau','Vorschau','Ticket und Kacheln','<div id="pvbox" class="pv"></div>',o('vorschau'))+sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+(pers?sec('pers','Pro Person','Anreise, Zimmer',pers,o('pers')):'')+
-    sec('plan','Ablauf',ED.days.length+' Tage',plan,o('plan'))+
-sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
-    sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
-    sec('json','Für Profis','JSON',json,o('json'))+
+  const nIt=ED.days.reduce((a,d)=>a+d.it.length,0);
+  $('eform').innerHTML=(draft?'<p class="hintx dnote">Entwurf: Nur Admins sehen die Reise. Beim Veröffentlichen bekommen alle Mitreisenden Bescheid.</p>':'')+
+    sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+
+    sec('wer','Wer ist dabei',EDK.mem.size+(EDK.mem.size===1?' Person':' Personen'),who,o('wer'))+
+    sec('plan','Ablauf',ED.days.length+(ED.days.length===1?' Tag':' Tage')+(nIt?' · '+nIt+' Punkte':''),plan,o('plan'))+
+    (pers?sec('pers','Pro Person',pmem.length?`Zimmer, Ticket, Hinweis · ${filled} von ${pmem.length} ausgefüllt`:'Zimmer, Ticket, Hinweis',pers,o('pers')):'')+
+    msgBox+
+    sec('vorschau','Vorschau','So sieht es in der App aus','<div id="pvbox" class="pv"></div>',o('vorschau'))+
+    sec('mehr','Mehr',`${nLinks} ${nLinks===1?'Link':'Links'}, Kacheln, Packliste`,mehr,o('mehr'))+
     (EDK.id?`<div class="box2"><b>Als Vorlage nutzen</b><p class="hintx">Neue Reise mit gleichem Plan, Links und Kacheln. Du trägst nur das neue Datum ein, die Plan-Tage rücken automatisch mit.</p><a class="btn sm" href="#edit-reise-kopie-${esc(EDK.id)}">Neue Reise daraus machen</a></div>`:'')+
-    (EDK.pub?pubBox:'');
+    (ADM.pub&&EDK.pub?`<div class="box2"><b>Veröffentlicht</b><p class="hintx">Alle angehakten Mitreisenden sehen die Reise.</p><button type="button" class="btn sm ghost" data-pub="0">Zurück zum Entwurf</button></div>`:'')+
+    (draft&&EDK.id?'<button type="button" class="addl delx" data-delx>Entwurf löschen</button>':'');
   fillJson();PV=o('vorschau');if(PV)drawPreview();
 };
 let PV=false,pvT=0;
@@ -1506,11 +1564,11 @@ const drawPreview=()=>{
   b.innerHTML=miniTicket(d)+`<div class="bento">${bentoHTML(d,0,0)}</div><p class="hintx" style="margin-top:10px">So sehen es alle in der App. Antippen geht hier nicht.</p>`;
 };
 const pvLater=()=>{if(!PV)return;clearTimeout(pvT);pvT=setTimeout(drawPreview,250)};
-const fillJson=()=>{const t=$('edjson');if(t){const d=clone(ED);delete d.id;t.value=JSON.stringify(d,null,1)}};
+const fillJson=()=>{const t=$('edjson');if(t){const d=joinTc(ED);delete d.id;t.value=JSON.stringify(d,null,1)}};
 const tripSlug=(n,y)=>{let s=n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[^a-z0-9]/g,'').slice(0,14)||'reise';s+=y;let id=s,i=2;while(ADM.trips.some(t=>t.id===id))id=s+(i++);return id};
 const T_=s=>(s==null?'':String(s)).trim();
 const normTrip=()=>{
-  const d=clone(ED);
+  const d=joinTc(ED);
   d.name=T_(d.name);if(!d.name)throw 'Bitte einen Namen eingeben.';
   if(!d.start||!d.end)throw 'Bitte Start und Ende eintragen.';
   if(d.end<d.start)throw 'Das Ende liegt vor dem Start.';
@@ -1730,7 +1788,7 @@ const openEditor=(kind,key)=>{
     if(key!=='neu'&&!t&&!fb&&!src&&!fp){location.replace('#admin-reisen');return}
     ED=fixTrip(t?clone(t.data):src?clone(src.data):newTrip());
     if(src){delete ED.id;delete ED.title;ED.start='';ED.end='';ED.sub='';ED.mode='';
-      ED.links.forEach(g=>g.items.forEach(l=>{if(l.tricount){l.u='https://tricount.com';l.miss=1}}))}
+      ED.tc={...ED.tc,u:'',s:''}}
     if(fb){ED.start=fb.date_from+'T08:00';ED.end=fb.date_to+'T20:00';ED.name=fb.note||''}
     const fw=fp&&ADM.polls.opts.find(x=>x.id===fp.winner);
     if(fw&&fw.date_from){ED.start=fw.date_from+'T08:00';ED.end=(fw.date_to||fw.date_from)+'T20:00'}
@@ -1738,7 +1796,7 @@ const openEditor=(kind,key)=>{
     const fbm=fp?ADM.polls.mem.filter(x=>x.poll_id===fp.id).map(x=>x.email):fb?ADM.bm.filter(x=>x.block_id===fb.id).map(x=>x.email):[];
     EDK={kind,shiftFrom:src?src.data.start.slice(0,10):null,fromBlock:fb?fb.id:null,geoQ:t&&t.data.geo?t.data.geo.q:src&&src.data.geo?src.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):src?ADM.tm.filter(x=>x.trip_id===src.id).map(x=>x.email):fbm.length?fbm:ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip,pub:t?t.published!==false:false};
     EDK.info={};if(t&&ADM.info)ADM.info.filter(x=>x.trip_id===t.id).forEach(x=>{EDK.info[x.email]=clone(x.data||{})});EDK.info0=clone(EDK.info);
-    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):fp?`Aus der Abstimmung „${fp.title}“.${fb?' Der Termin verschwindet, sobald die Reise veröffentlicht ist.':''}`:fb?(ADM.pub?'Aus dem geblockten Termin. Er verschwindet, sobald die Reise veröffentlicht ist.':'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.'):src?`Kopie von „${src.data.name||src.data.title}“. Trag das neue Datum ein.`:'Name, Datum und Kürzel reichen für den Anfang.';
+    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||'')+(ADM.pub&&!EDK.pub?' · Entwurf':''):fp?`Aus der Abstimmung „${fp.title}“.${fb?' Der Termin verschwindet, sobald die Reise veröffentlicht ist.':''}`:fb?(ADM.pub?'Aus dem geblockten Termin. Er verschwindet, sobald die Reise veröffentlicht ist.':'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.'):src?`Kopie von „${src.data.name||src.data.title}“. Trag das neue Datum ein.`:'Name, Datum und Kürzel reichen für den Anfang.';
     paint(ED.color||'#3b5bdb');
   }else if(kind==='termin'){
     const b=ADM.blocks.find(x=>String(x.id)===key),fp=/^neu-u\d+$/.test(key)&&ADM.polls?ADM.polls.list.find(x=>String(x.id)===key.slice(5)):null;
@@ -1763,8 +1821,10 @@ const openEditor=(kind,key)=>{
     EDK={kind,orig:p?p.email:null,mem:new Set(p?ADM.tm.filter(x=>x.email===p.email).map(x=>x.trip_id):[]),draw:drawPerson,save:savePerson};
     $('eh').textContent=p?p.name:'Neue Person';$('es').textContent=p?(p.rank||''):'Danach kannst du ein Login anlegen.';
   }
-  EDK.isNew=kind==='person'?!EDK.orig:!EDK.id;
-  $('edel').hidden=EDK.isNew||(kind==='person'&&EDK.orig===MYMAIL);
+  EDK.isNew=kind==='person'?!EDK.orig:!EDK.id;EDIT_OPEN=new Set();
+  const draft=kind==='reise'&&ADM.pub&&!EDK.pub,sv=$('esave');
+  $('epub').hidden=!draft;sv.dataset.lab=draft?'Entwurf speichern':'Speichern';sv.textContent=sv.dataset.lab;sv.classList.toggle('alt',draft);
+  $('edel').hidden=EDK.isNew||draft||(kind==='person'&&EDK.orig===MYMAIL);
   $('eback').href='#admin-'+(kind==='person'?'personen':'reisen');
   EDK.draw();
 };
@@ -1792,7 +1852,7 @@ $('esave').addEventListener('click',async e=>{
   $('eerr').textContent='';b.disabled=true;b.textContent='Speichert …';
   try{const to=await EDK.save();EDK.dirty=0;await afterChange('Gespeichert',to)}
   catch(err){$('eerr').textContent=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Bist du online?')}
-  finally{b.disabled=false;b.textContent='Speichern';if(EDK)EDK.pubNext=null}
+  finally{b.disabled=false;b.textContent=b.dataset.lab||'Speichern';if(EDK)EDK.pubNext=null}
 });
 let armT=0;
 $('edel').addEventListener('click',async e=>{
@@ -1813,7 +1873,18 @@ $('edel').addEventListener('click',async e=>{
 });
 const edInput=e=>{
   const el=e.target;if(!ED)return;
-  if(el.dataset.mem!=null){el.checked?EDK.mem.add(el.dataset.mem):EDK.mem.delete(el.dataset.mem);EDK.dirty=1;pvLater();if(e.type==='change'&&EDK.kind==='reise'&&ADM.info)drawTrip();return}
+  if(el.dataset.mem!=null){el.checked?EDK.mem.add(el.dataset.mem):EDK.mem.delete(el.dataset.mem);EDK.dirty=1;pvLater();if(e.type==='change'&&EDK.kind==='reise')drawTrip();return}
+  if(el.dataset.who!=null){const it=getP(ED,el.dataset.who),n=el.dataset.n,names=tripNames();
+    let w=whoOf(it).filter(x=>x.toLowerCase()!==n.toLowerCase());if(el.checked)w.push(n);
+    const ix=x=>{const i=names.findIndex(m=>m.toLowerCase()===x.toLowerCase());return i<0?99:i};
+    it[4]=w.sort((a,b)=>ix(a)-ix(b)).join(', ');EDK.dirty=1;pvLater();return}
+  if(el.dataset.dt){const k=el.dataset.dt,cur=ED[k]||'';let d=cur.slice(0,10),t=cur.slice(11,16);
+    if(el.dataset.part==='d')d=el.value;else t=el.value;
+    ED[k]=d?d+'T'+(t||(k==='start'?'08:00':'20:00')):'';
+    const q=(kk,pp)=>document.querySelector(`[data-dt="${kk}"][data-part="${pp}"]`);
+    if(d&&!t&&q(k,'t'))q(k,'t').value=ED[k].slice(11,16);
+    if(k==='start'&&d&&!ED.end){ED.end=d+'T20:00';if(q('end','d'))q('end','d').value=d;if(q('end','t'))q('end','t').value='20:00'}
+    EDK.dirty=1;pvLater();return}
   if(el.dataset.info!=null){const x=EDK.info[el.dataset.info]||(EDK.info[el.dataset.info]={});x[el.dataset.k]=el.value;EDK.dirty=1;return}
   const p=el.dataset.p;if(!p)return;EDK.dirty=1;pvLater();
   const t=el.dataset.t;let v;
@@ -1848,17 +1919,23 @@ $('eform').addEventListener('click',async e=>{
 });
 $('eform').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.s;if(k==='json'&&e.target.open)fillJson();if(k==='vorschau'){PV=e.target.open;if(PV)drawPreview()}},true);
 $('eform').addEventListener('click',e=>{
-  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc]');if(!el)return;
+  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc],[data-io],[data-delx]');if(!el)return;
+  if(el.dataset.io){const k=el.dataset.io;EDIT_OPEN.has(k)?EDIT_OPEN.delete(k):EDIT_OPEN.add(k);EDK.draw();return}
+  if(el.hasAttribute('data-delx')){if(!el.classList.contains('arm')){el.classList.add('arm');el.textContent='Wirklich löschen?';setTimeout(()=>{if(el.isConnected){el.classList.remove('arm');el.textContent='Entwurf löschen'}},4000);return}
+    const d=$('edel');d.classList.add('arm');d.click();return}
   if(el.dataset.acc){accAction(el.dataset.acc);return}
   if(el.hasAttribute('data-gen')){$('accpw').value=genPw();return}
   EDK.dirty=1;pvLater();
   if(el.dataset.col){const c=el.dataset.col;ED.color=c;paint(c);document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x===el));const ci=document.querySelector('.sw input');if(ci)ci.value=c;return}
-  if(el.dataset.add){const a=getP(ED,el.dataset.add);a.push(TPL[el.dataset.tpl](a))}
-  else{const k=parts(el.dataset.del||el.dataset.up),i=k.pop(),a=getP(ED,k.join('.'));
+  if(el.dataset.add){const a=getP(ED,el.dataset.add);a.push(TPL[el.dataset.tpl](a));
+    if(el.dataset.tpl==='item')EDIT_OPEN.add(el.dataset.add+'.'+(a.length-1));
+    if(el.dataset.tpl==='day')EDIT_OPEN.add(el.dataset.add+'.'+(a.length-1)+'.it.0')}
+  else{EDIT_OPEN.clear();const k=parts(el.dataset.del||el.dataset.up),i=k.pop(),a=getP(ED,k.join('.'));
     if(el.dataset.del!=null)a.splice(i,1);else if(i>0)[a[i-1],a[i]]=[a[i],a[i-1]]}
   EDK.draw();
 });
 
+$('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.pubNext=true;EDK.dirty=1;$('esave').click()});
 window.addEventListener('hashchange',route);
 boot();
 }
