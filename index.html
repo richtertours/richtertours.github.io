@@ -1009,9 +1009,23 @@ const quietRefresh=async()=>{
     if(id&&T&&T.id===id)document.querySelector('main').scrollTop=sc;
   }catch(e){}
 };
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')quietRefresh()});
+/* Neue App-Version? Beim Zurückkehren kurz beim Server nachfragen (nur Kopfzeilen) und dann neu laden */
+let VER=null,verT=0;
+const appVer=()=>fetch('./',{method:'HEAD',cache:'no-cache'}).then(r=>r.ok?(r.headers.get('etag')||r.headers.get('last-modified')):null).catch(()=>null);
+const checkVer=async()=>{
+  if(Date.now()-verT<3e4)return;verT=Date.now();
+  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+  const v=await appVer();if(!v)return;
+  if(VER===null){VER=v;return}
+  if(v===VER)return;
+  const h=location.hash.slice(1),a=document.activeElement;
+  if(/^(admin|edit-)/.test(h)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  location.reload();
+};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkVer();quietRefresh()}});
 window.addEventListener('online',quietRefresh);
 const boot=async()=>{
+  checkVer();
   if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
   const c=readCache();
   if(c&&c.me){setData(c);route()}
