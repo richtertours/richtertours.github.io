@@ -122,13 +122,13 @@ a.brow:active{background:var(--sep)}
 /* plan */
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;scroll-snap-align:start;border:0;background:var(--card);color:var(--ink);border-radius:18px;width:62px;height:74px;display:grid;place-content:center;text-align:center;cursor:pointer;font:inherit;transition:background .2s,color .2s,transform .2s}
+.chip{flex:1 0 44px;max-width:72px;scroll-snap-align:start;border:0;background:var(--card);color:var(--ink);border-radius:18px;height:74px;display:grid;place-content:center;text-align:center;cursor:pointer;font:inherit;transition:background .2s,color .2s,transform .2s}
 .chip small{font-size:12px;color:var(--mute)}
 .chip b{font:700 22px/1.1 Unbounded,sans-serif}
 .chip.on{background:var(--ink);color:var(--bg);transform:translateY(-2px)}
 .chip.on small{color:var(--bg);opacity:.7}
 .chip.con:not(.on) b{color:var(--lag)}
-.chip.idea{width:auto;padding:0 18px}
+.chip.idea{flex:none;max-width:none;padding:0 12px}
 .dayhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:20px 4px 6px}
 .dayhd h3{font:700 20px/1.2 Unbounded,sans-serif;margin:0;letter-spacing:-.01em}
 .pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--acc);white-space:nowrap}
@@ -432,6 +432,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .bar i+i{background:color-mix(in srgb,var(--acc) 35%,transparent)}
 .who{font-size:13px;color:var(--mute);margin:0}
 .who b{color:var(--ink);font-weight:600}
+.ostat span+span{white-space:nowrap}
 .ostat{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:0 4px 12px}
 .odel{border:0;background:none;color:var(--mute);font:500 13px Inter,sans-serif;cursor:pointer;padding:0;min-height:32px;justify-self:start}
 .wel{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:grid;align-items:end;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));animation:fade .2s}
@@ -455,6 +456,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
       <label for="lpw">Passwort<input id="lpw" type="password" autocomplete="current-password" required></label>
       <p class="err" id="lerr" role="alert"></p>
       <button class="btn" id="lbtn" type="submit">Anmelden</button>
+      <p class="hintx" style="margin:4px 0 0;text-align:center">Zugang bekommst du von Janek.</p>
     </form>
     <div class="form" id="noacc" hidden>
       <p style="margin:0">Du bist angemeldet, aber noch für keine Reise freigeschaltet. Sag Janek Bescheid.</p>
@@ -946,7 +948,7 @@ const renderPoll=()=>{
   if(bd)bd.forEach(r=>Object.entries(r.votes||{}).forEach(([k,v])=>{const c=cnt[k];if(!c)return;if(v===2)c.y.push(r);else if(v===1)c.m.push(r)}));
   const sc=x=>cnt[x.id].y.length*2+cnt[x.id].m.length,best=bd&&o.length?Math.max(...o.map(sc)):0;
   const n=bd?bd.length:0,voted=r=>Object.keys(r.votes||{}).length>0,done=bd?bd.filter(voted).length:0;
-  const st=p.closed_at?'Beendet':!open?'Abstimmung ist vorbei, Ergebnis folgt':p.ends_at?'Abstimmen bis '+fmt(dayKey(p.ends_at),{weekday:'long',day:'numeric',month:'long'}):'Läuft';
+  const st=p.closed_at?'Beendet':!open?'Abstimmung ist vorbei, Ergebnis folgt':p.ends_at?'Abstimmen bis '+fmt(dayKey(p.ends_at),{weekday:'short',day:'numeric',month:'numeric'}):'Läuft';
   const nm=a=>a.map(r=>r.is_me?'du':r.name).join(', ');
   let h=(p.note?`<div class="hl"><small>Info</small><p>${esc(p.note)}</p></div>`:'')+
     `<div class="ostat"><span>${esc(st)}</span><span>${bd?`${done} von ${n} abgestimmt`:''}</span></div>`;
@@ -1022,7 +1024,8 @@ const showDay=i=>{
   const d=T.days[i],its=d.it.filter(x=>PALL||$('pseg').hidden||forMe(x));
   /* Am Reisetag: Erledigtes blass, aktueller Punkt markiert */
   const live=d.d&&its.length&&state(T).k==='now'&&d.d===dayKey(Date.now()),cur=live?nowIx(itAt(d,its),Date.now()):-1;
-  $('chips').innerHTML=T.days.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===i}" class="chip${j===i?' on':''}${x.con?' con':''}${x.idea?' idea':''}" data-i="${j}">${x.idea?`<b style="font-size:15px">${esc(x.k)}</b>`:`<small>${esc(x.k)}</small><b>${esc(x.n)}</b>`}</button>`).join('');
+  $('chips').innerHTML=T.days.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===i}" class="chip${j===i?' on':''}${x.con?' con':''}${x.idea?' idea':''}" data-i="${j}">${x.idea?`<b style="font-size:13px">${esc(x.k)}</b>`:`<small>${esc(x.k)}</small><b>${esc(x.n)}</b>`}</button>`).join('');
+  {const c=$('chips').querySelector('.on');if(c&&$('chips').scrollWidth>$('chips').clientWidth)$('chips').scrollLeft=c.offsetLeft-$('chips').offsetLeft-2}
   $('dh').textContent=d.w;
   $('dp').textContent=d.tag;$('dp').className='pill'+(d.con?' con':'');
   $('tl').className='tl'+(d.con?' con':'');
@@ -1096,7 +1099,7 @@ const welcome=async()=>{
   let can=!!RTA||webOK(),on=false;try{on=await pushCheck()}catch(e){}
   if(!RTA&&webOK()&&Notification.permission==='denied')can=false;
   const d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','welh');
-  d.innerHTML=`<div><h2 id="welh">Willkommen, ${esc(ME.name)}!</h2><p>Hier findest du alle unsere Reisen mit Ablauf, Treffpunkten und allem, was nur für dich wichtig ist.${can&&!on?' Soll die App dir Bescheid sagen, wenn sich etwas ändert, z. B. Treffpunkt oder Plan?':''}</p>`+
+  d.innerHTML=`<div><h2 id="welh">Willkommen, ${esc(ME.name)}!</h2><p>Hier findest du alle unsere Reisen mit Ablauf, Treffpunkten und allem, was nur für dich wichtig ist.${can&&!on?' Soll die App dir Bescheid sagen, wenn sich etwas ändert, z. B. Treffpunkt oder Ablauf?':''}</p>`+
     (can&&!on?`<button type="button" class="btn" data-push="on" data-wclose>Benachrichtigungen einschalten</button><button type="button" class="btn ghost" data-wclose>Später</button>`:`<button type="button" class="btn" data-wclose>Los geht’s</button>`)+`</div>`;
   document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-wclose]'))setTimeout(()=>d.remove(),0)});
