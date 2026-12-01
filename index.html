@@ -346,6 +346,12 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .who b{color:var(--ink);font-weight:600}
 .ostat{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:0 4px 12px}
 .odel{border:0;background:none;color:var(--mute);font:500 13px Inter,sans-serif;cursor:pointer;padding:0;min-height:32px;justify-self:start}
+.wel{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:grid;align-items:end;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.wel>div{background:var(--card);border-radius:26px;padding:24px 20px 16px;max-width:440px;width:100%;margin:0 auto;display:grid;gap:10px;animation:in .3s}
+.wel h2{font:700 22px/1.15 Unbounded,Inter,sans-serif;color:var(--ink);margin:0;letter-spacing:-.02em}
+.wel p{margin:0 0 6px;color:var(--mute);font-size:15px}
+.wel .btn{margin:0}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;white-space:nowrap}
 </style>
 </head>
@@ -690,6 +696,14 @@ const renderCoaster=()=>{
   $('parks').innerHTML=T.parks.map((p,pi)=>`<div class="park"><div class="ph"><h3>${esc(p.n)}</h3><a href="${esc(p.u)}" target="_blank" rel="noopener">Infos →</a></div><div class="pm">${p.meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>${p.c.map((c,ci)=>{const id=`c${pi}_${ci}`;return `<label class="cr" for="${id}"><input class="box" type="checkbox" id="${id}" data-k="${esc(p.n+'|'+c[0])}"${cred[p.n+'|'+c[0]]?' checked':''}><span class="main"><b>${esc(c[0])}</b>${c[1]?`<small>${esc(c[1])}</small>`:''}</span></label>`}).join('')}</div>`).join('');
 };
 $('parks').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;cred[k]=e.target.checked;saveCred();try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}renderCoaster();renderBento();if(e.target.checked&&credN()===credAll(T))confetti()});
+/* „prüfen“ sind Notizen für den Reiseleiter: Mitreisende sehen den Rest und stattdessen „noch offen“ */
+const noPruef=(ti,su)=>{
+  ti=ti||'';su=su||'';let open=false;const P=/prüf/i;
+  if(isAdm())return [ti,su,false];
+  if(P.test(ti)){open=true;ti=ti.replace(/\s*\(?prüfen\)?/gi,'').trim()}
+  if(P.test(su)){open=true;su=su.split(/\s·\s/).map(g=>g.split(/,\s/).filter(z=>!P.test(z)).join(', ')).filter(Boolean).join(' · ')}
+  return [ti,su,open];
+};
 const SLOT={morgens:'08:00',vormittags:'10:00',mittags:'12:00',nachmittags:'14:00',tagsüber:'10:00',abends:'18:00'};
 const nextUp=(t=T)=>{
   const s=state(t),days=t.days.filter(d=>d.d);
@@ -703,7 +717,8 @@ const nextUp=(t=T)=>{
   if(s.k==='soon'||i===-1)i=s.k==='soon'?0:flat.length-1;
   else if(i>0&&now-flat[i-1].at<60*6e4)i=i-1;
   const f=flat[i];
-  return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v:f.it[1],s:f.it[2]||''};
+  const [v,su]=noPruef(f.it[1],f.it[2]);
+  return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v,s:su};
 };
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN())};
 const bentoHTML=(T,n,cn)=>{
@@ -871,13 +886,7 @@ const showDay=i=>{
   $('dp').textContent=d.tag;$('dp').className='pill'+(d.con?' con':'');
   $('tl').className='tl'+(d.con?' con':'');
   $('tl').innerHTML=d.it.map(x=>{
-    let ti=x[1]||'',su=x[2]||'',open=false;
-    /* „prüfen“ sind Notizen für den Reiseleiter: Mitreisende sehen stattdessen „noch offen“ */
-    if(!isAdm()){
-      const P=/prüf/i;
-      if(P.test(ti)){open=true;ti=ti.replace(/\s*\(?prüfen\)?/gi,'').trim()}
-      if(P.test(su)){open=true;su=su.split(/\s·\s/).map(g=>g.split(/,\s/).filter(z=>!P.test(z)).join(', ')).filter(Boolean).join(' · ')}
-    }
+    const [ti,su,open]=noPruef(x[1],x[2]);
     const maps=/google\.[a-z.]+\/maps|maps\.app\.goo|maps\.apple/i.test(x[3]||'');
     const inner=`${x[0]?`<span class="t">${esc(x[0])}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Karte':'Öffnen'} →</span>`:''}`;
     return `<li>${x[3]?`<a class="ev" href="${esc(x[3])}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
@@ -932,6 +941,20 @@ const menuOpen=on=>{const m=$('menu'),b=$('mebtn');if(!m)return;m.hidden=!on;b.s
 $('mebtn').addEventListener('click',e=>{e.stopPropagation();menuOpen($('menu').hidden)});
 document.addEventListener('click',e=>{const m=$('menu');if(m&&!m.hidden&&!e.target.closest('#menu,#mebtn'))menuOpen(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menuOpen(false)});
+let JUMPED=false;
+/* Willkommen: beim ersten Login auf diesem Gerät einmal zeigen und gleich nach Benachrichtigungen fragen */
+const welcome=async()=>{
+  if(!ME||document.querySelector('.wel'))return;
+  const k='rt-welcome-'+(MEMAIL||ME.name);let seen=null;try{seen=localStorage.getItem(k)}catch(e){}
+  if(seen)return;try{localStorage.setItem(k,'1')}catch(e){}
+  let can=!!RTA||webOK(),on=false;try{on=await pushCheck()}catch(e){}
+  if(!RTA&&webOK()&&Notification.permission==='denied')can=false;
+  const d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','welh');
+  d.innerHTML=`<div><h2 id="welh">Willkommen, ${esc(ME.name)}!</h2><p>Hier findest du alle unsere Reisen mit Plan, Links und allem, was nur für dich wichtig ist.${can&&!on?' Soll die App dir Bescheid sagen, wenn sich etwas ändert, z. B. Treffpunkt oder Plan?':''}</p>`+
+    (can&&!on?`<button type="button" class="btn" data-push="on" data-wclose>Benachrichtigungen einschalten</button><button type="button" class="btn ghost" data-wclose>Später</button>`:`<button type="button" class="btn" data-wclose>Los geht’s</button>`)+`</div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-wclose]'))setTimeout(()=>d.remove(),0)});
+};
 const route=()=>{
   const h=location.hash.slice(1);
   let t=null,v='reise';
@@ -947,6 +970,8 @@ const route=()=>{
       if(FRESH){location.replace('#trips');return}
       showView('umfrage');$('uh').textContent='Abstimmung';$('us').textContent='';$('uedit').hidden=true;$('ubody').innerHTML='<p class="hintx">Lädt …</p>';return}
     showView('umfrage');renderPoll();loadBoard(PID);return}
+  /* Beim Öffnen der App: läuft gerade eine Reise, direkt dorthin (nur einmal, „Alle Reisen“ führt danach normal zur Übersicht) */
+  if(!JUMPED){JUMPED=true;if(h==='trips'||!h){const run=byStart.find(x=>!x.draft&&state(x).k==='now');if(run){location.replace('#'+run.id+'-reise');return}}}
   if(h==='trips'||!h){renderList();
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
@@ -1009,7 +1034,7 @@ let lastLoad=0;
 const refresh=async user=>{
   const d=await fetchData(user);lastLoad=Date.now();
   if(!d.me){pending=true;setData({});writeCache(null);route();return}
-  pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();
+  pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();welcome();
 };
 /* Zurück in der App (z. B. aus dem Hintergrund): still neu laden, nur neu zeichnen, wenn sich etwas geändert hat */
 const quietRefresh=async()=>{
