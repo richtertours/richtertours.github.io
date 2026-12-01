@@ -342,10 +342,10 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .hintx{font-size:13px;color:var(--mute);margin:0}
 .its{display:grid;gap:8px}
 .whof{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--mute)}
-.irow{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
-.irow .tm{font-size:13px;font-weight:600;color:var(--mute);width:58px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.irow .wa{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.irow .wh{font-size:12px;font-weight:600;color:var(--acc);flex:none;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.itrow{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+.itrow .tm{font-size:13px;font-weight:600;color:var(--mute);width:58px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.itrow .wa{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.itrow .wh{font-size:12px;font-weight:600;color:var(--acc);flex:none;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed details.pp{border:1px solid var(--sep);border-radius:16px;margin:0;background:none}
 .ed details.pp summary{padding:12px 14px;min-height:46px}
 .ed details.pp summary b{font:600 14px/1.2 Inter,sans-serif;flex:none}
@@ -1501,7 +1501,7 @@ const whoChips=(c,it)=>{
 };
 const itemHTML=(c,it,j)=>{
   if(!EDIT_OPEN.has(c)){const w=whoOf(it);
-    return `<button type="button" class="irow" data-io="${c}"><span class="tm">${esc(it[0]||'–')}</span><span class="wa">${esc(it[1]||'Neuer Programmpunkt')}</span>${w.length?`<span class="wh">${esc(w.join(', '))}</span>`:''}</button>`}
+    return `<button type="button" class="itrow" data-io="${c}"><span class="tm">${esc(it[0]||'–')}</span><span class="wa">${esc(it[1]||'Neuer Programmpunkt')}</span>${w.length?`<span class="wh">${esc(w.join(', '))}</span>`:''}</button>`}
   return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${whoChips(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
 const dtF=(lab,k)=>{const v=ED[k]||'';return `<div class="g2"><label class="f">${lab}<input type="date" data-dt="${k}" data-part="d" value="${esc(v.slice(0,10))}"></label><label class="f">Uhrzeit<input type="time" data-dt="${k}" data-part="t" value="${esc(v.slice(11,16))}"></label></div>`};
