@@ -101,7 +101,6 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .bento .tile.next{background:color-mix(in srgb,var(--acc) 9%,var(--card))}
 .bento .tile.next .v{font-size:18px}
 .bento .tile.half{min-height:112px}
-.lk2{margin-top:0}
 #rlinks .blist{display:grid}
 .blist{grid-column:span 2;display:grid;background:var(--card);border-radius:20px;overflow:hidden}
 .brow{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 14px;min-height:60px;border-top:1px solid var(--sep)}
@@ -781,14 +780,11 @@ const nextUp=(t=T)=>{
 };
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=linksHTML(T)};
 /* Links stehen jetzt unten auf der Reise-Seite (kein eigener Reiter mehr). Tricount steht schon oben. */
-const LDROP=/whatsapp\.com|coaster-count\.com/i;
 const linksHTML=t=>{
   const qt=qtParks(t).length&&state(t).k!=='past';
-  const gs=t.links.map(g=>({...g,items:g.items.filter(l=>!l.tricount&&!LDROP.test(l.u||'')&&!(qt&&/queue-times\.com/i.test(l.u||''))&&(!l.miss||isAdm()))})).filter(g=>g.items.length);
-  if(LOOK==='a')return gs.map(g=>`<h2>${esc(g.g)}</h2><div class="blist">${g.items.map(l=>brow({u:l.u,ext:1,ic:'link',k:l.t,s:l.miss?'Link fehlt noch':l.s,warn:l.miss})).join('')}</div>`).join('');
-  return gs.map(g=>`<h2>${esc(g.g)}</h2><div class="bento lk2">${(a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')})(g.items.map(l=>btile({u:l.u,ext:1,ic:'link',k:l.s,v:l.t,s:l.miss?'Link fehlt noch':'',warn:l.miss})))}</div>`).join('');
+  const gs=t.links.map(g=>({...g,items:g.items.filter(l=>!l.tricount&&!(qt&&/queue-times\.com/i.test(l.u||''))&&(!l.miss||isAdm()))})).filter(g=>g.items.length);
+  return gs.map(g=>`<h2>${esc(g.g)}</h2><div class="blist">${g.items.map(l=>brow({u:l.u,ext:1,ic:'link',k:l.t,s:l.miss?'Link fehlt noch':l.s,warn:l.miss})).join('')}</div>`).join('');
 };
-const LOOK=window.__LOOK||'a';
 const bentoHTML=(T,n,cn)=>{
   const tc=T.links.flatMap(g=>g.items).find(l=>l.tricount&&(!l.miss||isAdm()));
   const qt=qtTiles(T);
@@ -799,12 +795,8 @@ const bentoHTML=(T,n,cn)=>{
   const nu=nextUp(T),next=nu?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):'';
   const pack=hasPack(T)?btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
-  if(LOOK==='a'){
-    const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'?x:{...x,k:x.v,s:x.k})].filter(Boolean);
-    return next+odd(live)+(rows.length?`<div class="blist">${rows.map(brow).join('')}</div>`:'')+pack;
-  }
-  const meT=me?btile({...me,wide:1}):'';
-  return next+(me&&me.full?meT:'')+odd([...live,...lk.map(x=>btile({...x,s:x.k==='Tricount'?(x.warn?x.s:''):''}))])+(me&&!me.full?meT:'')+pack;
+  const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'?x:{...x,k:x.v,s:x.k})].filter(Boolean);
+  return next+odd(live)+(rows.length?`<div class="blist">${rows.map(brow).join('')}</div>`:'')+pack;
 };
 /* Für dich */
 const FIELDS=[['anreise','Anreise','z. B. ICE 1234, 8:12 ab Hamburg Hbf'],['mitfahrt','Mitfahrt','z. B. fährt selbst, nimmt Rene mit'],['zimmer','Zimmer','z. B. mit Malte'],['ticket','Ticket','z. B. hat Jahreskarte'],['hinweis','Hinweis vom Reiseleiter','Sieht nur diese Person']];
@@ -816,14 +808,6 @@ const meInfo=t=>{
   if(!ks.length&&!n)return {u,ic:'user',k:'Für dich',v:'Noch nichts eingetragen',s:'Anreise, Zimmer, eigene Notiz',s2:'Anreise, Zimmer, eigene Notiz',full:0};
   const rest=ks.slice(1).map(k=>`${LBL[k].replace(' vom Reiseleiter','')}: ${i[k]}`);if(n)rest.push('Notiz');
   return {u,ic:'user',k:'Für dich',tag:i.hinweis?'Hinweis':'',v:ks.length?i[ks[0]]:'Deine Notiz',s:rest.join(' · '),s2:[ks.length?i[ks[0]]:'Deine Notiz',...rest].join(' · '),full:1};
-};
-const meTile=t=>{
-  if(!PERS&&!PV)return '';
-  const i=(PV?{}:INFO[t.id])||{},n=PV?'':NOTES[t.id];
-  const have=['anreise','mitfahrt','zimmer','ticket'].filter(k=>i[k]).map(k=>LBL[k]);if(n)have.push('Notiz');
-  const first=['hinweis','anreise','mitfahrt','zimmer','ticket'].find(k=>i[k]);
-  if(!first&&!n)return card({u:'#'+t.id+'-ich',ic:'user',wide:1,k:'Für dich',v:'Anreise, Zimmer, eigene Notiz',s:'Noch nichts eingetragen'});
-  return card({u:'#'+t.id+'-ich',ic:'user',wide:1,tag:i.hinweis?'Hinweis':'',k:'Für dich',v:first?i[first]:'Deine Notiz',s:have.filter(x=>x!==LBL[first]).join(' · ')});
 };
 const renderIch=()=>{
   const i=INFO[T.id]||{},n=NOTES[T.id]||'';
@@ -1420,7 +1404,7 @@ const TPL={
 /* Reise-Editor */
 const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],to:['',''],mode:'',facts:[],days:[],
   tiles:[],
-  links:[{g:'Gruppe',items:[{t:'Tricount',s:'Kosten teilen',u:'https://tricount.com',miss:1,tricount:1},{t:'Gruppenchat',s:'WhatsApp',u:'https://web.whatsapp.com',miss:1},{t:'Coaster-Count',s:'Credits eintragen',u:'https://coaster-count.com',wide:1}]}],
+  links:[{g:'Gruppe',items:[{t:'Tricount',s:'Kosten teilen',u:'https://tricount.com',miss:1,tricount:1}]}],
   showPack:false,pack:[],showCredits:false,parks:[]});
 const fixTrip=d=>{
   d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
