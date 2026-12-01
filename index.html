@@ -199,14 +199,25 @@ nav.hide{display:none}
 .err{color:var(--acc);font-size:14px;font-weight:600;min-height:1em;margin:0}
 .err:empty{display:none}
 .ok{color:var(--lag)}
-.acct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;padding:0 4px;color:var(--mute);font-size:14px}
-.acct b{color:var(--ink);font-weight:600}
-.acct button{border:0;background:none;color:var(--mute);font:500 14px Inter,sans-serif;min-height:44px;padding:0 4px;cursor:pointer}
-.acct button:hover{color:var(--ink)}
-#pwbox{margin-top:8px}
-.acct.push{margin-top:6px;padding-top:6px;border-top:1px solid var(--sep)}
-.acct.push small{display:block;font-size:13px;color:var(--mute);font-weight:400}
-.acct button.on{color:var(--ink)}
+/* Menü oben rechts */
+.me{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:700 16px Unbounded,Inter,sans-serif;cursor:pointer;flex:none;display:grid;place-content:center;transition:transform .15s}
+.me:active{transform:scale(.94)}
+.me[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.menu{background:var(--card);border-radius:22px;padding:6px 16px;margin:12px 0 18px;box-shadow:0 10px 30px rgba(0,0,0,.08);animation:in .2s}
+.mhd{display:flex;align-items:baseline;gap:8px;padding:12px 0 10px;border-bottom:1px solid var(--sep)}
+.mhd b{font:700 16px Unbounded,Inter,sans-serif;letter-spacing:-.01em}
+.mhd span{color:var(--mute);font-size:14px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;border-bottom:1px solid var(--sep);background:none;color:var(--ink);font:500 15px Inter,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.mrow:last-child{border-bottom:0}
+.mrow small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.mrow svg{width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mrow.out{color:var(--mute)}
+div.mrow{cursor:default}
+.mrow span:last-child{display:flex;gap:4px;flex:none}
+.mrow button{border:0;background:var(--bg);color:var(--ink);font:600 13px Inter,sans-serif;min-height:34px;padding:0 12px;border-radius:99px;cursor:pointer}
+.mrow button.on{background:var(--ink);color:var(--bg)}
+#pwbox{padding:4px 0 14px;border-radius:0;border-bottom:1px solid var(--sep)}
+#pwbox .btn{height:46px}
 
 /* verwalten */
 .pill:empty{display:none}
@@ -241,8 +252,6 @@ nav.hide{display:none}
 .newrow .newbtn{margin:0}
 a.btn{display:grid;place-content:center;text-decoration:none}
 .newbtn{display:flex;align-items:center;justify-content:center;border:2px dashed var(--sep);border-radius:18px;min-height:56px;color:var(--mute);font-weight:600;font-size:14px;margin-top:4px}
-a.add.adm{display:block;margin-top:22px;color:var(--ink);font-weight:600}
-a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .ed details,.ed .box2{background:var(--card);border-radius:20px;margin-bottom:10px}
 .ed summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:baseline;gap:8px;min-height:52px}
 .ed summary::-webkit-details-marker{display:none}
@@ -356,7 +365,8 @@ a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
 </section>
 
 <section class="view" id="v-trips">
-  <div class="brand"><span class="bm"><svg viewBox="0 0 24 24"><path d="M2.5 18c3-9 6-12 8-12s3 7 5.5 7 3-3 5.5-6"/><path d="M5 18v3M10 8v13M16 13v8M21 9v12"/></svg></span><h1>Richter<span>Tours</span></h1></div>
+  <div class="brand"><span class="bm"><svg viewBox="0 0 24 24"><path d="M2.5 18c3-9 6-12 8-12s3 7 5.5 7 3-3 5.5-6"/><path d="M5 18v3M10 8v13M16 13v8M21 9v12"/></svg></span><h1>Richter<span>Tours</span></h1><button class="me" id="mebtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menü"></button></div>
+  <div class="menu" id="menu" hidden></div>
   <p class="sub">Unsere Reisen und geblockten Termine</p>
   <div id="tlist"></div>
 </section>
@@ -542,10 +552,16 @@ const renderList=()=>{
     sech('Geblockt','Termine ohne Ziel',bl.length)+(bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
     (past.length?sech('Vergangen','Schon erlebt',past.length)+past.map(miniTicket).join(''):'')+
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
-    (ME&&ME.is_admin?`<a class="add adm" href="#admin">Verwalten<span>Reisen, Termine und Personen bearbeiten</span></a>`:'')+
-    `<div class="acct"><span>Angemeldet als <b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?` · ${esc(ME.rank)}`:''}</span><span><button type="button" id="pwtog">Passwort ändern</button><button type="button" data-out>Abmelden</button></span></div>
+    '';
+  const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
+  $('mebtn').textContent=(ME&&ME.name||'?').trim().charAt(0).toUpperCase();
+  $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
+    (ME&&ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
+    `<div class="mrow" id="pushrow"></div>
+    <button class="mrow" type="button" id="pwtog"><span>Passwort ändern</span>${chev}</button>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
-    <div class="acct push" id="pushrow"></div>`;
+    <button class="mrow out" type="button" data-out><span>Abmelden</span></button>`;
+  menuOpen(false);
   drawPush();
 };
 
@@ -893,6 +909,10 @@ const openTrip=t=>{
   if(T===t){cd();renderBento();return}T=t;loadPack();loadCred();
   renderReise();renderPlan();renderLinks();renderPack();renderCoaster();
 };
+const menuOpen=on=>{const m=$('menu'),b=$('mebtn');if(!m)return;m.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false')};
+$('mebtn').addEventListener('click',e=>{e.stopPropagation();menuOpen($('menu').hidden)});
+document.addEventListener('click',e=>{const m=$('menu');if(m&&!m.hidden&&!e.target.closest('#menu,#mebtn'))menuOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menuOpen(false)});
 const route=()=>{
   const h=location.hash.slice(1);
   let t=null,v='reise';
@@ -1018,7 +1038,7 @@ document.addEventListener('click',async e=>{
     try{await pushOff()}catch(err){}
     try{sb&&await sb.auth.signOut()}catch(err){}
     pending=false;T=null;setData({});writeCache(null);history.replaceState(null,'','#trips');route();
-  }else if(e.target.id==='pwtog'){const b=$('pwbox');b.hidden=!b.hidden;if(!b.hidden)$('pwnew').focus()}
+  }else if(e.target.closest('#pwtog')){const b=$('pwbox');b.hidden=!b.hidden;if(!b.hidden)$('pwnew').focus()}
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='pwbox')return;e.preventDefault();
@@ -1060,7 +1080,7 @@ const drawPush=async()=>{
   }else{
     try{PUSHON=await pushCheck()}catch(e){PUSHON=false}
     const blocked=!RTA&&Notification.permission==='denied';
-    txt=blocked?'<small>Im Browser blockiert. In den Website-Einstellungen erlauben.</small>':PUSHON?'<small>An. Du bekommst Infos zu deinen Reisen.</small>':'<small>Aus</small>';
+    txt=blocked?'<small>Im Browser blockiert. In den Website-Einstellungen erlauben.</small>':PUSHON?'<small>An</small>':'<small>Aus</small>';
     btns=blocked?'':PUSHON?'<button type="button" data-push="test">Testen</button><button type="button" data-push="off">Ausschalten</button>':'<button type="button" class="on" data-push="on">Einschalten</button>';
   }
   if(!$('pushrow'))return;
