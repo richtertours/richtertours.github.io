@@ -152,6 +152,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .mini .foot b{font:700 22px/1 Unbounded,sans-serif}
 .mini.blkt{background:var(--blk);cursor:default}
 .mini.blkt:active{transform:none}
+.mini.blkt.haspoll{cursor:pointer}.mini.blkt.haspoll:active{transform:scale(.98)}
 .mini.blkt .nm{font-size:21px}
 .mini.past{filter:grayscale(.85);opacity:.7}
 .brand{display:flex;align-items:center;gap:12px;margin:4px 2px 6px}
@@ -291,6 +292,29 @@ a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .form .err.ok{color:var(--lag)}
 .crew{display:grid;gap:8px}
 .crew .irow b span{font:600 11px Inter,sans-serif;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+/* Abstimmungen */
+.prow{margin-bottom:10px}
+.prow .ico{width:36px;height:36px}
+.opt{background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:10px;display:grid;gap:10px}
+.opt.lead{box-shadow:inset 0 0 0 2px var(--acc)}
+.opt.out{opacity:.55}
+.opt .oh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.opt .oh b{display:block;font-weight:600}
+.opt .oh small{display:block;color:var(--mute);font-size:13px}
+.opt .oh .badge{flex:none}
+.vote{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-radius:99px;padding:3px}
+.vote button{border:0;background:none;height:38px;border-radius:99px;font:600 14px Inter,sans-serif;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.vote button:disabled{cursor:default}
+.vote button.on[data-v="2"]{background:var(--acc);color:#fff}
+.vote button.on[data-v="1"]{background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--ink)}
+.vote button.on[data-v="0"]{background:var(--ink);color:var(--bg)}
+.bar{height:6px;border-radius:99px;background:var(--sep);overflow:hidden;display:flex}
+.bar i{background:var(--acc);transition:width .4s}
+.bar i+i{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.who{font-size:13px;color:var(--mute);margin:0}
+.who b{color:var(--ink);font-weight:600}
+.ostat{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin:0 4px 12px}
+.odel{border:0;background:none;color:var(--mute);font:500 13px Inter,sans-serif;cursor:pointer;padding:0;min-height:32px;justify-self:start}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;white-space:nowrap}
 </style>
 </head>
@@ -349,6 +373,13 @@ a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
   <h1>Für dich</h1>
   <p class="sub" id="ichs"></p>
   <div id="ich"></div>
+</section>
+
+<section class="view" id="v-umfrage">
+  <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a><a class="status" id="uedit" hidden>Bearbeiten</a></div>
+  <h1 id="uh"></h1>
+  <p class="sub" id="us"></p>
+  <div id="ubody"></div>
 </section>
 
 <section class="view" id="v-plan">
@@ -422,6 +453,8 @@ const CACHE='rt-cache-v1';
 let TRIPS=[],BLOCKS=[],ME=null;
 /* Persönliche Infos (Tabellen trip_info / trip_notes). PERS=false, solange es sie in Supabase noch nicht gibt. */
 let INFO={},NOTES={},PERS=false,MEMAIL='',DATA=null;const CREW={};
+/* Abstimmungen (Tabellen polls, poll_options, poll_votes). HASPOLL=false, solange es sie noch nicht gibt. */
+let POLLS=[],POPTS=[],MYV={},HASPOLL=false;const BOARD={};
 
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -456,7 +489,7 @@ const packed=()=>T.pack.filter((p,i)=>done[i]).length;
 const miniTicket=t=>{
   const s=state(t);
   return `<a class="mini${s.k==='past'?' past':''}" href="#${esc(t.id)}-reise" style="background:${esc(t.color)}"><div class="perf"></div>
-    <div class="trow"><span>${esc(t.sub)}</span><span>${esc(s.st)}</span></div>
+    <div class="trow"><span>${esc(t.sub)}</span><span>${t.draft?'Entwurf · ':''}${esc(s.st)}</span></div>
     <div class="nm">${esc(t.name||t.title)}</div>
     <div class="foot"><div class="route"><div class="code">${esc(t.from[0])}</div><div class="track"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 30 C30 30 35 6 60 6 S90 34 110 34 S140 4 160 10 S190 30 200 30" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/></svg></div><div class="code">${esc(t.to[0])}</div></div><span>${esc(t.mode)}</span></div></a>`;
 };
@@ -466,11 +499,11 @@ const blockCard=b=>{
   const sm=fmt(b.from,{month:'long'})===fmt(b.to,{month:'long'});
   const nm=same?fmt(b.from,{day:'numeric',month:'long'}):sm?`${fmt(b.from,{day:'numeric'})}.–${fmt(b.to,{day:'numeric',month:'long'})}`:`${fmt(b.from,{day:'numeric',month:'short'})} – ${fmt(b.to,{day:'numeric',month:'short'})}`;
   const wd=same?fmt(b.from,{weekday:'long'}):`${fmt(b.from,{weekday:'short'})} – ${fmt(b.to,{weekday:'short'})}`;
-  const dd=dayDiff(b.from);
-  return `<div class="mini blkt"><div class="perf"></div>
+  const dd=dayDiff(b.from),pl=HASPOLL&&b.id!=null?POLLS.find(p=>p.block_id===b.id&&pollOpen(p)):null;
+  return `<${pl?`a href="#umfrage-${pl.id}"`:'div'} class="mini blkt${pl?' haspoll':''}"><div class="perf"></div>
     <div class="trow"><span>${esc(fmt(b.from,{year:'numeric'}))} · ${esc(wd)}</span><span>${dd>1?'In '+dd+' Tagen':dd===1?'Morgen':'Jetzt'}</span></div>
     <div class="nm">${esc(nm)}</div>
-    <div class="foot"><span>${esc(b.note||'Ziel offen')}</span><span>${days===1?'1 Tag':days+' Tage'}</span></div></div>`;
+    <div class="foot"><span>${esc(b.note||'Ziel offen')}${pl?' · Abstimmung läuft':''}</span><span>${days===1?'1 Tag':days+' Tage'}</span></div></${pl?'a':'div'}>`;
 };
 const sech=(t,s,n)=>`<div class="sech"><h3>${esc(t)}</h3><span>${esc(s)}</span>${n!=null?`<b>${n}</b>`:''}</div>`;
 const renderList=()=>{
@@ -478,7 +511,9 @@ const renderList=()=>{
   const up=byStart.filter(t=>state(t).k!=='past'),past=byStart.filter(t=>state(t).k==='past').reverse();
   const today=dayKey(Date.now());
   const bl=BLOCKS.filter(b=>b.to>=today).sort((a,b)=>a.from.localeCompare(b.from));
+  const pls=HASPOLL?POLLS.filter(p=>pollOpen(p)||(p.closed_at&&Date.now()-Date.parse(p.closed_at)<14*864e5)):[];
   $('tlist').innerHTML=
+    (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
     sech('Geblockt','Termine ohne Ziel',bl.length)+(bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
     (past.length?sech('Vergangen','Schon erlebt',past.length)+past.map(miniTicket).join(''):'')+
@@ -504,7 +539,8 @@ const IC={
   home:'<path d="M4 11 12 4.5l8 6.5v8a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
   coaster:'<path d="M2.5 18c3-9 6-12 8-12s3 7 5.5 7 3-3 5.5-6"/><path d="M5 18v3M10 8v13M16 13v8M21 9v12"/>',
   bag:'<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/>',
-  user:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'
+  user:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+  vote:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/>'
 };
 const ico=n=>`<span class="ico"><svg viewBox="0 0 24 24">${IC[n]||IC.info}</svg></span>`;
 const card=o=>`<a class="tile${o.wide?' wide':''}" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}><span class="th">${ico(o.ic)}${o.tag?`<span class="tg">${esc(o.tag)}</span>`:''}</span><span class="tb"><span class="k">${esc(o.k)}</span><span class="v${o.big?' big2':''}">${esc(o.v)}</span>${o.s?`<span class="s${o.warn?' warn':''}">${esc(o.s)}</span>`:''}</span></a>`;
@@ -632,6 +668,104 @@ document.addEventListener('submit',async e=>{
   finally{btn.disabled=false}
 });
 
+/* ===== Abstimmungen ===== */
+const APPURL='https://richtertours.github.io/';
+let PID=null,FRESH=false;const MINE=new Set();
+const pollOpen=p=>!p.closed_at&&(!p.ends_at||Date.parse(p.ends_at)>Date.now());
+const optsOf=id=>POPTS.filter(o=>o.poll_id===id).sort((a,b)=>a.sort-b.sort||a.id-b.id);
+const spanTxt=(a,b)=>{if(!b||a===b)return fmt(a,{weekday:'short',day:'numeric',month:'long'});
+  const sm=fmt(a,{month:'long'})===fmt(b,{month:'long'});
+  return `${fmt(a,{weekday:'short',day:'numeric',...(sm?{}:{month:'short'})})} – ${fmt(b,{weekday:'short',day:'numeric',month:'long'})}`};
+const optLabel=o=>o.label?[o.label,o.date_from?spanTxt(o.date_from,o.date_to):'']:[o.date_from?spanTxt(o.date_from,o.date_to):'?',''];
+const untilTxt=p=>fmt(dayKey(p.ends_at),{weekday:'short',day:'numeric',month:'numeric'});
+const pollSub=p=>{
+  const o=optsOf(p.id),w=p.closed_at&&o.find(x=>x.id===p.winner),b=p.block_id!=null&&BLOCKS.find(x=>x.id===p.block_id);
+  if(w)return 'Ergebnis: '+optLabel(w)[0];
+  if(!pollOpen(p))return 'Beendet';
+  return [b?spanTxt(b.from,b.to):o.length+' Möglichkeiten',p.ends_at?'bis '+untilTxt(p):''].filter(Boolean).join(' · ');
+};
+const pollRow=p=>{
+  const mine=optsOf(p.id).some(x=>MYV[x.id]!=null);
+  const badge=p.closed_at?'<span class="badge">Ergebnis</span>':!pollOpen(p)?'<span class="badge">Beendet</span>':mine?'<span class="badge">Abgestimmt</span>':'<span class="badge a">Abstimmen</span>';
+  return `<a class="arow prow" href="#umfrage-${p.id}">${ico('vote')}<span class="main"><b>${esc(p.title)}</b><small>${esc(pollSub(p))}</small></span>${badge}${CHEV}</a>`;
+};
+const renderPoll=()=>{
+  const p=POLLS.find(x=>x.id===PID);if(!p)return;
+  const o=optsOf(p.id),open=pollOpen(p),bd=BOARD[p.id],b=p.block_id!=null&&BLOCKS.find(x=>x.id===p.block_id);
+  $('uh').textContent=p.title;
+  $('us').textContent=[p.kind==='termin'?'Wann passt es dir?':'Wohin soll es gehen?',b?spanTxt(b.from,b.to):''].filter(Boolean).join(' · ');
+  $('uedit').hidden=!(ME&&ME.is_admin);$('uedit').href='#edit-umfrage-'+p.id;
+  const cnt={};o.forEach(x=>cnt[x.id]={y:[],m:[]});
+  if(bd)bd.forEach(r=>Object.entries(r.votes||{}).forEach(([k,v])=>{const c=cnt[k];if(!c)return;if(v===2)c.y.push(r);else if(v===1)c.m.push(r)}));
+  const sc=x=>cnt[x.id].y.length*2+cnt[x.id].m.length,best=bd&&o.length?Math.max(...o.map(sc)):0;
+  const n=bd?bd.length:0,voted=r=>Object.keys(r.votes||{}).length>0,done=bd?bd.filter(voted).length:0;
+  const st=p.closed_at?'Beendet':!open?'Abstimmung ist vorbei, Ergebnis folgt':p.ends_at?'Abstimmen bis '+fmt(dayKey(p.ends_at),{weekday:'long',day:'numeric',month:'long'}):'Läuft';
+  const nm=a=>a.map(r=>r.is_me?'du':r.name).join(', ');
+  let h=(p.note?`<div class="hl"><small>Info</small><p>${esc(p.note)}</p></div>`:'')+
+    `<div class="ostat"><span>${esc(st)}</span><span>${bd?`${done} von ${n} abgestimmt`:''}</span></div>`;
+  h+=o.map(x=>{
+    const [a,s2]=optLabel(x),c=cnt[x.id],v=MYV[x.id],win=p.closed_at&&p.winner===x.id,lead=!p.closed_at&&best>0&&sc(x)===best,tot=Math.max(n,1);
+    return `<div class="opt${win||lead?' lead':''}${p.closed_at&&p.winner&&!win?' out':''}">
+      <div class="oh"><span><b>${esc(a)}</b>${s2?`<small>${esc(s2)}</small>`:''}</span>${win?'<span class="badge a">Ergebnis</span>':lead?'<span class="badge a">Vorne</span>':''}</div>
+      ${open?`<div class="vote" role="group" aria-label="Deine Stimme">${[[2,'Ja'],[1,'Vielleicht'],[0,'Nein']].map(([k,l])=>`<button type="button" data-o="${x.id}" data-v="${k}" class="${v===k?'on':''}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`:''}
+      ${bd?`<div class="bar"><i style="width:${c.y.length/tot*100}%"></i><i style="width:${c.m.length/tot*100}%"></i></div>
+      <p class="who">${[c.y.length?`<b>${c.y.length} Ja</b> · ${esc(nm(c.y))}`:'',c.m.length?`${c.m.length} Vielleicht · ${esc(nm(c.m))}`:''].filter(Boolean).join('<br>')||'Noch keine Stimme'}</p>`:''}
+      ${open&&MINE.has(x.id)?`<button type="button" class="odel" data-odel="${x.id}">Vorschlag entfernen</button>`:''}
+    </div>`}).join('');
+  if(bd){const miss=bd.filter(r=>!voted(r));if(miss.length&&open)h+=`<p class="who" style="margin:2px 4px 0">Noch nicht abgestimmt: ${esc(nm(miss))}</p>`}
+  else h+=`<p class="who" style="margin:2px 4px 0">${bd===false?'Ergebnis gerade nicht erreichbar.':'Ergebnis lädt …'}</p>`;
+  if(open&&p.allow_add){const ter=p.kind==='termin';
+    h+=`<h2>Eigener Vorschlag</h2><form class="form" id="osug" novalidate>
+    ${ter?`<div class="g2"><label for="osf">Von<input id="osf" type="date"></label><label for="ost">Bis<input id="ost" type="date"></label></div>`:''}
+    <label for="oslab">${ter?'Notiz (optional)':'Ziel'}<input id="oslab" maxlength="120" placeholder="${ter?'z. B. Brückentag':'z. B. Movie Park'}"></label>
+    <p class="err" id="oserr" role="status"></p><button class="btn" type="submit">Vorschlagen</button></form>`}
+  $('ubody').innerHTML=h;
+};
+const loadBoard=async id=>{
+  try{const [r,o,mi]=await Promise.all([sb.rpc('poll_board',{p:id}),sb.from('poll_options').select('id,poll_id,label,date_from,date_to,sort').eq('poll_id',id),sb.rpc('my_poll_options',{p:id})]);
+    if(!mi.error)mi.data.forEach(x=>MINE.add(typeof x==='object'?Object.values(x)[0]:x));
+    BOARD[id]=r.error?(BOARD[id]||false):r.data;
+    if(!o.error){POPTS=POPTS.filter(x=>x.poll_id!==id).concat(o.data);if(DATA){DATA.popts=POPTS;writeCache(DATA)}}
+  }catch(e){if(BOARD[id]===undefined)BOARD[id]=false}
+  if(PID===id&&$('v-umfrage').classList.contains('on'))renderPoll();
+};
+const setMine=(pid,oid,v)=>{
+  if(v==null)delete MYV[oid];else MYV[oid]=v;
+  const me=BOARD[pid]&&BOARD[pid].find(r=>r.is_me);if(me){me.votes={...me.votes};if(v==null)delete me.votes[oid];else me.votes[oid]=v}
+};
+const saveP=()=>{if(DATA){DATA.myv=MYV;DATA.popts=POPTS;writeCache(DATA)}};
+$('ubody').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-o]'),d=e.target.closest('[data-odel]'),p=POLLS.find(x=>x.id===PID);
+  if(!p||!pollOpen(p))return;
+  if(b){
+    const oid=+b.dataset.o,v=+b.dataset.v,old=MYV[oid],nv=old===v?undefined:v;
+    setMine(p.id,oid,nv);renderPoll();try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}
+    try{const r=nv==null?await sb.from('poll_votes').delete().eq('option_id',oid).eq('email',MEMAIL):await sb.from('poll_votes').upsert({poll_id:p.id,option_id:oid,email:MEMAIL,value:nv});
+      if(r.error)throw r.error;saveP()}
+    catch(err){setMine(p.id,oid,old);renderPoll();toast('Hat nicht geklappt. Bist du online?')}
+  }else if(d){
+    d.disabled=true;
+    try{const r=await sb.from('poll_options').delete().eq('id',+d.dataset.odel);if(r.error)throw r.error;POPTS=POPTS.filter(x=>x.id!==+d.dataset.odel);delete MYV[d.dataset.odel];saveP();toast('Vorschlag entfernt');loadBoard(p.id);renderPoll()}
+    catch(err){d.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
+  }
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='osug')return;e.preventDefault();
+  const p=POLLS.find(x=>x.id===PID),out=$('oserr'),btn=e.target.querySelector('button');if(!p)return;
+  const label=$('oslab').value.trim(),f=$('osf')?$('osf').value:'',t=$('ost')?$('ost').value:'';
+  if(p.kind==='termin'&&!f){out.textContent='Bitte ein Datum eintragen.';return}
+  if(p.kind!=='termin'&&!label){out.textContent='Bitte ein Ziel eintragen.';return}
+  if(t&&t<f){out.textContent='„Bis“ liegt vor „Von“.';return}
+  btn.disabled=true;out.textContent='';
+  try{
+    const r=await sb.from('poll_options').insert({poll_id:p.id,label,date_from:f||null,date_to:f?(t||f):null,created_by:MEMAIL,sort:1000}).select('id,poll_id,label,date_from,date_to,sort').single();
+    if(r.error)throw r.error;POPTS.push(r.data);MINE.add(r.data.id);
+    const r2=await sb.from('poll_votes').upsert({poll_id:p.id,option_id:r.data.id,email:MEMAIL,value:2});if(!r2.error)setMine(p.id,r.data.id,2);
+    saveP();toast('Vorschlag ist drin');renderPoll();loadBoard(p.id);
+  }catch(err){out.textContent='Hat nicht geklappt. Bist du online?'}
+  finally{btn.disabled=false}
+});
+
 /* Plan */
 const showDay=i=>{
   const d=T.days[i];
@@ -696,6 +830,12 @@ const route=()=>{
     clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
   if(EDH&&h!==EDH){EDH=null;if(EDK)EDK.dirty=0}
   if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
+  const pm=h.match(/^umfrage-(\d+)$/);
+  if(pm){PID=+pm[1];
+    if(!HASPOLL||!POLLS.some(p=>p.id===PID)){
+      if(FRESH){location.replace('#trips');return}
+      showView('umfrage');$('uh').textContent='Abstimmung';$('us').textContent='';$('uedit').hidden=true;$('ubody').innerHTML='<p class="hintx">Lädt …</p>';return}
+    showView('umfrage');renderPoll();loadBoard(PID);return}
   if(h==='trips'||!h){renderList();
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
@@ -719,6 +859,7 @@ const route=()=>{
 const setData=d=>{
   TRIPS=(d.trips||[]).filter(t=>t&&/^[a-z0-9]+$/.test(t.id||''));BLOCKS=d.blocks||[];ME=d.me||null;
   DATA=d.me?d:null;INFO=d.info||{};NOTES=d.notes||{};PERS=!!d.pers;MEMAIL=d.email||'';
+  POLLS=d.polls||[];POPTS=d.popts||[];MYV=d.myv||{};HASPOLL=!!d.hp;
   byStart=[...TRIPS].sort((a,b)=>atISO(a.start)-atISO(b.start));
   if(T&&!TRIPS.includes(T))T=null;
 };
@@ -726,20 +867,24 @@ const readCache=()=>{try{return JSON.parse(localStorage.getItem(CACHE)||'null')}
 const writeCache=d=>{try{d?localStorage.setItem(CACHE,JSON.stringify(d)):localStorage.removeItem(CACHE)}catch(e){}};
 const fetchData=async user=>{
   const email=(user.email||'').toLowerCase();
-  const [me,tr,bl,inf,nt]=await Promise.all([
+  const [me,tr,bl,inf,nt,pl,po,pv]=await Promise.all([
     sb.from('people').select('name,is_admin,rank').eq('email',email).maybeSingle(),
-    sb.from('trips').select('id,data').order('starts_at'),
-    sb.from('blocks').select('date_from,date_to,note').order('date_from'),
+    sb.from('trips').select('*').order('starts_at'),
+    sb.from('blocks').select('id,date_from,date_to,note').order('date_from'),
     sb.from('trip_info').select('trip_id,data').eq('email',email),
-    sb.from('trip_notes').select('trip_id,note').eq('email',email)
+    sb.from('trip_notes').select('trip_id,note').eq('email',email),
+    sb.from('polls').select('id,title,note,kind,block_id,allow_add,ends_at,closed_at,winner').order('created_at',{ascending:false}),
+    sb.from('poll_options').select('id,poll_id,label,date_from,date_to,sort'),
+    sb.from('poll_votes').select('option_id,value').eq('email',email)
   ]);
   const e=me.error||tr.error||bl.error;if(e)throw e;
-  const pers=!inf.error&&!nt.error;
-  return {me:me.data,email,pers,
+  const pers=!inf.error&&!nt.error,hp=!pl.error&&!po.error&&!pv.error;
+  return {me:me.data,email,pers,hp,
+    polls:hp?pl.data:[],popts:hp?po.data:[],myv:hp?Object.fromEntries(pv.data.map(r=>[r.option_id,r.value])):{},
     info:pers?Object.fromEntries(inf.data.map(r=>[r.trip_id,r.data||{}])):{},
     notes:pers?Object.fromEntries(nt.data.map(r=>[r.trip_id,r.note])):{},
-    trips:tr.data.map(r=>({...r.data,id:r.id})),
-    blocks:bl.data.map(b=>({from:b.date_from,to:b.date_to,note:b.note||''}))};
+    trips:tr.data.map(r=>({...r.data,id:r.id,draft:r.published===false})),
+    blocks:bl.data.map(b=>({id:b.id,from:b.date_from,to:b.date_to,note:b.note||''}))};
 };
 const showView=id=>{document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+id));$('nav').classList.add('hide');paint('#ff5640');document.querySelector('main').scrollTop=0};
 let pending=false;
@@ -751,7 +896,7 @@ const showLogin=()=>{
 const refresh=async user=>{
   const d=await fetchData(user);
   if(!d.me){pending=true;setData({});writeCache(null);route();return}
-  pending=false;setData(d);writeCache(d);T=null;route();pushSync();
+  pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();
 };
 const boot=async()=>{
   const c=readCache();
@@ -902,13 +1047,17 @@ const loadAcc=()=>{ACC=null;konten({action:'list'}).then(d=>{ACC=new Set(d.email
 const loadAdmin=async()=>{
   const [p,t,tm,b,bm]=await Promise.all([
     sb.from('people').select('email,name,is_admin,rank').order('name'),
-    sb.from('trips').select('id,starts_at,ends_at,data').order('starts_at'),
+    sb.from('trips').select('*').order('starts_at'),
     sb.from('trip_members').select('trip_id,email'),
     sb.from('blocks').select('id,date_from,date_to,note').order('date_from'),
     sb.from('block_members').select('block_id,email')]);
   const e=p.error||t.error||tm.error||b.error||bm.error;if(e)throw e;
-  const inf=await sb.from('trip_info').select('trip_id,email,data');
-  ADM={people:p.data,trips:t.data,tm:tm.data,blocks:b.data,bm:bm.data,info:inf.error?null:inf.data};
+  const [inf,pl,po,pm,pv,pub]=await Promise.all([sb.from('trip_info').select('trip_id,email,data'),
+    sb.from('polls').select('*').order('created_at',{ascending:false}),sb.from('poll_options').select('id,poll_id,label,date_from,date_to,sort'),
+    sb.from('poll_members').select('poll_id,email'),sb.from('poll_votes').select('poll_id,option_id,email,value'),
+    sb.from('trips').select('id,published').limit(1)]);
+  ADM={people:p.data,trips:t.data,tm:tm.data,blocks:b.data,bm:bm.data,info:inf.error?null:inf.data,pub:!pub.error,
+    polls:pl.error||po.error||pm.error||pv.error?null:{list:pl.data,opts:po.data,mem:pm.data,votes:pv.data}};
   if(ACC!==true)loadAcc();
 };
 const myMail=async()=>((await sb.auth.getSession()).data.session?.user?.email||'').toLowerCase();
@@ -935,12 +1084,12 @@ const renderAdmin=tab=>{
     const up=items.filter(x=>x.to>=today).sort((a,b)=>a.from.localeCompare(b.from)),past=items.filter(x=>x.to<today).sort((a,b)=>b.from.localeCompare(a.from));
     const row=(x,p)=>{
       if(x.t){const t=x.t,n=ADM.tm.filter(y=>y.trip_id===t.id).length;
-        return `<a class="arow${p?' past':''}" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title||t.id)}</b><small>${esc(t.data.sub||'')} · ${n} ${n===1?'Person':'Personen'}</small></span>${CHEV}</a>`}
+        return `<a class="arow${p?' past':''}" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title||t.id)}</b><small>${esc(t.data.sub||'')} · ${n} ${n===1?'Person':'Personen'}</small></span>${t.published===false?'<span class="badge">Entwurf</span>':''}${CHEV}</a>`}
       const b=x.b,m=ADM.bm.filter(y=>y.block_id===b.id).map(y=>nameOf(y.email)),one=b.date_from===b.date_to;
       return `<a class="arow${p?' past':''}" href="#edit-termin-${b.id}"><span class="dot"></span><span class="main"><b>${esc(b.note||'Ziel offen')}</b><small>${esc(one?fmt(b.date_from,{weekday:'short',day:'numeric',month:'long',year:'numeric'}):rangeTxt(b.date_from,b.date_to))} · ${esc(m.length?m.join(', '):'alle')}</small></span><span class="badge">Geblockt</span>${CHEV}</a>`};
     const todo=ADM.trips.filter(t=>t.data.end>=today).map(t=>[t,issuesOf(t.data)]).filter(x=>x[1].length),tn=todo.reduce((a,x)=>a+x[1].length,0);
     h=(tn?`<details class="todo"><summary><b>Offene Punkte</b><small>„prüfen“ und fehlende Links</small><span class="badge a">${tn}</span></summary><div class="bd">${todo.map(([t,is])=>`<a class="arow" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title)}</b>${is.map(i=>`<small>${esc(i)}</small>`).join('')}</span>${CHEV}</a>`).join('')}</div></details>`:'')+
-      `<div class="newrow"><a class="newbtn" href="#edit-reise-neu">+ Reise</a><a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a></div>`+up.map(x=>row(x)).join('')+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
+      `<div class="newrow"><a class="newbtn" href="#edit-reise-neu">+ Reise</a><a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a></div>`+up.map(x=>row(x)).join('')+pollsAdm()+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
   }else{
     const row=p=>{const n=ADM.tm.filter(x=>x.email===p.email).length;
       const acc=ACC instanceof Set?(ACC.has(p.email)?'':'<span class="badge">Kein Login</span>'):'';
@@ -948,6 +1097,16 @@ const renderAdmin=tab=>{
     h=`<a class="newbtn" href="#edit-person-neu">+ Neue Person</a>`+ADM.people.map(row).join('');
   }
   $('alist').innerHTML=h;
+};
+
+const pollAud=id=>{const m=ADM.polls.mem.filter(x=>x.poll_id===id).map(x=>x.email);return m.length?m:ADM.people.map(x=>x.email)};
+const aOpt=o=>optLabel(o)[0];
+const pollsAdm=()=>{
+  const PS=ADM.polls;if(!PS)return '';
+  const open=PS.list.filter(pollOpen),rest=PS.list.filter(p=>!pollOpen(p)).slice(0,5);
+  const prow=p=>{const vs=new Set(PS.votes.filter(v=>v.poll_id===p.id).map(v=>v.email)).size,m=pollAud(p.id).length,w=p.closed_at&&PS.opts.find(x=>x.id===p.winner);
+    return `<a class="arow${pollOpen(p)?'':' past'}" href="#edit-umfrage-${p.id}"><span class="dot" style="background:var(--acc)"></span><span class="main"><b>${esc(p.title)}</b><small>${w?'Ergebnis: '+esc(aOpt(w)):`${vs} von ${m} abgestimmt`}</small></span><span class="badge${pollOpen(p)?' a':''}">${p.closed_at?'Beendet':pollOpen(p)?'Läuft':'Abgelaufen'}</span>${CHEV}</a>`};
+  return sech('Abstimmungen','Gemeinsam entscheiden',open.length)+open.map(prow).join('')+rest.map(prow).join('')+'<a class="newbtn" href="#edit-umfrage-neu">+ Abstimmung</a>';
 };
 
 /* Formular-Bausteine */
@@ -966,6 +1125,7 @@ const TPL={
   tile:()=>({t:'',s:'',u:'',ic:'info'}),
   link:()=>({t:'',s:'',u:''}),
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
+  opt:()=>({label:'',date_from:'',date_to:''}),
   day:arr=>{const last=[...arr].reverse().find(d=>d.d);return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','']]}}
 };
 
@@ -1016,7 +1176,8 @@ const drawTrip=()=>{
     (pmem.length?pmem.map(p=>{const x=EDK.info[p.email]||{};return `<div class="grp"><h4>${esc(p.name)}</h4>${FIELDS.map(([k,l,ph])=>`<label class="f">${esc(l)}<input data-info="${esc(p.email)}" data-k="${k}" maxlength="${k==='hinweis'?500:200}" placeholder="${esc(ph)}" value="${esc(x[k]||'')}"></label>`).join('')}</div>`}).join(''):'<p class="hintx">Erst unter „Wer ist dabei“ Personen anhaken.</p>')+
     '<p class="hintx">Jeder sieht seine eigenen Angaben unter „Für dich“. Die Anreise kann jeder selbst eintragen. Ein neuer Hinweis kommt als Benachrichtigung.</p>':'';
   const json=`<label class="f">Alle Daten dieser Reise<textarea class="code" id="edjson" spellcheck="false" autocapitalize="off"></textarea></label><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p>`;
-  $('eform').innerHTML=sec('vorschau','Vorschau','Ticket und Kacheln','<div id="pvbox" class="pv"></div>',o('vorschau'))+sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+(pers?sec('pers','Pro Person','Anreise, Mitfahrt, Zimmer',pers,o('pers')):'')+
+  const pubBox=ADM.pub?`<div class="box2"><b>${EDK.pub?'Veröffentlicht':'Entwurf'}</b><p class="hintx">${EDK.pub?'Alle angehakten Mitreisenden sehen die Reise.':'Nur Admins sehen die Reise. Die Mitreisenden sehen sie erst nach dem Veröffentlichen und bekommen dann Bescheid.'}</p>${EDK.pub?'<button type="button" class="btn sm ghost" data-pub="0">Zurück zum Entwurf</button>':'<button type="button" class="btn sm" data-pub="1">Speichern und veröffentlichen</button>'}</div>`:'';
+  $('eform').innerHTML=pubBox+sec('vorschau','Vorschau','Ticket und Kacheln','<div id="pvbox" class="pv"></div>',o('vorschau'))+sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+(pers?sec('pers','Pro Person','Anreise, Mitfahrt, Zimmer',pers,o('pers')):'')+
     sec('plan','Plan',ED.days.length+' Tage',plan,o('plan'))+sec('facts','Rückseite','Fakten am Ticket',facts,o('facts'))+
 sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
     sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
@@ -1075,20 +1236,25 @@ const saveTrip=async()=>{
     d.geo={q:g.q,lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)};
   }
   const id=EDK.id||tripSlug(d.name,sd.slice(2,4));d.id=id;
-  const row={starts_at:at(sd,d.start.slice(11,16)).toISOString(),ends_at:at(ed,d.end.slice(11,16)).toISOString(),data:d};
+  // Entwurf: nur Admins sehen die Reise. Ein Termin, aus dem die Reise entsteht, bleibt bis zum Veröffentlichen stehen.
+  const wasPub=ADM.pub?!!EDK.pub:true,pub=ADM.pub?(EDK.pubNext!=null?EDK.pubNext:wasPub):true;
+  let killBlock=null;
+  if(pub){killBlock=EDK.fromBlock||d.fromBlock||null;delete d.fromBlock}else if(EDK.fromBlock)d.fromBlock=EDK.fromBlock;
+  const row={starts_at:at(sd,d.start.slice(11,16)).toISOString(),ends_at:at(ed,d.end.slice(11,16)).toISOString(),data:d,...(ADM.pub?{published:pub}:{})};
   const r=EDK.id?await sb.from('trips').update(row).eq('id',id):await sb.from('trips').insert({id,...row});
   if(r.error)throw r.error;
   EDK.id=id;
   const oldMem=ADM.tm.filter(x=>x.trip_id===id).map(x=>x.email);
   await syncMembers('trip_members','trip_id',id,'email',oldMem,[...EDK.mem]);
-  // Neu Eingetragene bekommen Bescheid (nur bei Reisen, die noch kommen; man selbst nicht)
-  const neu=[...EDK.mem].filter(x=>!oldMem.includes(x)&&x!==MYMAIL);
+  // Neu Eingetragene bekommen Bescheid, beim Veröffentlichen alle (nur bei Reisen, die noch kommen; man selbst nicht)
+  const neu=pub?[...EDK.mem].filter(x=>(!wasPub||!oldMem.includes(x))&&x!==MYMAIL):[];
+  EDK.pub=pub;
   if(neu.length&&Date.parse(row.ends_at)>Date.now())pushFn({action:'send',trip_id:id,emails:neu,title:'Du bist dabei: '+(d.name||'Neue Reise'),body:rangeTxt(sd,ed)}).catch(()=>{});
-  if(ADM.info)await saveInfos(id,d,sd,ed);
-  if(EDK.fromBlock){const r2=await sb.from('blocks').delete().eq('id',EDK.fromBlock);if(r2.error)throw r2.error;EDK.fromBlock=null}
+  if(ADM.info)await saveInfos(id,d,sd,ed,pub);
+  if(killBlock){const r2=await sb.from('blocks').delete().eq('id',killBlock);if(r2.error)throw r2.error;EDK.fromBlock=null}
   return '#admin-reisen';
 };
-const saveInfos=async(id,d,sd,ed)=>{
+const saveInfos=async(id,d,sd,ed,pub=true)=>{
   const rows=[],hin=[];
   [...EDK.mem].forEach(em=>{
     const a=EDK.info[em]||{},b=EDK.info0[em]||{},data={...a};
@@ -1099,7 +1265,7 @@ const saveInfos=async(id,d,sd,ed)=>{
     if(data.hinweis&&data.hinweis!==T_(b.hinweis)&&em!==MYMAIL)hin.push([em,data.hinweis]);
   });
   if(rows.length){const r=await sb.from('trip_info').upsert(rows);if(r.error)throw r.error}
-  if(Date.parse(at(ed,'23:59'))>Date.now())hin.forEach(([em,txt])=>pushFn({action:'send',trip_id:id,emails:[em],title:'Hinweis: '+(d.name||'Reise'),body:txt.slice(0,240)}).catch(()=>{}));
+  if(pub&&Date.parse(at(ed,'23:59'))>Date.now())hin.forEach(([em,txt])=>pushFn({action:'send',trip_id:id,emails:[em],title:'Hinweis: '+(d.name||'Reise'),body:txt.slice(0,240)}).catch(()=>{}));
   EDK.info0=clone(EDK.info);
 };
 const syncMembers=async(tbl,key,id,col,old,want)=>{
@@ -1112,7 +1278,8 @@ const syncMembers=async(tbl,key,id,col,old,want)=>{
 const drawBlock=()=>{
   $('eform').innerHTML=`<div class="box2"><div class="g2">${inp('Von','from',{type:'date'})}${inp('Bis','to',{type:'date'})}</div>${inp('Notiz','note',{ph:'leer = „Ziel offen“'})}</div>
   <div class="box2"><b>Wer sieht den Termin</b>${memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)}<p class="hintx">Niemand angehakt = alle sehen ihn.</p></div>
-  ${EDK.id?`<div class="box2"><b>Ziel steht fest?</b><p class="hintx">Dann mach aus dem Termin eine Reise. Datum, Notiz und Personen werden übernommen, der Termin verschwindet beim Speichern der Reise.</p><a class="btn sm" href="#edit-reise-neu-${EDK.id}">Zur Reise machen</a></div>`:''}`;
+  ${EDK.id?`<div class="box2"><b>Ziel steht fest?</b><p class="hintx">Dann mach aus dem Termin eine Reise. Datum, Notiz und Personen werden übernommen, der Termin verschwindet beim Speichern der Reise.</p><a class="btn sm" href="#edit-reise-neu-${EDK.id}">Zur Reise machen</a></div>`:''}
+  ${EDK.id&&ADM.polls?(()=>{const p=ADM.polls.list.find(x=>x.block_id===EDK.id);return `<div class="box2"><b>Gemeinsam entscheiden</b><p class="hintx">${p?'Zu diesem Termin gibt es eine Abstimmung.':'Lass die anderen abstimmen, wohin es geht.'}</p><a class="btn sm" href="#edit-umfrage-${p?p.id:'neu-'+EDK.id}">${p?'Abstimmung öffnen':'Abstimmung starten'}</a></div>`})():''}`;
 };
 const saveBlock=async()=>{
   if(!ED.from)throw 'Bitte ein Datum eintragen.';
@@ -1124,6 +1291,75 @@ const saveBlock=async()=>{
   await syncMembers('block_members','block_id',id,'email',ADM.bm.filter(x=>x.block_id===id).map(x=>x.email),[...EDK.mem]);
   return '#admin-reisen';
 };
+
+/* Abstimmungs-Editor */
+const drawPoll=()=>{
+  const PS=ADM.polls,p=EDK.p,today=dayKey(Date.now()),ter=ED.kind==='termin';
+  const blks=ADM.blocks.filter(b=>b.date_to>=today||b.id===ED.block_id);
+  const opts=ED.opts.map((o,i)=>{const b='opts.'+i;return `<div class="it">${ter?`<div class="g2">${inp('Von',b+'.date_from',{type:'date'})}${inp('Bis',b+'.date_to',{type:'date'})}</div>`:''}${inp(ter?'Notiz (optional)':'Ziel',b+'.label',{ph:ter?'z. B. Brückentag':'z. B. Phantasialand'})}<div class="mb">${i?ub(b):''}${xb(b)}</div></div>`}).join('')+addb('Möglichkeit','opts','opt');
+  let res='';
+  if(p){
+    const ov=PS.votes.filter(v=>v.poll_id===p.id);
+    const os=PS.opts.filter(x=>x.poll_id===p.id).map(o=>{const y=ov.filter(v=>v.option_id===o.id&&v.value===2).length,m=ov.filter(v=>v.option_id===o.id&&v.value===1).length;return {o,y,m,sc:y*2+m}}).sort((a,b)=>b.sc-a.sc||b.y-a.y);
+    const voters=new Set(ov.map(v=>v.email)).size,aud=pollAud(p.id).length;
+    if(p.closed_at){const w=os.find(x=>x.o.id===p.winner);
+      res=`<div class="box2"><b>Beendet</b><p class="hintx">${w?`Ergebnis: ${esc(aOpt(w.o))} (${w.y} Ja${w.m?', '+w.m+' Vielleicht':''})`:'Ohne Ergebnis beendet.'}</p>
+      ${w?`<a class="btn sm" href="#edit-reise-neu-u${p.id}">Zur Reise machen</a>${w.o.date_from?`<a class="btn sm ghost" href="#edit-termin-neu-u${p.id}">Als Termin blocken</a>`:''}`:''}
+      <button type="button" class="btn sm ghost" data-pact="open">Wieder öffnen</button></div>`}
+    else res=`<div class="box2"><b>Ergebnis</b><p class="hintx">${voters} von ${aud} haben abgestimmt.</p>${os.length?`<label class="f">Gewinner<select id="pwin">${os.map(x=>`<option value="${x.o.id}">${esc(aOpt(x.o))} · ${x.y} Ja${x.m?', '+x.m+' Vielleicht':''}</option>`).join('')}</select></label>`:''}
+      <button type="button" class="btn sm" data-pact="close">Abstimmung beenden</button><p class="hintx">Sperrt die Abstimmung und schickt allen das Ergebnis.</p><a class="btn sm ghost" href="#umfrage-${p.id}">Ansehen wie alle anderen</a></div>`;
+  }
+  $('eform').innerHTML=res+`<div class="box2">${inp('Frage','title',{ph:'z. B. Wohin geht’s im April?'})}
+    <label class="f">Worum geht’s<select data-p="kind"><option value="ziel"${ter?'':' selected'}>Ziel (wohin)</option><option value="termin"${ter?' selected':''}>Termin (wann)</option></select></label>
+    <label class="f">Info (optional)<textarea data-p="note" maxlength="1000" style="min-height:80px">${esc(ED.note||'')}</textarea></label>
+    <label class="f">Gehört zum Termin<select data-p="block_id" data-t="num"><option value="">Keinem</option>${blks.map(b=>`<option value="${b.id}"${b.id===ED.block_id?' selected':''}>${esc(spanTxt(b.date_from,b.date_to))}${b.note?' · '+esc(b.note):''}</option>`).join('')}</select></label>
+    ${inp('Abstimmen bis (optional)','ends',{type:'date'})}
+    <div class="chk">${cb('Jeder darf etwas vorschlagen','allow_add','boolv')}</div></div>
+  <div class="box2"><b>Möglichkeiten</b>${opts}</div>
+  <div class="box2"><b>Wer stimmt ab</b>${memChk(ADM.people.map(x=>[x.email,x.name]),EDK.mem)}<p class="hintx">Niemand angehakt = alle. Bei einer neuen Abstimmung bekommen alle Bescheid.</p></div>`;
+};
+const savePoll=async()=>{
+  const title=T_(ED.title);if(!title)throw 'Bitte eine Frage eingeben.';
+  const ter=ED.kind==='termin';
+  const opts=ED.opts.map(o=>({id:o.id,label:T_(o.label),date_from:ter&&o.date_from||null,date_to:ter?(o.date_to||o.date_from||null):null})).filter(o=>o.label||o.date_from);
+  if(ter&&opts.some(o=>!o.date_from))throw 'Bei Terminen braucht jede Möglichkeit ein Datum.';
+  if(opts.some(o=>o.date_to&&o.date_to<o.date_from))throw '„Bis“ liegt vor „Von“.';
+  if(opts.length<2)throw 'Bitte mindestens zwei Möglichkeiten eintragen.';
+  const row={title,note:T_(ED.note)||null,kind:ter?'termin':'ziel',block_id:ED.block_id||null,allow_add:ED.allow_add!==false,ends_at:ED.ends?at(ED.ends,'23:59').toISOString():null};
+  let id=EDK.id;
+  if(id){const r=await sb.from('polls').update(row).eq('id',id);if(r.error)throw r.error}
+  else{const r=await sb.from('polls').insert({...row,created_by:MYMAIL}).select('id').single();if(r.error)throw r.error;id=r.data.id;EDK.id=id}
+  const keep=new Set(opts.filter(o=>o.id).map(o=>o.id)),del=ADM.polls.opts.filter(x=>x.poll_id===id&&!keep.has(x.id)).map(x=>x.id);
+  if(del.length){const r=await sb.from('poll_options').delete().in('id',del);if(r.error)throw r.error}
+  for(const [i,o] of opts.entries()){const v={label:o.label,date_from:o.date_from,date_to:o.date_to,sort:i};
+    const r=o.id?await sb.from('poll_options').update(v).eq('id',o.id):await sb.from('poll_options').insert({...v,poll_id:id,created_by:MYMAIL}).select('id').single();
+    if(r.error)throw r.error;if(!o.id)o.id=r.data.id}
+  ED.opts=opts;
+  await syncMembers('poll_members','poll_id',id,'email',ADM.polls.mem.filter(x=>x.poll_id===id).map(x=>x.email),[...EDK.mem]);
+  if(!EDK.p&&!EDK.told){EDK.told=1;const em=(EDK.mem.size?[...EDK.mem]:ADM.people.map(x=>x.email)).filter(x=>x!==MYMAIL);
+    if(em.length)pushFn({action:'send',emails:em,title:'Neue Abstimmung',body:title,url:APPURL+'#umfrage-'+id}).catch(()=>{})}
+  return '#admin-reisen';
+};
+$('eform').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-pact],[data-pub]');if(!b||!EDK)return;
+  if(b.dataset.pub!=null){EDK.pubNext=b.dataset.pub==='1';EDK.dirty=1;$('esave').click();return}
+  if(EDK.kind!=='umfrage')return;
+  if(EDK.dirty){$('eerr').textContent='Erst speichern.';return}
+  const p=EDK.p;b.disabled=true;$('eerr').textContent='';
+  try{
+    if(b.dataset.pact==='close'){
+      const w=$('pwin')?+$('pwin').value:null;
+      const r=await sb.from('polls').update({closed_at:new Date().toISOString(),winner:w}).eq('id',p.id);if(r.error)throw r.error;
+      const wo=ADM.polls.opts.find(x=>x.id===w),em=pollAud(p.id).filter(x=>x!==MYMAIL);
+      if(wo&&em.length)pushFn({action:'send',emails:em,title:'Ergebnis: '+p.title,body:aOpt(wo),url:APPURL+'#umfrage-'+p.id}).catch(()=>{});
+      await afterChange('Abstimmung beendet','edit-umfrage-'+p.id);
+    }else{
+      const r=await sb.from('polls').update({closed_at:null,winner:null,...(p.ends_at&&Date.parse(p.ends_at)<Date.now()?{ends_at:null}:{})}).eq('id',p.id);if(r.error)throw r.error;
+      await afterChange('Wieder offen','edit-umfrage-'+p.id);
+    }
+  }catch(err){$('eerr').textContent='Hat nicht geklappt. Bist du online?'}
+  finally{b.disabled=false}
+});
 
 /* Personen-Editor */
 const drawPerson=()=>{
@@ -1176,23 +1412,39 @@ const openEditor=(kind,key)=>{
   $('eerr').textContent='';const del=$('edel');del.classList.remove('arm');del.textContent='Löschen';
   $('eform').innerHTML='';
   if(kind==='reise'){
-    const t=ADM.trips.find(x=>x.id===key),fb=/^neu-\d+$/.test(key)?ADM.blocks.find(x=>String(x.id)===key.slice(4)):null;
+    const t=ADM.trips.find(x=>x.id===key),fp=/^neu-u\d+$/.test(key)&&ADM.polls?ADM.polls.list.find(x=>String(x.id)===key.slice(5)):null;
+    const fb=/^neu-\d+$/.test(key)?ADM.blocks.find(x=>String(x.id)===key.slice(4)):fp&&fp.block_id!=null?ADM.blocks.find(x=>x.id===fp.block_id):null;
     const src=/^kopie-/.test(key)?ADM.trips.find(x=>x.id===key.slice(6)):null;
-    if(key!=='neu'&&!t&&!fb&&!src){location.replace('#admin-reisen');return}
+    if(key!=='neu'&&!t&&!fb&&!src&&!fp){location.replace('#admin-reisen');return}
     ED=fixTrip(t?clone(t.data):src?clone(src.data):newTrip());
     if(src){delete ED.id;delete ED.title;ED.start='';ED.end='';ED.sub='';ED.mode='';
       ED.links.forEach(g=>g.items.forEach(l=>{if(l.tricount){l.u='https://tricount.com';l.miss=1}}))}
     if(fb){ED.start=fb.date_from+'T08:00';ED.end=fb.date_to+'T20:00';ED.name=fb.note||''}
-    const fbm=fb?ADM.bm.filter(x=>x.block_id===fb.id).map(x=>x.email):[];
-    EDK={kind,shiftFrom:src?src.data.start.slice(0,10):null,fromBlock:fb?fb.id:null,geoQ:t&&t.data.geo?t.data.geo.q:src&&src.data.geo?src.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):src?ADM.tm.filter(x=>x.trip_id===src.id).map(x=>x.email):fbm.length?fbm:ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
+    const fw=fp&&ADM.polls.opts.find(x=>x.id===fp.winner);
+    if(fw&&fw.date_from){ED.start=fw.date_from+'T08:00';ED.end=(fw.date_to||fw.date_from)+'T20:00'}
+    if(fw&&fp.kind==='ziel'&&fw.label)ED.name=fw.label;
+    const fbm=fp?ADM.polls.mem.filter(x=>x.poll_id===fp.id).map(x=>x.email):fb?ADM.bm.filter(x=>x.block_id===fb.id).map(x=>x.email):[];
+    EDK={kind,shiftFrom:src?src.data.start.slice(0,10):null,fromBlock:fb?fb.id:null,geoQ:t&&t.data.geo?t.data.geo.q:src&&src.data.geo?src.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):src?ADM.tm.filter(x=>x.trip_id===src.id).map(x=>x.email):fbm.length?fbm:ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip,pub:t?t.published!==false:false};
     EDK.info={};if(t&&ADM.info)ADM.info.filter(x=>x.trip_id===t.id).forEach(x=>{EDK.info[x.email]=clone(x.data||{})});EDK.info0=clone(EDK.info);
-    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):fb?'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.':src?`Kopie von „${src.data.name||src.data.title}“. Trag das neue Datum ein.`:'Name, Datum und Kürzel reichen für den Anfang.';
+    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):fp?`Aus der Abstimmung „${fp.title}“.${fb?' Der Termin verschwindet, sobald die Reise veröffentlicht ist.':''}`:fb?(ADM.pub?'Aus dem geblockten Termin. Er verschwindet, sobald die Reise veröffentlicht ist.':'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.'):src?`Kopie von „${src.data.name||src.data.title}“. Trag das neue Datum ein.`:'Name, Datum und Kürzel reichen für den Anfang.';
     paint(ED.color||'#3b5bdb');
   }else if(kind==='termin'){
-    const b=ADM.blocks.find(x=>String(x.id)===key);if(key!=='neu'&&!b){location.replace('#admin-reisen');return}
-    ED=b?{from:b.date_from,to:b.date_to,note:b.note||''}:{from:'',to:'',note:''};
-    EDK={kind,id:b?b.id:null,mem:new Set(b?ADM.bm.filter(x=>x.block_id===b.id).map(x=>x.email):[]),draw:drawBlock,save:saveBlock};
+    const b=ADM.blocks.find(x=>String(x.id)===key),fp=/^neu-u\d+$/.test(key)&&ADM.polls?ADM.polls.list.find(x=>String(x.id)===key.slice(5)):null;
+    const fw=fp&&ADM.polls.opts.find(x=>x.id===fp.winner);
+    if(key!=='neu'&&!b&&!(fw&&fw.date_from)){location.replace('#admin-reisen');return}
+    ED=b?{from:b.date_from,to:b.date_to,note:b.note||''}:fw?{from:fw.date_from,to:fw.date_to||fw.date_from,note:fw.label||''}:{from:'',to:'',note:''};
+    EDK={kind,id:b?b.id:null,mem:new Set(b?ADM.bm.filter(x=>x.block_id===b.id).map(x=>x.email):fp?ADM.polls.mem.filter(x=>x.poll_id===fp.id).map(x=>x.email):[]),draw:drawBlock,save:saveBlock};
     $('eh').textContent=b?'Termin':'Neuer Termin';$('es').textContent='Geblockter Zeitraum ohne festes Ziel';
+  }else if(kind==='umfrage'){
+    const PS=ADM.polls;if(!PS){location.replace('#admin-reisen');return}
+    const p=PS.list.find(x=>String(x.id)===key),fb=/^neu-\d+$/.test(key)?ADM.blocks.find(x=>String(x.id)===key.slice(4)):null;
+    if(key!=='neu'&&!p&&!fb){location.replace('#admin-reisen');return}
+    const blank=()=>({label:'',date_from:'',date_to:''});
+    const opts=p?PS.opts.filter(x=>x.poll_id===p.id).sort((a,b)=>a.sort-b.sort||a.id-b.id).map(o=>({id:o.id,label:o.label||'',date_from:o.date_from||'',date_to:o.date_to||''})):[blank(),blank()];
+    ED=p?{title:p.title,note:p.note||'',kind:p.kind,block_id:p.block_id,allow_add:p.allow_add,ends:p.ends_at?dayKey(p.ends_at):'',opts}
+      :{title:fb?`Wohin geht’s im ${fmt(fb.date_from,{month:'long'})}?`:'',note:'',kind:'ziel',block_id:fb?fb.id:null,allow_add:true,ends:'',opts};
+    EDK={kind,id:p?p.id:null,p,mem:new Set(p?PS.mem.filter(x=>x.poll_id===p.id).map(x=>x.email):fb?ADM.bm.filter(x=>x.block_id===fb.id).map(x=>x.email):[]),draw:drawPoll,save:savePoll};
+    $('eh').textContent=p?'Abstimmung':'Neue Abstimmung';$('es').textContent=p?'':'Frage stellen, Möglichkeiten eintragen, fertig.';
   }else{
     const em=key==='neu'?null:decodeURIComponent(key),p=em&&ADM.people.find(x=>x.email===em);if(em&&!p){location.replace('#admin-personen');return}
     ED=p?{email:p.email,name:p.name,rank:p.rank||'',is_admin:p.is_admin}:{email:'',name:'',rank:'VIP',is_admin:false};
@@ -1213,7 +1465,7 @@ const routeAdmin=async h=>{
     if(location.hash.slice(1)!==h)return;
   }
   if(!isEd){const tab=h.split('-')[1];renderAdmin(ATAB[tab]?tab:'reisen');return}
-  const m=h.match(/^edit-(reise|termin|person)-(.+)$/);
+  const m=h.match(/^edit-(reise|termin|person|umfrage)-(.+)$/);
   if(!m){location.replace('#admin');return}
   $('ebar').hidden=false;EDH=h;openEditor(m[1],m[2]);
 };
@@ -1228,7 +1480,7 @@ $('esave').addEventListener('click',async e=>{
   $('eerr').textContent='';b.disabled=true;b.textContent='Speichert …';
   try{const to=await EDK.save();EDK.dirty=0;await afterChange('Gespeichert',to)}
   catch(err){$('eerr').textContent=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Bist du online?')}
-  finally{b.disabled=false;b.textContent='Speichern'}
+  finally{b.disabled=false;b.textContent='Speichern';if(EDK)EDK.pubNext=null}
 });
 let armT=0;
 $('edel').addEventListener('click',async e=>{
@@ -1239,6 +1491,7 @@ $('edel').addEventListener('click',async e=>{
     let r,to;
     if(EDK.kind==='reise'){r=await sb.from('trips').delete().eq('id',EDK.id);to='#admin-reisen'}
     else if(EDK.kind==='termin'){r=await sb.from('blocks').delete().eq('id',EDK.id);to='#admin-reisen'}
+    else if(EDK.kind==='umfrage'){r=await sb.from('polls').delete().eq('id',EDK.id);to='#admin-reisen'}
     else{r=await sb.from('people').delete().eq('email',EDK.orig);to='#admin-personen';
       if(!r.error&&ACC instanceof Set&&ACC.has(EDK.orig)){try{await konten({action:'delete',email:EDK.orig});ACC.delete(EDK.orig)}catch(x){}}}
     if(r.error)throw r.error;
@@ -1269,6 +1522,7 @@ $('eform').addEventListener('change',e=>{
     return}
   edInput(e);
   if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.d$/.test(e.target.dataset.p||''))drawTrip();
+  if(EDK&&EDK.kind==='umfrage'&&e.target.dataset.p==='kind')drawPoll();
 });
 $('eform').addEventListener('click',async e=>{
   if(e.target.id!=='pmsend')return;const b=e.target,out=$('pmerr');
