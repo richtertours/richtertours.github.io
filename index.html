@@ -166,7 +166,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .sech b{font:600 13px Inter,sans-serif;color:var(--mute);background:var(--card);border-radius:99px;padding:3px 10px}
 #tlist>.sech:first-child{margin-top:8px}
 .add{border:2px dashed var(--sep);border-radius:20px;padding:18px;color:var(--mute);font-size:14px;text-align:center}
-.solo .chips{display:none}
+.solo .chips,.solo .clg{display:none}
+.clg{display:flex;align-items:center;gap:6px;margin:2px 4px 0;font-size:12px;color:var(--mute)}
+.clg i{width:8px;height:8px;border-radius:50%;background:var(--lag)}
+.ev .tg2{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--sep);border-radius:99px;padding:2px 8px;margin-right:8px}
 .cst{display:flex;align-items:center;gap:18px;background:var(--card);border-radius:22px;padding:18px}
 .cst .ring{width:84px;height:84px;flex:none}
 .cst b{font:700 26px/1.05 Unbounded,sans-serif;display:block;letter-spacing:-.02em}
@@ -423,6 +426,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
   <h1>Plan</h1>
   <p class="sub" id="ps"></p>
   <div class="chips" id="chips" role="tablist" aria-label="Tage"></div>
+  <p class="clg" id="clg" hidden><i></i>Convention-Tag</p>
   <div class="dayhd"><h3 id="dh"></h3><span class="pill" id="dp"></span></div>
   <ul class="tl" id="tl"></ul>
 </section>
@@ -704,10 +708,11 @@ const nextUp=(t=T)=>{
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN())};
 const bentoHTML=(T,n,cn)=>{
   const tc=T.links.flatMap(g=>g.items).find(l=>l.tricount&&(!l.miss||isAdm()));
-  const small=[wxTile(T),...qtTiles(T),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.map(tile)].filter(Boolean);
+  const small=[wxTile(T),...qtTiles(T),(T.showCredits&&T.parks&&T.parks.length?card({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):''),tc?card({u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'',warn:tc.miss}):'',...T.tiles.filter(x=>!(qtTiles(T).length&&/queue-times\.com/i.test(x.u||''))).map(tile)].filter(Boolean);
   if(small.length%2)small[small.length-1]=small[small.length-1].replace('class="tile"','class="tile wide"');
-  return meTile(T)+(()=>{const nu=nextUp(T);return nu?card({u:'#'+T.id+'-plan',ic:'cal',wide:1,tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):''})()+
-   small.join('')+
+  const me=meTile(T),meTop=me&&!me.includes('Noch nichts eingetragen');
+  return (meTop?me:'')+(()=>{const nu=nextUp(T);return nu?card({u:'#'+T.id+'-plan',ic:'cal',wide:1,tag:nu.tag,k:'Als Nächstes',v:nu.v,s:nu.s}):''})()+
+   small.join('')+(meTop?'':me)+
    (hasPack(T)?card({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'');
 };
 
@@ -718,7 +723,9 @@ const meTile=t=>{
   if(!PERS&&!PV)return '';
   const i=(PV?{}:INFO[t.id])||{},n=PV?'':NOTES[t.id];
   const have=['anreise','mitfahrt','zimmer','ticket'].filter(k=>i[k]).map(k=>LBL[k]);if(n)have.push('Notiz');
-  return card({u:'#'+t.id+'-ich',ic:'user',wide:1,tag:i.hinweis?'Hinweis':'',k:'Für dich',v:i.hinweis||i.anreise||'Anreise, Zimmer, eigene Notiz',s:i.hinweis||i.anreise?have.join(' · '):'Noch nichts eingetragen'});
+  const first=['hinweis','anreise','mitfahrt','zimmer','ticket'].find(k=>i[k]);
+  if(!first&&!n)return card({u:'#'+t.id+'-ich',ic:'user',wide:1,k:'Für dich',v:'Anreise, Zimmer, eigene Notiz',s:'Noch nichts eingetragen'});
+  return card({u:'#'+t.id+'-ich',ic:'user',wide:1,tag:i.hinweis?'Hinweis':'',k:'Für dich',v:first?i[first]:'Deine Notiz',s:have.filter(x=>x!==LBL[first]).join(' · ')});
 };
 const renderIch=()=>{
   const i=INFO[T.id]||{},n=NOTES[T.id]||'';
@@ -864,13 +871,22 @@ const showDay=i=>{
   $('dp').textContent=d.tag;$('dp').className='pill'+(d.con?' con':'');
   $('tl').className='tl'+(d.con?' con':'');
   $('tl').innerHTML=d.it.map(x=>{
-    const inner=`${x[0]?`<span class="t">${esc(x[0])}</span>`:''}<b>${esc(x[1])}</b>${x[2]?`<small>${esc(x[2])}</small>`:''}${x[3]?'<span class="map">Öffnen →</span>':''}`;
+    let ti=x[1]||'',su=x[2]||'',open=false;
+    /* „prüfen“ sind Notizen für den Reiseleiter: Mitreisende sehen stattdessen „noch offen“ */
+    if(!isAdm()){
+      const P=/prüf/i;
+      if(P.test(ti)){open=true;ti=ti.replace(/\s*\(?prüfen\)?/gi,'').trim()}
+      if(P.test(su)){open=true;su=su.split(/\s·\s/).map(g=>g.split(/,\s/).filter(z=>!P.test(z)).join(', ')).filter(Boolean).join(' · ')}
+    }
+    const maps=/google\.[a-z.]+\/maps|maps\.app\.goo|maps\.apple/i.test(x[3]||'');
+    const inner=`${x[0]?`<span class="t">${esc(x[0])}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Karte':'Öffnen'} →</span>`:''}`;
     return `<li>${x[3]?`<a class="ev" href="${esc(x[3])}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
   }).join('');
 };
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
 const renderPlan=()=>{
   $('v-plan').classList.toggle('solo',T.days.length===1);
+  $('clg').hidden=!T.days.some(d=>d.con);
   $('ps').textContent=T.sub;showDay(0);
 };
 
