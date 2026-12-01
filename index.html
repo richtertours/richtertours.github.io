@@ -1398,12 +1398,12 @@ const memChk=(items,sel)=>`<div class="chk">${items.map(([k,l])=>`<label><input 
 const TPL={
   qt:()=>({id:'',n:''}),
   fact:()=>['',''],
-  item:()=>['','','',''],
+  item:()=>['','','','',''],
   tile:()=>({t:'',s:'',u:'',ic:'info'}),
   link:()=>({t:'',s:'',u:''}),
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
   opt:()=>({label:'',date_from:'',date_to:''}),
-  day:arr=>{const last=[...arr].reverse().find(d=>d.d);return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','']]}}
+  day:arr=>{const last=[...arr].reverse().find(d=>d.d);return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','','']]}}
 };
 
 /* Reise-Editor */
@@ -1414,7 +1414,7 @@ const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],
 const fixTrip=d=>{
   d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
   ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
-  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','',''].slice(0,4));if(x.idea)x.d=''});
+  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','',''].slice(0,5));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
   d.geo=Object.assign({q:''},d.geo||{});
   d.qt=Array.isArray(d.qt)?d.qt:[];
