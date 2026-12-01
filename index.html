@@ -143,6 +143,13 @@ a.brow:active{background:var(--sep)}
 .seg button{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;padding:7px 14px;min-height:34px;border-radius:99px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tl li.none::before{display:none}
+.tl li.done .ev{opacity:.5}
+.tl li.done::before{opacity:.5}
+.tl li.now::before{background:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent)}
+.tl.con li.now::before{background:var(--lag);box-shadow:0 0 0 4px color-mix(in srgb,var(--lag) 25%,transparent)}
+.tl li.now .ev{box-shadow:inset 0 0 0 2px var(--acc)}
+.tl.con li.now .ev{box-shadow:inset 0 0 0 2px var(--lag)}
+.tl li.other .ev .who{color:var(--mute);background:var(--sep)}
 .ev .who{margin-left:8px;font-size:11px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:1px 8px;border-radius:99px}
 .ev .t{font-size:12px;font-weight:600;color:var(--mute)}
 .ev b{display:block;font-weight:600}
@@ -667,7 +674,11 @@ const renderList=()=>{
 
 /* Reise */
 const cd=()=>{if(!T)return;const s=state(T);$('cd').textContent=s.big;$('cdl').textContent=s.label};
-setInterval(cd,6e4);
+/* Jede Minute: Countdown, „Als Nächstes“ und Ablauf des heutigen Tags aktuell halten */
+let NUK='';
+setInterval(()=>{cd();if(!T||document.visibilityState!=='visible')return;
+  const nu=nextUp(T),k=nu?nu.tag+nu.v:'';if(k!==NUK){NUK=k;if($('v-reise').classList.contains('on'))renderBento()}
+  if($('v-plan').classList.contains('on')&&T.days[DAYI]&&T.days[DAYI].d===dayKey(Date.now()))showDay(DAYI)},6e4);
 $('flip').addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')});
 const IC={
   cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
@@ -748,7 +759,7 @@ const wxTile=t=>{
   const k='Wetter · '+fmt(d,{weekday:'short',day:'numeric',month:'numeric'}).replace('.,','');
   if(!w||w.d!==d||w.loading)return btile({...base,k,v:'…',s:g.q});
   if(w.err)return btile({...base,k,v:'–',s:'Gerade nicht erreichbar'});
-  return btile({...base,k,v:`${w.hi}° / ${w.lo}°`,s:WMO(w.code)+(w.rain!=null?` · ${w.rain} % Regen`:'')});
+  const c=WMO(w.code);return btile({...base,k,v:`${w.hi}° / ${w.lo}°`,s:c+(w.rain!=null?(/regen|niesel|schauer|gewitter/i.test(c)?` · ${w.rain} %`:` · ${w.rain} % Regen`):'')});
 };
 /* Live-Wartezeiten über die Edge Function „wartezeiten“ (Daten: Queue-Times.com). Kachel bis zum Reiseende. */
 const QT={};let QSEL=0,qtTimer=0;
@@ -821,23 +832,27 @@ const noPruef=(ti,su)=>{
 };
 /* Programmpunkte nur für bestimmte Leute: 5. Feld = Namen, z. B. "Rene, Malte" (leer = alle) */
 const whoOf=it=>String(it[4]||'').split(/\s*(?:,|&|\bund\b)\s*/i).map(x=>x.trim()).filter(Boolean);
-const forMe=it=>{const w=whoOf(it);if(!w.length||!ME||!ME.name)return true;const me=ME.name.trim().toLowerCase();return w.some(n=>me===n.toLowerCase()||me.startsWith(n.toLowerCase()+' '))};
+const isMe=n=>{if(!ME||!ME.name)return false;const me=ME.name.trim().toLowerCase();n=n.toLowerCase();return me===n||me.startsWith(n+' ')};
+const forMe=it=>{const w=whoOf(it);if(!w.length||!ME||!ME.name)return true;return w.some(isMe)};
+/* Etikett im Ablauf: eigener Name wird zu „du“ und steht vorne */
+const whoTxt=w=>{const m=w.filter(isMe),o=w.filter(n=>!isMe(n));return (m.length?['du']:[]).concat(o).join(' & ')};
 /* Google-Maps-Suchlink -> Routenlink (öffnet direkt die Navigation) */
 const MAPS=/google\.[a-z.]+\/maps|maps\.app\.goo|maps\.apple/i;
 const navUrl=u=>{if(!u||!MAPS.test(u))return '';try{const x=new URL(u),q=x.searchParams.get('query')||x.searchParams.get('q');if(q)return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)}catch(e){}return u};
 const SLOT={morgens:'08:00',vormittags:'10:00',mittags:'12:00',nachmittags:'14:00',tagsüber:'10:00',abends:'18:00'};
+/* Uhrzeiten der Punkte eines Tages. Nie rückwärts: „tagsüber“ nach 11:00 zählt als 11:00 */
+const itAt=(d,its)=>{let last='07:00';return its.map(it=>{let t=/^\d\d:\d\d$/.test(it[0])?it[0]:(SLOT[it[0]]||last);if(t<last)t=last;last=t;return at(d.d,t)})};
+/* Welcher Punkt ist dran? Der letzte bleibt bis zu 60 Min stehen, außer der nächste kommt in weniger als 45 Min (z. B. Umstieg) */
+const pickIx=(ats,now)=>{let i=ats.findIndex(a=>a>now);if(i===-1)return ats.length-1;if(i>0&&now-ats[i-1]<60*6e4&&ats[i]-now>45*6e4)i--;return i};
+/* Im Ablauf: der zuletzt begonnene Punkt ist „jetzt“, außer der nächste kommt in weniger als 45 Min */
+const nowIx=(ats,now)=>{const i=ats.findIndex(a=>a>now);if(i===-1)return ats.length-1;if(i===0||ats[i]-now<=45*6e4)return i;return i-1};
 const nextUp=(t=T)=>{
   const s=state(t),days=t.days.filter(d=>d.d);
   if(s.k==='past')return {tag:'Vorbei',v:'Die Reise ist vorbei',s:'Bis zum nächsten Mal'};
   const flat=[];
-  /* Zeiten pro Tag nie rückwärts: „tagsüber“ nach 11:00 zählt als 11:00 */
-  days.forEach(d=>{let last='07:00';d.it.forEach(it=>{if(!forMe(it))return;let t=/^\d\d:\d\d$/.test(it[0])?it[0]:(SLOT[it[0]]||last);if(t<last)t=last;last=t;flat.push({d,it,at:at(d.d,t)})})});
+  days.forEach(d=>{const its=d.it.filter(forMe);itAt(d,its).forEach((a,k)=>flat.push({d,it:its[k],at:a}))});
   if(!flat.length)return null;
-  const now=Date.now();
-  let i=flat.findIndex(f=>f.at>now);
-  if(s.k==='soon'||i===-1)i=s.k==='soon'?0:flat.length-1;
-  else if(i>0&&now-flat[i-1].at<60*6e4)i=i-1;
-  const f=flat[i];
+  const f=flat[s.k==='soon'?0:pickIx(flat.map(x=>x.at),Date.now())];
   const [v,su]=noPruef(f.it[1],f.it[2]);
   return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v,s:su,nav:navUrl(f.it[3])};
 };
@@ -1005,24 +1020,29 @@ const drawSeg=()=>{const has=T.days.some(d=>d.it.some(x=>whoOf(x).length));$('ps
 const showDay=i=>{
   DAYI=i;drawSeg();
   const d=T.days[i],its=d.it.filter(x=>PALL||$('pseg').hidden||forMe(x));
+  /* Am Reisetag: Erledigtes blass, aktueller Punkt markiert */
+  const live=d.d&&its.length&&state(T).k==='now'&&d.d===dayKey(Date.now()),cur=live?nowIx(itAt(d,its),Date.now()):-1;
   $('chips').innerHTML=T.days.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===i}" class="chip${j===i?' on':''}${x.con?' con':''}${x.idea?' idea':''}" data-i="${j}">${x.idea?`<b style="font-size:15px">${esc(x.k)}</b>`:`<small>${esc(x.k)}</small><b>${esc(x.n)}</b>`}</button>`).join('');
   $('dh').textContent=d.w;
   $('dp').textContent=d.tag;$('dp').className='pill'+(d.con?' con':'');
   $('tl').className='tl'+(d.con?' con':'');
-  $('tl').innerHTML=(its.length?'':'<li class="none"><div class="ev"><small>Für dich steht an diesem Tag nichts Eigenes an.</small></div></li>')+its.map(x=>{
+  $('tl').innerHTML=(its.length?'':'<li class="none"><div class="ev"><small>Für dich steht an diesem Tag nichts Eigenes an.</small></div></li>')+its.map((x,k)=>{
     const [ti,su,open]=noPruef(x[1],x[2]);
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
-    const inner=`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(who.join(' & '))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
-    return `<li${mine?'':' class="other"'}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
+    const inner=`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
+    const cls=[mine?'':'other',cur<0?'':k<cur?'done':k===cur?'now':''].filter(Boolean).join(' ');
+    return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
   }).join('');
 };
 $('pseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PALL=b.dataset.all==='1';try{localStorage.setItem('rt-plan-all',PALL?'1':'0')}catch(err){}showDay(DAYI)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
+/* Während der Reise startet der Ablauf beim heutigen Tag */
+const planDay=t=>{if(state(t).k!=='now')return 0;const i=t.days.findIndex(d=>d.d===dayKey(Date.now()));return i<0?0:i};
 const renderPlan=()=>{
   $('v-plan').classList.toggle('solo',T.days.length===1);
   $('clg').hidden=!T.days.some(d=>d.con);$('clgt').textContent=T.conLabel||'Besonderer Tag';
-  $('ps').textContent=T.sub;showDay(0);
+  $('ps').textContent=T.sub;showDay(planDay(T));
 };
 
 /* Links */
@@ -1076,7 +1096,7 @@ const welcome=async()=>{
   let can=!!RTA||webOK(),on=false;try{on=await pushCheck()}catch(e){}
   if(!RTA&&webOK()&&Notification.permission==='denied')can=false;
   const d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','welh');
-  d.innerHTML=`<div><h2 id="welh">Willkommen, ${esc(ME.name)}!</h2><p>Hier findest du alle unsere Reisen mit Plan, Links und allem, was nur für dich wichtig ist.${can&&!on?' Soll die App dir Bescheid sagen, wenn sich etwas ändert, z. B. Treffpunkt oder Plan?':''}</p>`+
+  d.innerHTML=`<div><h2 id="welh">Willkommen, ${esc(ME.name)}!</h2><p>Hier findest du alle unsere Reisen mit Ablauf, Treffpunkten und allem, was nur für dich wichtig ist.${can&&!on?' Soll die App dir Bescheid sagen, wenn sich etwas ändert, z. B. Treffpunkt oder Plan?':''}</p>`+
     (can&&!on?`<button type="button" class="btn" data-push="on" data-wclose>Benachrichtigungen einschalten</button><button type="button" class="btn ghost" data-wclose>Später</button>`:`<button type="button" class="btn" data-wclose>Los geht’s</button>`)+`</div>`;
   document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-wclose]'))setTimeout(()=>d.remove(),0)});
@@ -1108,7 +1128,9 @@ const route=()=>{
   const views=viewsOf(t);if(v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'?'reise':v;
   $('navpack').style.display=hasPack(t)?'':'none';$('navcoaster').style.display=views.includes('coaster')?'':'none';
   $('nav').style.setProperty('--n',views.length);
+  const wasPlan=T===t&&$('v-plan').classList.contains('on');
   openTrip(t);
+  if(nv==='plan'&&!wasPlan)showDay(planDay(t));
   $('nav').classList.remove('hide');
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>{a.href='#'+t.id+'-'+a.dataset.v;const on=a.dataset.v===nv;a.classList.toggle('on',on);a.setAttribute('aria-current',on?'page':'false')});
@@ -1116,6 +1138,7 @@ const route=()=>{
   if(v==='ich')renderIch();
   clearInterval(qtTimer);if(v==='warte'){renderWarte();qtTimer=setInterval(()=>{if(document.visibilityState==='visible')renderWarte()},3e4)}
   document.querySelector('main').scrollTop=0;
+  if(nv==='plan'&&!wasPlan){const n=document.querySelector('#tl li.now');if(n&&n.previousElementSibling)n.previousElementSibling.scrollIntoView({block:'start'})}
 };
 
 /* ===== Anmeldung und Laden ===== */
