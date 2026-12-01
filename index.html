@@ -1461,7 +1461,7 @@ const drawTrip=()=>{
   const who=memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)+'<p class="hintx">Nur angehakte Personen sehen die Reise.</p>';
   const plan=ED.days.map((d,i)=>{const b='days.'+i;return `<div class="grp"><h4>${d.d?esc(fmt(d.d,{weekday:'long',day:'numeric',month:'long'})):'Ideen (ohne Datum)'}<span class="mb">${i?ub(b):''}${xb(b)}</span></h4>
     <div class="g2">${inp('Datum (leer = Ideen)',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
-    ${inp('Überschrift',b+'.w',{ph:'z. B. Anreise'})}
+    <div class="g2">${inp('Überschrift',b+'.w',{ph:'z. B. Anreise'})}${d.d?inp('Ort (Rückseite)',b+'.o',{ph:'z. B. Berlin'}):''}</div>
     <div class="chk">${cb('Convention-Tag (grün)',b+'.con')}</div>
     ${d.it.map((it,j)=>{const c=`${b}.it.${j}`;return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
     ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day');
@@ -1483,7 +1483,7 @@ const drawTrip=()=>{
     <label class="f">Text<input id="pmb" maxlength="240" placeholder="z. B. Treffpunkt jetzt 8:30 am Hauptbahnhof"></label>
     <p class="err" id="pmerr" role="status"></p><button type="button" class="btn sm" id="pmsend">Senden</button>`,o('msg')):'';
   $('eform').innerHTML=(EDK.pub?'':pubBox)+msgBox+sec('vorschau','Vorschau','Ticket und Kacheln','<div id="pvbox" class="pv"></div>',o('vorschau'))+sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+(pers?sec('pers','Pro Person','Anreise, Mitfahrt, Zimmer',pers,o('pers')):'')+
-    sec('plan','Plan',ED.days.length+' Tage',plan,o('plan'))+sec('facts','Rückseite','Fakten am Ticket',facts,o('facts'))+
+    sec('plan','Plan',ED.days.length+' Tage',plan,o('plan'))+
 sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
     sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
     sec('json','Für Profis','JSON',json,o('json'))+
@@ -1518,7 +1518,7 @@ const normTrip=()=>{
   d.facts=d.facts.map(f=>[T_(f[0]),T_(f[1])]).filter(f=>f[0]||f[1]);
   d.days=d.days.map(x=>{
     const it=x.it.map(i=>{const a=i.map(T_);while(a.length>2&&!a[a.length-1])a.pop();return a}).filter(a=>a[1]);
-    const y={...x,w:T_(x.w),tag:T_(x.tag),it};
+    const y={...x,w:T_(x.w),tag:T_(x.tag),o:T_(x.o),it};if(!y.o||!y.d)delete y.o;
     if(y.d){y.k=wdShort(y.d);y.n=String(+y.d.slice(8));delete y.idea}else{delete y.d;y.k=x.idea&&x.k?x.k:'Ideen';y.n='';y.idea=1}
     if(!y.con)delete y.con;if(!y.w)y.w=y.d?fmt(y.d,{weekday:'long'}):'Vielleicht noch';
     return y;
