@@ -472,7 +472,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
         <div class="tname" id="tnm"></div>
         <div class="route">
           <div class="code" id="fc"></div>
-          <div class="track"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path id="tp" d="M0 30 C30 30 35 6 60 6 S90 34 110 34 S140 4 160 10 S190 30 200 30" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><g id="car"><rect x="-7" y="-5" width="14" height="10" rx="3" fill="#fff"/><animateMotion dur="3.2s" repeatCount="indefinite" rotate="auto"><mpath href="#tp"/></animateMotion></g></svg></div>
+          <div class="track"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path id="tp" d="M0 30 C30 30 35 6 60 6 S90 34 110 34 S140 4 160 10 S190 30 200 30" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><g id="car"></g></svg></div>
           <div class="code" style="text-align:right" id="tc"></div>
         </div>
         <div><div class="perf"></div><div class="stub"><div><div class="big" id="cd">–</div><span id="cdl"></span></div><div class="hint" id="fhint"></div></div></div>
@@ -709,7 +709,12 @@ const drawStops=()=>{
   $('fhint').innerHTML=can?'Tippen für<br>Stationen':'';
   f.disabled=!can;f.classList.toggle('static',!can);
 };
+const VEH={
+  auto:'<path d="M-9 2.5V-.5Q-9-2-7.5-2H-4.5L-2-5H3.5L6-2H8Q9.5-2 9.5 0V2.5Z" fill="#fff"/><path d="M-1.4-4H3L4.6-2H-3.1Z" style="fill:var(--acc)" opacity=".6"/><circle cx="-5" cy="2.6" r="2.1" fill="#fff" style="stroke:var(--acc)" stroke-width="1"/><circle cx="5" cy="2.6" r="2.1" fill="#fff" style="stroke:var(--acc)" stroke-width="1"/>',
+  zug:'<path d="M-11-4.5H5.5Q10.5-4.5 10.5 0V3H-11Z" fill="#fff"/><g style="fill:var(--acc)" opacity=".6"><rect x="-9.5" y="-3" width="3.2" height="2.6" rx=".6"/><rect x="-5" y="-3" width="3.2" height="2.6" rx=".6"/><rect x="-.5" y="-3" width="3.2" height="2.6" rx=".6"/><path d="M5-3H6.5Q9-3 9.3-.4H5Z"/></g><circle cx="-7" cy="3.6" r="1.4" fill="#fff" style="stroke:var(--acc)" stroke-width=".8"/><circle cx="5" cy="3.6" r="1.4" fill="#fff" style="stroke:var(--acc)" stroke-width=".8"/>',
+  flug:'<path d="M10 0Q10-1.6 7.5-1.6H3L-1.5-8H-3.6L-1.2-1.6H-6.5L-8.6-4.4H-10.2L-9 0L-10.2 4.4H-8.6L-6.5 1.6H-1.2L-3.6 8H-1.5L3 1.6H7.5Q10 1.6 10 0Z" fill="#fff"/>'};
 const renderReise=()=>{
+  $('car').innerHTML=VEH[T.veh]||VEH.auto;
   $('tkn').textContent=T.sub;$('tkm').textContent=T.mode;$('tnm').textContent=T.name||T.title;$('bkn').textContent=T.name||T.title;
   $('fc').innerHTML=`${esc(T.from[0])}<small>${esc(T.from[1])}</small>`;
   $('tc').innerHTML=`${esc(T.to[0])}<small>${esc(T.to[1])}</small>`;
@@ -1331,6 +1336,12 @@ addEventListener('deviceorientation',e=>{if(e.beta==null||!$('v-plan').classList
   if(e.beta<-60&&!INV){INV=1;toast('Inversion erkannt')}else if(e.beta>30)INV=0});
 document.addEventListener('click',e=>{if(!e.target.closest('.bm'))return;const n=Date.now();LTAP=n-LT<1500?LTAP+1:1;LT=n;
   if(LTAP>=7){LTAP=0;const nx=byStart.find(t=>state(t).k!=='past');confetti(nx&&nx.color||'#ff5640');toast('Reiseleiter-Modus aktiviert')}});
+/* Wagen auf dem Ticket: per JS statt SMIL, damit er auf Handys sofort fährt */
+(()=>{const tp=$('tp'),car=$('car');if(!tp||!car)return;let L=0;
+  const f=n=>{requestAnimationFrame(f);const v=$('v-reise');if(!v||!v.classList.contains('on')||document.hidden)return;
+    L=L||tp.getTotalLength();if(!L)return;const d=(n%3200)/3200*L,p=tp.getPointAtLength(d),q=tp.getPointAtLength(Math.min(L,d+1));
+    car.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI).toFixed(1)})`)};
+  requestAnimationFrame(f)})();
 const toast=t=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
 const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s.slice(0,5)+'-'+s.slice(5)};
 
@@ -1561,6 +1572,7 @@ const drawTrip=()=>{
     `<div class="grp"><h4>Ticket-Beschriftung</h4>
     <div class="g2">${inp('Von (Kürzel)','from.0',{ph:'BER'})}${inp('Von (klein)','from.1',{ph:'Zoo · Do abends'})}</div>
     <div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>
+    <label class="f">Fahrzeug auf dem Ticket<select data-p="veh">${[['auto','Auto'],['zug','Zug'],['flug','Flugzeug']].map(([k,l])=>`<option value="${k}"${(ED.veh||'auto')===k?' selected':''}>${l}</option>`).join('')}</select></label>
     ${inp('Untertitel','sub',{ph:auto})}${inp('Dauer unten rechts','mode',{ph:'leer = automatisch'})}</div>`;
   const who=memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)+'<p class="hintx">Nur angehakte Personen sehen die Reise.</p>';
   const dayIx=ED.days.map((d,i)=>[d,i]).filter(([d])=>!d.idea).sort((a,b)=>(a[0].d?0:1)-(b[0].d?0:1)||(a[0].d||'').localeCompare(b[0].d||'')||a[1]-b[1]);
