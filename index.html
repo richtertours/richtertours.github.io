@@ -201,6 +201,69 @@ nav.hide{display:none}
 .acct button{border:0;background:none;color:var(--mute);font:500 14px Inter,sans-serif;min-height:44px;padding:0 4px;cursor:pointer}
 .acct button:hover{color:var(--ink)}
 #pwbox{margin-top:8px}
+
+/* verwalten */
+.pill:empty{display:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:99px;padding:4px;margin:4px 0 16px}
+.seg a{height:40px;display:grid;place-content:center;border-radius:99px;font-size:14px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
+.seg a.on{background:var(--ink);color:var(--bg)}
+.alist{display:grid;gap:8px}
+.arow{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:12px 14px;min-height:64px;transition:transform .2s}
+.arow:active{transform:scale(.98)}
+.arow.past{opacity:.55}
+.arow .dot{width:10px;height:36px;border-radius:6px;flex:none;background:var(--blk)}
+.arow .main{flex:1}
+.arow b{display:block;font-weight:600}
+.arow small{display:block;color:var(--mute);font-size:13px}
+.arow>svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.badge.a{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.newbtn{display:flex;align-items:center;justify-content:center;border:2px dashed var(--sep);border-radius:18px;min-height:56px;color:var(--mute);font-weight:600;font-size:14px;margin-top:4px}
+a.add.adm{display:block;margin-top:22px;color:var(--ink);font-weight:600}
+a.add.adm span{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.ed details,.ed .box2{background:var(--card);border-radius:20px;margin-bottom:10px}
+.ed summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:baseline;gap:8px;min-height:52px}
+.ed summary::-webkit-details-marker{display:none}
+.ed summary b{font:700 15px/1.2 Unbounded,sans-serif}
+.ed summary small{color:var(--mute);font-size:13px;flex:1}
+.ed summary::after{content:"+";font:500 20px/1 Inter,sans-serif;color:var(--mute)}
+.ed details[open] summary::after{content:"–"}
+.ed .bd{padding:0 16px 16px;display:grid;gap:12px}
+.ed .box2{padding:16px;display:grid;gap:12px}
+.ed .box2>b{font:700 15px/1.2 Unbounded,sans-serif}
+.f{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute);align-content:start}
+.f input,.f select,.f textarea{font:15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:12px;height:44px;padding:0 12px;width:100%;-webkit-appearance:none;appearance:none}
+.f textarea{height:auto;padding:10px 12px;min-height:110px;resize:vertical;line-height:1.4}
+.f textarea.code{font:12px/1.45 ui-monospace,Menlo,monospace;min-height:220px}
+.f input[readonly]{color:var(--mute)}
+.f input:focus,.f select:focus,.f textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g13{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px}
+.g2x{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--sep);cursor:pointer;padding:0}
+.sw button.on{box-shadow:0 0 0 2px var(--ink)}
+.sw input[type=color]{width:34px;height:34px;border:1px dashed var(--mute);border-radius:50%;padding:3px;background:none;cursor:pointer}
+.sw input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.sw input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.sw input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:inline-flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--sep);border-radius:99px;padding:0 14px 0 10px;min-height:40px;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer}
+.chk input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+.grp{border:1px solid var(--sep);border-radius:16px;padding:12px;display:grid;gap:10px}
+.grp h4{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.it{border-left:3px solid var(--acc);padding-left:10px;display:grid;gap:8px}
+.mb{display:flex;gap:6px;justify-content:flex-end}
+.x{border:0;background:var(--bg);color:var(--mute);width:36px;height:36px;border-radius:10px;cursor:pointer;font:600 15px Inter,sans-serif;flex:none}
+.g2x .x{height:44px}
+.addl{border:0;background:none;color:var(--acc);font:600 14px Inter,sans-serif;min-height:40px;cursor:pointer;justify-self:start;padding:0 2px}
+.hintx{font-size:13px;color:var(--mute);margin:0}
+.savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;margin-top:14px;z-index:5}
+.savebar .btn{flex:1;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.savebar .btn.del{flex:none;background:var(--card);color:var(--acc);padding:0 18px;border:1px solid var(--sep)}
+.savebar .btn.del.arm{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.sm{height:44px;margin:0;font-size:15px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -283,6 +346,23 @@ nav.hide{display:none}
   <button class="reset" id="reset" type="button">Alle Haken entfernen</button>
 </section>
 
+<section class="view" id="v-admin">
+  <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
+  <h1>Verwalten</h1>
+  <p class="sub">Nur für Admins sichtbar</p>
+  <div class="seg" role="tablist" aria-label="Bereiche" id="aseg"></div>
+  <div class="alist" id="alist"></div>
+</section>
+
+<section class="view ed" id="v-edit">
+  <div class="top"><a class="backbtn" id="eback" href="#admin"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Zurück</a></div>
+  <h1 id="eh"></h1>
+  <p class="sub" id="es"></p>
+  <div id="eform"></div>
+  <p class="err" id="eerr" role="alert"></p>
+  <div class="savebar" id="ebar"><button class="btn del" id="edel" type="button">Löschen</button><button class="btn" id="esave" type="button">Speichern</button></div>
+</section>
+
 </div></main>
 
 <nav aria-label="Tabs" id="nav"><span class="ind" id="ind"></span>
@@ -357,6 +437,7 @@ const blockCard=b=>{
 };
 const sech=(t,s,n)=>`<div class="sech"><h3>${esc(t)}</h3><span>${esc(s)}</span>${n!=null?`<b>${n}</b>`:''}</div>`;
 const renderList=()=>{
+  ADM=null;
   const up=byStart.filter(t=>state(t).k!=='past'),past=byStart.filter(t=>state(t).k==='past').reverse();
   const today=dayKey(Date.now());
   const bl=BLOCKS.filter(b=>b.to>=today).sort((a,b)=>a.from.localeCompare(b.from));
@@ -365,7 +446,7 @@ const renderList=()=>{
     sech('Geblockt','Termine ohne Ziel',bl.length)+(bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
     (past.length?sech('Vergangen','Schon erlebt',past.length)+past.map(miniTicket).join(''):'')+
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
-    (ME&&ME.is_admin?`<div class="add" style="margin-top:22px">Neue Reise oder neuer Termin? Einfach Claude schicken.</div>`:'')+
+    (ME&&ME.is_admin?`<a class="add adm" href="#admin">Verwalten<span>Reisen, Termine und Personen bearbeiten</span></a>`:'')+
     `<div class="acct"><span>Angemeldet als <b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?` · ${esc(ME.rank)}`:''}</span><span><button type="button" id="pwtog">Passwort ändern</button><button type="button" data-out>Abmelden</button></span></div>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>`;
 };
@@ -495,6 +576,7 @@ const route=()=>{
   const h=location.hash.slice(1);
   let t=null,v='reise';
   if(!ME){showLogin();return}
+  if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
   if(h==='trips'||!h){renderList();
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
@@ -583,6 +665,346 @@ document.addEventListener('submit',async e=>{
     if(r.error){out.textContent='Hat nicht geklappt. Bitte neu anmelden und nochmal versuchen.';return}
     $('pwnew').value='';out.classList.add('ok');out.textContent='Gespeichert. Ab jetzt gilt das neue Passwort.';
   }catch(err){out.textContent='Keine Verbindung.'}
+});
+
+/* ===== Verwalten (nur Admins; die Datenbank-Rechte erlauben Admins alles) ===== */
+let ADM=null,ACC=null,ED=null,EDK=null;
+const COLS=['#ff5640','#3b5bdb','#0d9488','#7c3aed','#e8590c','#d6336c','#2f9e44','#1c7ed6','#495057'];
+const IC_N={cal:'Kalender',cloud:'Wetter',euro:'Geld',clock:'Uhr',info:'Info',bed:'Hotel',home:'Haus',coaster:'Achterbahn',bag:'Tasche'};
+const CHEV='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
+const clone=o=>JSON.parse(JSON.stringify(o));
+const parts=p=>p.split('.').map(s=>/^\d+$/.test(s)?+s:s);
+const getP=(o,p)=>parts(p).reduce((a,k)=>a==null?a:a[k],o);
+const setP=(o,p,v)=>{const k=parts(p),l=k.pop(),t=k.reduce((a,x)=>a[x],o);if(v===undefined)delete t[l];else t[l]=v};
+const wdShort=d=>fmt(d,{weekday:'short'}).replace('.','');
+const addDay=d=>new Date(Date.parse(d)+864e5).toISOString().slice(0,10);
+const rangeTxt=(a,b)=>a===b?fmt(a,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):
+  fmt(a,{month:'long',year:'numeric'})===fmt(b,{month:'long',year:'numeric'})?`${fmt(a,{day:'numeric'})}.–${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`:
+  `${fmt(a,{day:'numeric',month:'long'})} – ${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`;
+const toast=t=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
+const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s.slice(0,5)+'-'+s.slice(5)};
+
+/* Login-Konten laufen über die Supabase-Funktion „konten“ (die App selbst darf keine Konten anlegen) */
+const konten=async body=>{
+  const r=await sb.functions.invoke('konten',{body});
+  if(r.error){let j=null;try{j=await r.error.context.json()}catch(e){}const er=new Error((j&&j.error)||'fn');er.code=(j&&j.error)||'fn';throw er}
+  return r.data;
+};
+const loadAcc=()=>{ACC=null;konten({action:'list'}).then(d=>{ACC=new Set(d.emails||[])}).catch(()=>{ACC=false}).finally(()=>{
+  const h=location.hash.slice(1);if(h==='admin-personen')renderAdmin('personen');else if(h.startsWith('edit-person-'))renderAcc();
+})};
+const loadAdmin=async()=>{
+  const [p,t,tm,b,bm]=await Promise.all([
+    sb.from('people').select('email,name,is_admin,rank').order('name'),
+    sb.from('trips').select('id,starts_at,ends_at,data').order('starts_at'),
+    sb.from('trip_members').select('trip_id,email'),
+    sb.from('blocks').select('id,date_from,date_to,note').order('date_from'),
+    sb.from('block_members').select('block_id,email')]);
+  const e=p.error||t.error||tm.error||b.error||bm.error;if(e)throw e;
+  ADM={people:p.data,trips:t.data,tm:tm.data,blocks:b.data,bm:bm.data};
+  if(ACC!==true)loadAcc();
+};
+const myMail=async()=>((await sb.auth.getSession()).data.session?.user?.email||'').toLowerCase();
+let MYMAIL='';
+
+/* Liste */
+const ATAB={reisen:'Reisen',termine:'Termine',personen:'Personen'};
+const nameOf=e=>{const p=ADM.people.find(x=>x.email===e);return p?p.name:e};
+const renderAdmin=tab=>{
+  $('aseg').innerHTML=Object.entries(ATAB).map(([k,v])=>`<a href="#admin-${k}" role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}">${v}</a>`).join('');
+  const today=dayKey(Date.now());let h='';
+  if(tab==='reisen'){
+    const up=ADM.trips.filter(t=>t.data.end>=today),past=ADM.trips.filter(t=>t.data.end<today).reverse();
+    const row=(t,p)=>{const n=ADM.tm.filter(x=>x.trip_id===t.id).length;return `<a class="arow${p?' past':''}" href="#edit-reise-${esc(t.id)}"><span class="dot" style="background:${esc(t.data.color||'#888')}"></span><span class="main"><b>${esc(t.data.name||t.data.title||t.id)}</b><small>${esc(t.data.sub||'')} · ${n} ${n===1?'Person':'Personen'}</small></span>${CHEV}</a>`};
+    h=`<a class="newbtn" href="#edit-reise-neu">+ Neue Reise</a>`+up.map(t=>row(t)).join('')+past.map(t=>row(t,1)).join('');
+  }else if(tab==='termine'){
+    const row=b=>{const m=ADM.bm.filter(x=>x.block_id===b.id).map(x=>nameOf(x.email));const one=b.date_from===b.date_to;
+      return `<a class="arow${b.date_to<today?' past':''}" href="#edit-termin-${b.id}"><span class="dot"></span><span class="main"><b>${esc(one?fmt(b.date_from,{weekday:'short',day:'numeric',month:'long',year:'numeric'}):rangeTxt(b.date_from,b.date_to))}</b><small>${esc(b.note||'Ziel offen')} · ${esc(m.length?m.join(', '):'Alle sehen ihn')}</small></span>${CHEV}</a>`};
+    const bl=[...ADM.blocks].sort((a,b)=>(a.date_to<today)-(b.date_to<today)||a.date_from.localeCompare(b.date_from));
+    h=`<a class="newbtn" href="#edit-termin-neu">+ Neuer Termin</a>`+bl.map(row).join('');
+  }else{
+    const row=p=>{const n=ADM.tm.filter(x=>x.email===p.email).length;
+      const acc=ACC instanceof Set?(ACC.has(p.email)?'':'<span class="badge">Kein Login</span>'):'';
+      return `<a class="arow" href="#edit-person-${encodeURIComponent(p.email)}"><span class="main"><b>${esc(p.name)}</b><small>${esc(p.rank||'Ohne Rang')} · ${n} ${n===1?'Reise':'Reisen'}</small></span>${p.is_admin?'<span class="badge a">Admin</span>':''}${acc}${CHEV}</a>`};
+    h=`<a class="newbtn" href="#edit-person-neu">+ Neue Person</a>`+ADM.people.map(row).join('');
+  }
+  $('alist').innerHTML=h;
+};
+
+/* Formular-Bausteine */
+const vOf=p=>{const v=getP(ED,p);return v==null?'':v};
+const inp=(lab,p,o={})=>`<label class="f">${esc(lab)}<input data-p="${p}" type="${o.type||'text'}"${o.t?` data-t="${o.t}"`:''}${o.t==='num'?' inputmode="decimal"':''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.list?` list="${o.list}"`:''}${o.ro?' readonly':''}${o.type==='url'||o.type==='email'?' autocapitalize="off" spellcheck="false"':''} value="${esc(vOf(p))}"></label>`;
+const cb=(lab,p,t='bool',dis)=>`<label><input type="checkbox" data-p="${p}" data-t="${t}"${getP(ED,p)?' checked':''}${dis?' disabled':''}>${esc(lab)}</label>`;
+const xb=p=>`<button type="button" class="x" data-del="${p}" aria-label="Entfernen">✕</button>`;
+const ub=p=>`<button type="button" class="x" data-up="${p}" aria-label="Nach oben">↑</button>`;
+const addb=(lab,p,tpl)=>`<button type="button" class="addl" data-add="${p}" data-tpl="${tpl}">+ ${esc(lab)}</button>`;
+const sec=(k,title,hint,body,open)=>`<details data-s="${k}"${open?' open':''}><summary><b>${esc(title)}</b><small>${esc(hint||'')}</small></summary><div class="bd">${body}</div></details>`;
+const memChk=(items,sel)=>`<div class="chk">${items.map(([k,l])=>`<label><input type="checkbox" data-mem="${esc(k)}"${sel.has(k)?' checked':''}>${esc(l)}</label>`).join('')}</div>`;
+
+const TPL={
+  fact:()=>['',''],
+  item:()=>['','','',''],
+  tile:()=>({t:'',s:'',u:'',ic:'info'}),
+  link:()=>({t:'',s:'',u:''}),
+  group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
+  day:arr=>{const last=[...arr].reverse().find(d=>d.d);return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','']]}}
+};
+
+/* Reise-Editor */
+const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],to:['',''],mode:'',facts:[],days:[],
+  weather:{day:'',hi:null,lo:null,cond:'',u:''},tiles:[],
+  links:[{g:'Gruppe',items:[{t:'Tricount',s:'Kosten teilen',u:'https://tricount.com',miss:1,tricount:1},{t:'Gruppenchat',s:'WhatsApp',u:'https://web.whatsapp.com',miss:1},{t:'Coaster-Count',s:'Credits eintragen',u:'https://coaster-count.com',wide:1}]}],
+  showPack:false,pack:[],showCredits:false,parks:[]});
+const fixTrip=d=>{
+  d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
+  ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
+  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','',''].slice(0,4));if(x.idea)x.d=''});
+  d.links.forEach(g=>{g.items=g.items||[]});
+  d.weather=Object.assign({day:'',hi:null,lo:null,cond:'',u:''},d.weather||{});
+  return d;
+};
+let EDopen=null;
+const drawTrip=()=>{
+  const prev=$('eform').querySelectorAll('details[data-s]');
+  const open=new Set(prev.length?[...prev].filter(d=>d.open).map(d=>d.dataset.s):['basis']);
+  const o=k=>open.has(k);
+  const auto=ED.start&&ED.end?rangeTxt(ED.start.slice(0,10),ED.end.slice(0,10)):'leer = Datum automatisch';
+  const basis=inp('Name der Reise','name',{ph:'z. B. Walibi Winter'})+
+    inp('Untertitel','sub',{ph:auto})+
+    `<div class="f">Farbe<div class="sw">${COLS.map(c=>`<button type="button" data-col="${c}" style="background:${c}" class="${(ED.color||'').toLowerCase()===c?'on':''}" aria-label="Farbe ${c}"></button>`).join('')}<input type="color" data-p="color" value="${esc(/^#[0-9a-f]{6}$/i.test(ED.color||'')?ED.color:'#3b5bdb')}" aria-label="Eigene Farbe"></div></div>`+
+    `<div class="g2">${inp('Start','start',{type:'datetime-local'})}${inp('Ende','end',{type:'datetime-local'})}</div>`+
+    `<div class="g2">${inp('Von (Kürzel)','from.0',{ph:'BER'})}${inp('Von (klein)','from.1',{ph:'Zoo · Do abends'})}</div>`+
+    `<div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>`+
+    inp('Dauer unten rechts','mode',{ph:'leer = automatisch'});
+  const who=memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)+'<p class="hintx">Nur angehakte Personen sehen die Reise.</p>';
+  const plan=ED.days.map((d,i)=>{const b='days.'+i;return `<div class="grp"><h4>${d.d?esc(fmt(d.d,{weekday:'long',day:'numeric',month:'long'})):'Ideen (ohne Datum)'}<span class="mb">${i?ub(b):''}${xb(b)}</span></h4>
+    <div class="g2">${inp('Datum (leer = Ideen)',b+'.d',{type:'date'})}${inp('Etikett',b+'.tag',{ph:'Park, Bahn …'})}</div>
+    ${inp('Überschrift',b+'.w',{ph:'z. B. Anreise'})}
+    <div class="chk">${cb('Convention-Tag (grün)',b+'.con')}</div>
+    ${d.it.map((it,j)=>{const c=`${b}.it.${j}`;return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
+    ${addb('Programmpunkt',b+'.it','item')}</div>`}).join('')+addb('Tag','days','day');
+  const facts=ED.facts.map((f,i)=>`<div class="g2x">${inp('Bezeichnung','facts.'+i+'.0',{ph:'Hotel'})}${inp('Wert','facts.'+i+'.1')}${xb('facts.'+i)}</div>`).join('')+addb('Zeile','facts','fact');
+  const wet=`<div class="g2">${inp('Für wann','weather.day',{ph:'Sa 20.2.'})}${inp('Beschreibung','weather.cond',{ph:'Bewölkt'})}</div>
+    <div class="g2">${inp('Höchstwert °','weather.hi',{t:'num'})}${inp('Tiefstwert °','weather.lo',{t:'num'})}</div>
+    <div class="g2">${inp('Regen %','weather.rain',{t:'num'})}${inp('Link','weather.u',{type:'url',ph:'leer = Google-Wetter'})}</div>
+    <p class="hintx">Alles leer = keine Wetter-Kachel. Ohne Grad steht dort „Folgt“.</p>`;
+  const tiles=ED.tiles.map((t,i)=>{const b='tiles.'+i;return `<div class="grp"><div class="g2x">${inp('Titel',b+'.t')}${inp('Text',b+'.s')}${xb(b)}</div><div class="g2">${inp('Link',b+'.u',{type:'url',ph:'https://'})}<label class="f">Symbol<select data-p="${b}.ic">${Object.entries(IC_N).map(([k,v])=>`<option value="${k}"${t.ic===k?' selected':''}>${v}</option>`).join('')}</select></label></div></div>`}).join('')+addb('Kachel','tiles','tile')+'<p class="hintx">Erscheinen auf der Reise-Seite neben Wetter und Tricount.</p>';
+  const links=ED.links.map((g,i)=>{const b='links.'+i;return `<div class="grp"><div class="g2x" style="grid-template-columns:minmax(0,1fr) auto">${inp('Gruppe',b+'.g',{ph:'z. B. Park'})}${xb(b)}</div>
+    ${g.items.map((l,j)=>{const c=`${b}.items.${j}`;return `<div class="it"><div class="g2">${inp('Titel',c+'.t')}${inp('Text',c+'.s')}</div>${inp('Link',c+'.u',{type:'url',ph:'https://'})}<div class="chk">${cb('breit',c+'.wide')}${cb('Tricount',c+'.tricount')}${cb('fehlt noch',c+'.miss')}</div><div class="mb">${j?ub(c):''}${xb(c)}</div></div>`}).join('')}
+    ${addb('Link',b+'.items','link')}</div>`}).join('')+addb('Gruppe','links','group');
+  const mehr=`<div class="chk">${cb('Packliste zeigen','showPack','boolv')}${cb('Coaster-Tab zeigen','showCredits','boolv')}</div>
+    <label class="f">Packliste (eine Sache pro Zeile)<textarea data-p="pack" data-t="lines">${esc((ED.pack||[]).join('\n'))}</textarea></label>`;
+  const json=`<label class="f">Alle Daten dieser Reise<textarea class="code" id="edjson" spellcheck="false" autocapitalize="off"></textarea></label><p class="hintx" id="jerr">Für alles, was oben fehlt (z. B. Parks für den Coaster-Tab). Änderungen gelten nach dem Verlassen des Feldes.</p>`;
+  $('eform').innerHTML=sec('basis','Grunddaten',ED.name||'',basis,o('basis'))+sec('wer','Wer ist dabei',EDK.mem.size+' Personen',who,o('wer'))+
+    sec('plan','Plan',ED.days.length+' Tage',plan,o('plan'))+sec('facts','Rückseite','Fakten am Ticket',facts,o('facts'))+
+    sec('wetter','Wetter','von Hand',wet,o('wetter'))+sec('tiles','Kacheln',ED.tiles.length?ED.tiles.length+' Stück':'',tiles,o('tiles'))+
+    sec('links','Links',ED.links.reduce((a,g)=>a+g.items.length,0)+' Links',links,o('links'))+sec('mehr','Extras','Packliste, Coaster',mehr,o('mehr'))+
+    sec('json','Für Profis','JSON',json,o('json'));
+  fillJson();
+};
+const fillJson=()=>{const t=$('edjson');if(t){const d=clone(ED);delete d.id;t.value=JSON.stringify(d,null,1)}};
+const tripSlug=(n,y)=>{let s=n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[^a-z0-9]/g,'').slice(0,14)||'reise';s+=y;let id=s,i=2;while(ADM.trips.some(t=>t.id===id))id=s+(i++);return id};
+const saveTrip=async()=>{
+  const d=clone(ED),T_=s=>(s==null?'':String(s)).trim();
+  d.name=T_(d.name);if(!d.name)throw 'Bitte einen Namen eingeben.';
+  if(!d.start||!d.end)throw 'Bitte Start und Ende eintragen.';
+  if(d.end<d.start)throw 'Das Ende liegt vor dem Start.';
+  d.from=[T_(d.from[0]).toUpperCase(),T_(d.from[1])];d.to=[T_(d.to[0]).toUpperCase(),T_(d.to[1])];
+  if(!d.from[0]||!d.to[0])throw 'Bitte die Kürzel für Start und Ziel eintragen (z. B. BER).';
+  if(!d.title||!EDK.id)d.title=d.name;
+  const sd=d.start.slice(0,10),ed=d.end.slice(0,10),n=Math.round((Date.parse(ed)-Date.parse(sd))/864e5)+1;
+  d.sub=T_(d.sub)||rangeTxt(sd,ed);d.mode=T_(d.mode)||(n===1?'Tagestrip':n+' Tage');
+  if(!/^#[0-9a-f]{6}$/i.test(d.color||''))d.color='#3b5bdb';
+  d.facts=d.facts.map(f=>[T_(f[0]),T_(f[1])]).filter(f=>f[0]||f[1]);
+  d.days=d.days.map(x=>{
+    const it=x.it.map(i=>{const a=i.map(T_);while(a.length>2&&!a[a.length-1])a.pop();return a}).filter(a=>a[1]);
+    const y={...x,w:T_(x.w),tag:T_(x.tag),it};
+    if(y.d){y.k=wdShort(y.d);y.n=String(+y.d.slice(8));delete y.idea}else{delete y.d;y.k=x.idea&&x.k?x.k:'Ideen';y.n='';y.idea=1}
+    if(!y.con)delete y.con;if(!y.w)y.w=y.d?fmt(y.d,{weekday:'long'}):'Vielleicht noch';
+    return y;
+  }).filter(y=>y.d||y.it.length).sort((a,b)=>(a.d?0:1)-(b.d?0:1)||(a.d||'').localeCompare(b.d||''));
+  if(!d.days.some(x=>x.d))d.days.unshift({d:sd,k:wdShort(sd),n:String(+sd.slice(8)),w:d.name,tag:'',it:[]});
+  const w=d.weather;
+  if(!T_(w.day)&&!T_(w.cond)&&w.hi==null&&w.lo==null)delete d.weather;
+  else{w.day=T_(w.day);w.cond=T_(w.cond);if(w.rain==null)delete w.rain;w.u=T_(w.u)||'https://www.google.com/search?q='+encodeURIComponent('Wetter '+(d.to[1]||d.name))}
+  d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
+  d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
+  const id=EDK.id||tripSlug(d.name,sd.slice(2,4));d.id=id;
+  const row={starts_at:at(sd,d.start.slice(11,16)).toISOString(),ends_at:at(ed,d.end.slice(11,16)).toISOString(),data:d};
+  const r=EDK.id?await sb.from('trips').update(row).eq('id',id):await sb.from('trips').insert({id,...row});
+  if(r.error)throw r.error;
+  await syncMembers('trip_members','trip_id',id,'email',ADM.tm.filter(x=>x.trip_id===id).map(x=>x.email),[...EDK.mem]);
+  return '#admin-reisen';
+};
+const syncMembers=async(tbl,key,id,col,old,want)=>{
+  const del=old.filter(x=>!want.includes(x)),add=want.filter(x=>!old.includes(x));
+  if(del.length){const r=await sb.from(tbl).delete().eq(key,id).in(col,del);if(r.error)throw r.error}
+  if(add.length){const r=await sb.from(tbl).insert(add.map(v=>({[key]:id,[col]:v})));if(r.error)throw r.error}
+};
+
+/* Termin-Editor */
+const drawBlock=()=>{
+  $('eform').innerHTML=`<div class="box2"><div class="g2">${inp('Von','from',{type:'date'})}${inp('Bis','to',{type:'date'})}</div>${inp('Notiz','note',{ph:'leer = „Ziel offen“'})}</div>
+  <div class="box2"><b>Wer sieht den Termin</b>${memChk(ADM.people.map(p=>[p.email,p.name]),EDK.mem)}<p class="hintx">Niemand angehakt = alle sehen ihn.</p></div>`;
+};
+const saveBlock=async()=>{
+  if(!ED.from)throw 'Bitte ein Datum eintragen.';
+  const to=ED.to||ED.from;if(to<ED.from)throw '„Bis“ liegt vor „Von“.';
+  const row={date_from:ED.from,date_to:to,note:(ED.note||'').trim()||null};
+  let id=EDK.id;
+  if(id){const r=await sb.from('blocks').update(row).eq('id',id);if(r.error)throw r.error}
+  else{const r=await sb.from('blocks').insert(row).select('id').single();if(r.error)throw r.error;id=r.data.id}
+  await syncMembers('block_members','block_id',id,'email',ADM.bm.filter(x=>x.block_id===id).map(x=>x.email),[...EDK.mem]);
+  return '#admin-termine';
+};
+
+/* Personen-Editor */
+const drawPerson=()=>{
+  const self=EDK.orig&&EDK.orig===MYMAIL,locked=EDK.orig&&ACC instanceof Set&&ACC.has(EDK.orig);
+  $('eform').innerHTML=`<div class="box2">${inp('Name','name',{ph:'Vorname'})}${inp('E-Mail','email',{type:'email',ph:'name@beispiel.de',ro:locked})}
+    ${locked?'<p class="hintx">Die E-Mail ist das Login und lässt sich nicht mehr ändern.</p>':''}
+    ${inp('Rang','rank',{ph:'z. B. VIP',list:'ranks'})}<datalist id="ranks"><option value="Reiseleiter"><option value="VIP"><option value="Mitreisend"></datalist>
+    <div class="chk">${cb('Admin (darf alles bearbeiten)','is_admin','boolv',self)}</div></div>
+  <div class="box2"><b>Reisen</b>${ADM.trips.length?memChk(ADM.trips.map(t=>[t.id,t.data.name||t.data.title||t.id]),EDK.mem):'<p class="hintx">Noch keine Reisen.</p>'}</div>
+  <div class="box2" id="accbox"></div>`;
+  renderAcc();
+};
+const renderAcc=()=>{
+  const b=$('accbox');if(!b||!EDK||EDK.kind!=='person')return;
+  let h='<b>Login</b>';
+  if(!EDK.orig)h+='<p class="hintx">Erst speichern, dann kannst du hier ein Login mit Passwort anlegen.</p>';
+  else if(ACC===null)h+='<p class="hintx">Prüfe Login …</p>';
+  else if(ACC===false)h+='<p class="hintx">Logins kann die App noch nicht selbst anlegen. Bis dahin in Supabase unter Authentication → Users → „Add user“ (mit „Auto Confirm“).</p>';
+  else{const has=ACC.has(EDK.orig);
+    h+=`<p class="hintx">${has?'Hat ein Login. Du kannst hier ein neues Passwort setzen.':'Noch kein Login. Leg ein Passwort fest und schick es der Person.'}</p>
+    <div class="g2x" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">Passwort (mind. 8 Zeichen)<input id="accpw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button type="button" class="x" data-gen aria-label="Passwort vorschlagen" title="Vorschlagen">✦</button></div>
+    <button type="button" class="btn sm" data-acc="${has?'password':'create'}">${has?'Passwort setzen':'Login anlegen'}</button><p class="err" id="accerr" role="status"></p>`}
+  b.innerHTML=h;
+};
+const ACCERR={password:'Mindestens 8 Zeichen.',email:'Die E-Mail sieht nicht richtig aus.',noperson:'Erst die Person speichern.',forbidden:'Nur Admins dürfen das.'};
+const accAction=async act=>{
+  const pw=$('accpw').value.trim(),out=$('accerr');out.classList.remove('ok');
+  if(pw.length<8){out.textContent='Mindestens 8 Zeichen.';return}
+  out.textContent='Einen Moment …';
+  try{await konten({action:act,email:EDK.orig,password:pw});
+    if(ACC instanceof Set)ACC.add(EDK.orig);renderAcc();
+    const o=$('accerr');o.classList.add('ok');o.textContent=`Fertig. Login: ${EDK.orig} · Passwort: ${pw}`;
+  }catch(e){out.textContent=ACCERR[e.code]||'Hat nicht geklappt. Versuch es gleich nochmal.'}
+};
+const savePerson=async()=>{
+  const email=(ED.email||'').trim().toLowerCase(),name=(ED.name||'').trim();
+  if(!name)throw 'Bitte einen Namen eingeben.';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw 'Bitte eine gültige E-Mail eingeben.';
+  if(email!==EDK.orig&&ADM.people.some(p=>p.email===email))throw 'Diese E-Mail gibt es schon.';
+  const self=EDK.orig===MYMAIL;
+  const row={email,name,rank:(ED.rank||'').trim()||null,is_admin:self?true:!!ED.is_admin};
+  const r=EDK.orig?await sb.from('people').update(row).eq('email',EDK.orig):await sb.from('people').insert(row);
+  if(r.error)throw r.error;
+  await syncMembers('trip_members','email',email,'trip_id',ADM.tm.filter(x=>x.email===(EDK.orig||email)).map(x=>x.trip_id),[...EDK.mem]);
+  return EDK.orig?'#admin-personen':'#edit-person-'+encodeURIComponent(email);
+};
+
+/* Öffnen, Speichern, Löschen */
+const openEditor=(kind,key)=>{
+  $('eerr').textContent='';const del=$('edel');del.classList.remove('arm');del.textContent='Löschen';
+  $('eform').innerHTML='';
+  if(kind==='reise'){
+    const t=ADM.trips.find(x=>x.id===key);if(key!=='neu'&&!t){location.replace('#admin-reisen');return}
+    ED=fixTrip(t?clone(t.data):newTrip());
+    EDK={kind,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip};
+    $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||''):'Name, Datum und Kürzel reichen für den Anfang.';
+    paint(ED.color||'#3b5bdb');
+  }else if(kind==='termin'){
+    const b=ADM.blocks.find(x=>String(x.id)===key);if(key!=='neu'&&!b){location.replace('#admin-termine');return}
+    ED=b?{from:b.date_from,to:b.date_to,note:b.note||''}:{from:'',to:'',note:''};
+    EDK={kind,id:b?b.id:null,mem:new Set(b?ADM.bm.filter(x=>x.block_id===b.id).map(x=>x.email):[]),draw:drawBlock,save:saveBlock};
+    $('eh').textContent=b?'Termin':'Neuer Termin';$('es').textContent='Geblockter Zeitraum ohne festes Ziel';
+  }else{
+    const em=key==='neu'?null:decodeURIComponent(key),p=em&&ADM.people.find(x=>x.email===em);if(em&&!p){location.replace('#admin-personen');return}
+    ED=p?{email:p.email,name:p.name,rank:p.rank||'',is_admin:p.is_admin}:{email:'',name:'',rank:'VIP',is_admin:false};
+    EDK={kind,orig:p?p.email:null,mem:new Set(p?ADM.tm.filter(x=>x.email===p.email).map(x=>x.trip_id):[]),draw:drawPerson,save:savePerson};
+    $('eh').textContent=p?p.name:'Neue Person';$('es').textContent=p?(p.rank||''):'Danach kannst du ein Login anlegen.';
+  }
+  EDK.isNew=kind==='person'?!EDK.orig:!EDK.id;
+  $('edel').hidden=EDK.isNew||(kind==='person'&&EDK.orig===MYMAIL);
+  $('eback').href='#admin-'+{reise:'reisen',termin:'termine',person:'personen'}[kind];
+  EDK.draw();
+};
+const routeAdmin=async h=>{
+  const isEd=h.startsWith('edit-');
+  showView(isEd?'edit':'admin');$('ebar').hidden=true;
+  if(!ADM){
+    (isEd?$('eform'):$('alist')).innerHTML='<p class="hintx">Lädt …</p>';
+    try{if(!MYMAIL)MYMAIL=await myMail();await loadAdmin()}catch(e){(isEd?$('eform'):$('alist')).innerHTML='<p class="hintx">Laden hat nicht geklappt. Bist du online?</p>';return}
+    if(location.hash.slice(1)!==h)return;
+  }
+  if(!isEd){const tab=h.split('-')[1];renderAdmin(ATAB[tab]?tab:'reisen');return}
+  const m=h.match(/^edit-(reise|termin|person)-(.+)$/);
+  if(!m){location.replace('#admin');return}
+  $('ebar').hidden=false;openEditor(m[1],m[2]);
+};
+const afterChange=async(msg,to)=>{
+  await loadAdmin();
+  try{const s=(await sb.auth.getSession()).data.session;if(s){const d=await fetchData(s.user);T=null;setData(d);writeCache(d)}}catch(e){}
+  toast(msg);
+  if(location.hash==='#'+to)route();else location.hash=to;
+};
+$('esave').addEventListener('click',async e=>{
+  const b=e.currentTarget;if(b.disabled)return;
+  $('eerr').textContent='';b.disabled=true;b.textContent='Speichert …';
+  try{const to=await EDK.save();await afterChange('Gespeichert',to)}
+  catch(err){$('eerr').textContent=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Bist du online?')}
+  finally{b.disabled=false;b.textContent='Speichern'}
+});
+let armT=0;
+$('edel').addEventListener('click',async e=>{
+  const b=e.currentTarget;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Wirklich?';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Löschen'},4000);return}
+  clearTimeout(armT);b.disabled=true;$('eerr').textContent='';
+  try{
+    let r,to;
+    if(EDK.kind==='reise'){r=await sb.from('trips').delete().eq('id',EDK.id);to='#admin-reisen'}
+    else if(EDK.kind==='termin'){r=await sb.from('blocks').delete().eq('id',EDK.id);to='#admin-termine'}
+    else{r=await sb.from('people').delete().eq('email',EDK.orig);to='#admin-personen';
+      if(!r.error&&ACC instanceof Set&&ACC.has(EDK.orig)){try{await konten({action:'delete',email:EDK.orig});ACC.delete(EDK.orig)}catch(x){}}}
+    if(r.error)throw r.error;
+    await afterChange('Gelöscht',to);
+  }catch(err){$('eerr').textContent='Löschen hat nicht geklappt.'}
+  finally{b.disabled=false;b.classList.remove('arm');b.textContent='Löschen'}
+});
+const edInput=e=>{
+  const el=e.target;if(!ED)return;
+  if(el.dataset.mem!=null){el.checked?EDK.mem.add(el.dataset.mem):EDK.mem.delete(el.dataset.mem);return}
+  const p=el.dataset.p;if(!p)return;
+  const t=el.dataset.t;let v;
+  if(t==='num'){const s=el.value.trim().replace(',','.');v=s===''||isNaN(+s)?null:+s}
+  else if(t==='bool')v=el.checked?1:undefined;
+  else if(t==='boolv')v=el.checked;
+  else if(t==='lines')v=el.value.split('\n').map(s=>s.trim()).filter(Boolean);
+  else v=el.value;
+  setP(ED,p,v);
+  if(p==='color'){paint(v);document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x.dataset.col===v.toLowerCase()))}
+};
+$('eform').addEventListener('input',edInput);
+$('eform').addEventListener('change',e=>{
+  if(e.target.id==='edjson'){
+    try{const d=JSON.parse(e.target.value);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;
+      const id=ED.id;ED=fixTrip(d);if(id)ED.id=id;drawTrip();$('jerr').textContent='Übernommen. Zum Sichern noch speichern.';
+    }catch(x){$('jerr').textContent='Das ist kein gültiges JSON. Nichts geändert.'}
+    return}
+  edInput(e);
+  if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.d$/.test(e.target.dataset.p||''))drawTrip();
+});
+$('eform').addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.s==='json'&&e.target.open)fillJson()},true);
+$('eform').addEventListener('click',e=>{
+  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc]');if(!el)return;
+  if(el.dataset.acc){accAction(el.dataset.acc);return}
+  if(el.hasAttribute('data-gen')){$('accpw').value=genPw();return}
+  if(el.dataset.col){const c=el.dataset.col;ED.color=c;paint(c);document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x===el));const ci=document.querySelector('.sw input');if(ci)ci.value=c;return}
+  if(el.dataset.add){const a=getP(ED,el.dataset.add);a.push(TPL[el.dataset.tpl](a))}
+  else{const k=parts(el.dataset.del||el.dataset.up),i=k.pop(),a=getP(ED,k.join('.'));
+    if(el.dataset.del!=null)a.splice(i,1);else if(i>0)[a[i-1],a[i]]=[a[i],a[i-1]]}
+  EDK.draw();
 });
 
 window.addEventListener('hashchange',route);
