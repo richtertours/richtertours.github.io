@@ -624,8 +624,9 @@ const blockCard=b=>{
     <div class="foot"><span>${esc(b.note||'Ziel offen')}${pl?' · Abstimmung läuft':''}</span><span>${days===1?'1 Tag':days+' Tage'}</span></div></${pl?'a':'div'}>`;
 };
 const sech=(t,s,n)=>`<div class="sech"><h3>${esc(t)}</h3><span>${esc(s)}</span>${n!=null?`<b>${n}</b>`:''}</div>`;
-let ARCH=false;
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('arch'))ARCH=e.target.open},true);
+const OPEN={};
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.classList.contains('arch'))OPEN[k]=e.target.open},true);
+const fold=(k,h,body)=>`<details class="arch" data-k="${k}"${OPEN[k]?' open':''}><summary>${h}</summary>${body}</details>`;
 const renderList=()=>{
   ADM=null;
   const up=byStart.filter(t=>state(t).k!=='past'),past=byStart.filter(t=>state(t).k==='past').reverse();
@@ -635,8 +636,8 @@ const renderList=()=>{
   $('tlist').innerHTML=
     (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
-    sech('Geblockt','Termine ohne Ziel',bl.length)+(bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
-    `<details class="arch"${ARCH?' open':''}><summary>${sech('Archiv','Vergangene Reisen',past.length)}</summary>${past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>'}</details>`+
+    fold('bl',sech('Geblockt','Termine ohne Ziel',bl.length),bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
+    fold('arch',sech('Archiv','Vergangene Reisen',past.length),past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>')+
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     '';
   const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
