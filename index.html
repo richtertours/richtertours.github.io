@@ -207,6 +207,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .sech{display:flex;align-items:baseline;gap:10px;margin:28px 4px 12px}
 .sech h3{font:700 19px/1.1 Unbounded,sans-serif;margin:0;letter-spacing:-.01em}
 .sech span{color:var(--mute);font-size:14px;flex:1}
+.arch>summary{list-style:none;cursor:pointer}
+.arch>summary::-webkit-details-marker{display:none}
+.arch>summary .sech::after{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);margin:0 6px 0 2px;transition:transform .2s;align-self:center}
+.arch[open]>summary .sech::after{transform:rotate(225deg) translateY(-2px)}
 .sech b{font:600 13px Inter,sans-serif;color:var(--mute);background:var(--card);border-radius:99px;padding:3px 10px}
 #tlist>.sech:first-child{margin-top:8px}
 .add{border:2px dashed var(--sep);border-radius:20px;padding:18px;color:var(--mute);font-size:14px;text-align:center}
@@ -599,6 +603,8 @@ const blockCard=b=>{
     <div class="foot"><span>${esc(b.note||'Ziel offen')}${pl?' · Abstimmung läuft':''}</span><span>${days===1?'1 Tag':days+' Tage'}</span></div></${pl?'a':'div'}>`;
 };
 const sech=(t,s,n)=>`<div class="sech"><h3>${esc(t)}</h3><span>${esc(s)}</span>${n!=null?`<b>${n}</b>`:''}</div>`;
+let ARCH=false;
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('arch'))ARCH=e.target.open},true);
 const renderList=()=>{
   ADM=null;
   const up=byStart.filter(t=>state(t).k!=='past'),past=byStart.filter(t=>state(t).k==='past').reverse();
@@ -609,7 +615,7 @@ const renderList=()=>{
     (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
     sech('Geblockt','Termine ohne Ziel',bl.length)+(bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
-    (past.length?sech('Vergangen','Schon erlebt',past.length)+past.map(miniTicket).join(''):'')+
+    (past.length?`<details class="arch"${ARCH?' open':''}><summary>${sech('Archiv','Vergangene Reisen',past.length)}</summary>${past.map(miniTicket).join('')}</details>`:'')+
     (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     '';
   const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
