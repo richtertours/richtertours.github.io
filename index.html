@@ -1041,7 +1041,7 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ===== Abstimmungen ===== */
-const APPURL='https://richtertours.github.io/';
+const APPURL='https://richtertours.de/';
 let PID=null,FRESH=false;const MINE=new Set();
 const pollOpen=p=>!p.closed_at&&(!p.ends_at||Date.parse(p.ends_at)>Date.now());
 const optsOf=id=>POPTS.filter(o=>o.poll_id===id).sort((a,b)=>a.sort-b.sort||a.id-b.id);
