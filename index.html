@@ -387,6 +387,10 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .g2x .x{height:44px}
 .addl{border:0;background:none;color:var(--acc);font:600 14px Inter,sans-serif;min-height:40px;cursor:pointer;justify-self:start;padding:0 2px}
 .hintx{font-size:13px;color:var(--mute);margin:0}
+.accman summary{font-size:13px;color:var(--mute);cursor:pointer;padding:4px 0}
+.accman[open]{display:grid;gap:12px}
+#invout{display:grid;gap:10px}#invout:empty{display:none}
+#invout input{width:100%;box-sizing:border-box;font-size:13px}
 .its{display:grid;gap:8px}
 .dayrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:12px;font:inherit;color:var(--ink);cursor:pointer;min-height:48px}
 .dayrow b{font-size:14px;font-weight:600;white-space:nowrap}
@@ -494,8 +498,16 @@ a.btn{display:grid;place-content:center;text-decoration:none}
       <p class="err" id="lerr" role="alert"></p>
       <button class="btn" id="lbtn" type="submit">Anmelden</button>
       <button type="button" class="lforgot" id="lforgot" aria-expanded="false" onclick="var h=document.getElementById('lfhint');h.hidden=!h.hidden;document.getElementById('lzug').hidden=!h.hidden;this.setAttribute('aria-expanded',!h.hidden)">Passwort vergessen?</button>
-      <p class="lfhint" id="lfhint" hidden>Kein Problem. Sag Janek Bescheid, er setzt dir ein neues Passwort, und du meldest dich damit hier an.</p>
+      <p class="lfhint" id="lfhint" hidden>Kein Problem. Sag Janek Bescheid, er schickt dir einen neuen Einladungslink. Damit legst du ein neues Passwort fest.</p>
       <p class="hintx" id="lzug" style="margin:4px 0 0;text-align:center">Zugang bekommst du von Janek.</p>
+    </form>
+    <form class="form" id="iform" hidden novalidate>
+      <label for="imail">E-Mail<input id="imail" type="email" autocomplete="username" readonly></label>
+      <label for="ipw">Dein Passwort (mind. 8 Zeichen)<input id="ipw" type="password" autocomplete="new-password" minlength="8"></label>
+      <label for="ipw2">Passwort wiederholen<input id="ipw2" type="password" autocomplete="new-password" minlength="8"></label>
+      <p class="err" id="ierr" role="alert"></p>
+      <button class="btn" id="ibtn" type="submit">Passwort speichern</button>
+      <p class="hintx" style="margin:4px 0 0;text-align:center">Damit meldest du dich ab jetzt an.</p>
     </form>
     <div class="form" id="noacc" hidden>
       <p style="margin:0">Du bist angemeldet, aber noch für keine Reise freigeschaltet. Sag Janek Bescheid.</p>
@@ -1292,10 +1304,17 @@ const fetchData=async user=>{
 };
 const showView=id=>{document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+id));$('nav').classList.add('hide');paint('#ff5640');document.querySelector('main').scrollTop=0};
 let pending=false;
+/* Einladungslink #einladung-…: enthält E-Mail und ein Einmal-Passwort. Beim ersten Öffnen legt die Person ihr eigenes Passwort fest, danach gilt der Link nicht mehr. */
+const invEnc=o=>btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let INVITE=(()=>{const m=location.hash.match(/^#einladung-([A-Za-z0-9_-]+)$/);if(!m)return null;
+  history.replaceState(null,'','#trips');
+  try{const j=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));return j&&j.e&&j.k?{e:String(j.e),k:String(j.k)}:null}catch(e){return null}})();
 const showLogin=()=>{
   showView('login');
-  $('lform').hidden=pending;$('noacc').hidden=!pending;
-  $('lsub').textContent=pending?'Fast geschafft.':'Melde dich an, um deine Reisen zu sehen.';
+  const inv=!!INVITE&&!pending;
+  $('lform').hidden=pending||inv;$('iform').hidden=!inv;$('noacc').hidden=!pending;
+  if(inv)$('imail').value=INVITE.e;
+  $('lsub').textContent=pending?'Fast geschafft.':inv?'Willkommen! Leg jetzt dein eigenes Passwort fest.':'Melde dich an, um deine Reisen zu sehen.';
 };
 let lastLoad=0;
 const refresh=async user=>{
@@ -1335,6 +1354,7 @@ window.addEventListener('online',quietRefresh);
 const boot=async()=>{
   checkVer();
   if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(INVITE){setData({});route();return}
   const c=readCache();
   if(c&&c.me){setData(c);route()}
   if(!sb){if(!c)showLogin(),$('lerr').textContent='Keine Verbindung. Bitte später nochmal öffnen.';return}
@@ -1357,6 +1377,28 @@ $('lform').addEventListener('submit',async e=>{
     await refresh(r.data.user);
   }catch(err){$('lerr').textContent='Keine Verbindung. Bist du online?'}
   finally{$('lbtn').disabled=false}
+});
+$('iform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pw=$('ipw').value,out=$('ierr');
+  if(pw.length<8){out.textContent='Mindestens 8 Zeichen.';$('ipw').focus();return}
+  if(pw!==$('ipw2').value){out.textContent='Die beiden Passwörter sind nicht gleich.';$('ipw2').focus();return}
+  if(!sb){out.textContent='Keine Verbindung. Bist du online?';return}
+  $('ibtn').disabled=true;out.textContent='';
+  try{
+    try{await sb.auth.signOut({scope:'local'})}catch(x){}
+    writeCache(null);
+    const r=await sb.auth.signInWithPassword({email:INVITE.e,password:INVITE.k});
+    if(r.error){
+      if(!/invalid/i.test(r.error.message)){out.textContent='Hat nicht geklappt. Versuch es gleich nochmal.';return}
+      const m=INVITE.e;INVITE=null;showLogin();$('lmail').value=m;
+      $('lerr').textContent='Dieser Link ist schon benutzt. Melde dich mit deinem Passwort an.';return}
+    const u=await sb.auth.updateUser({password:pw});
+    if(u.error){out.textContent='Speichern hat nicht geklappt. Versuch es gleich nochmal.';return}
+    INVITE=null;$('ipw').value='';$('ipw2').value='';
+    await refresh(r.data.user);
+  }catch(err){out.textContent='Keine Verbindung. Bist du online?'}
+  finally{$('ibtn').disabled=false}
 });
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-out]')){
@@ -1969,13 +2011,34 @@ const renderAcc=()=>{
   else if(ACC===null)h+='<p class="hintx">Prüfe Login …</p>';
   else if(ACC===false)h+='<p class="hintx">Logins kann die App noch nicht selbst anlegen. Bis dahin in Supabase unter Authentication → Users → „Add user“ (mit „Auto Confirm“).</p>';
   else{const has=ACC.has(EDK.orig);
-    h+=`<p class="hintx">${has?'Hat ein Login. Du kannst hier ein neues Passwort setzen.':'Noch kein Login. Leg ein Passwort fest und schick es der Person.'}</p>
+    h+=`<p class="hintx">${has?'Hat ein Login. Passwort vergessen? Schick einen neuen Einladungslink, damit legt die Person ein neues Passwort fest.':'Noch kein Login. Schick der Person einen Einladungslink, damit legt sie ihr Passwort beim ersten Öffnen selbst fest.'}</p>
+    <button type="button" class="btn sm" data-acc="invite">${has?'Neuen Einladungslink erstellen':'Einladungslink erstellen'}</button><div id="invout"></div>
+    <details class="accman"><summary>Oder Passwort selbst festlegen</summary>
     <div class="g2x" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">Passwort (mind. 8 Zeichen)<input id="accpw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button type="button" class="x" data-gen aria-label="Passwort vorschlagen" title="Vorschlagen">✦</button></div>
-    <button type="button" class="btn sm" data-acc="${has?'password':'create'}">${has?'Passwort setzen':'Login anlegen'}</button><p class="err" id="accerr" role="status"></p>`}
+    <button type="button" class="btn sm" data-acc="${has?'password':'create'}">${has?'Passwort setzen':'Login anlegen'}</button></details><p class="err" id="accerr" role="status"></p>`}
   b.innerHTML=h;
 };
 const ACCERR={password:'Mindestens 8 Zeichen.',email:'Die E-Mail sieht nicht richtig aus.',noperson:'Erst die Person speichern.',forbidden:'Nur Admins dürfen das.'};
+const invLink=(e,k)=>location.origin+location.pathname+'#einladung-'+invEnc({e,k});
+const accInvite=async()=>{
+  const out=$('accerr'),em=EDK.orig,has=ACC instanceof Set&&ACC.has(em);out.classList.remove('ok');
+  const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';let k='';crypto.getRandomValues(new Uint32Array(24)).forEach(n=>k+=a[n%a.length]);
+  out.textContent='Einen Moment …';
+  try{await konten({action:has?'password':'create',email:em,password:k});
+    if(ACC instanceof Set)ACC.add(em);renderAcc();
+    const nm=(ED&&ED.name||'').trim(),link=invLink(em,k);
+    $('invout').innerHTML=`<input type="text" readonly value="${esc(link)}" aria-label="Einladungslink"><button type="button" class="btn sm" data-share>${navigator.share?'Link teilen':'Link kopieren'}</button><p class="hintx">Gilt, bis ${esc(nm||'die Person')} das eigene Passwort festgelegt hat. Ein neuer Link macht den alten ungültig.</p>`;
+    $('invout').dataset.msg=`Hallo${nm?' '+nm:''}! Hier ist dein Zugang zur RichterTours-App. Beim ersten Öffnen legst du dein eigenes Passwort fest: ${link}`;
+  }catch(e){out.textContent=ACCERR[e.code]||'Hat nicht geklappt. Versuch es gleich nochmal.'}
+};
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('[data-share]'))return;
+  const box=$('invout'),msg=box&&box.dataset.msg;if(!msg)return;
+  if(navigator.share){try{await navigator.share({text:msg})}catch(x){}return}
+  try{await navigator.clipboard.writeText(msg);toast('Kopiert. Jetzt einfach in den Chat einfügen.')}catch(x){const i=box.querySelector('input');i.select();toast('Bitte den markierten Link kopieren.')}
+});
 const accAction=async act=>{
+  if(act==='invite')return accInvite();
   const pw=$('accpw').value.trim(),out=$('accerr');out.classList.remove('ok');
   if(pw.length<8){out.textContent='Mindestens 8 Zeichen.';return}
   out.textContent='Einen Moment …';
