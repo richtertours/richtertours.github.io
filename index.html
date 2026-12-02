@@ -2298,7 +2298,7 @@ const sDays=t=>Math.round((Date.parse(t.end_date)-Date.parse(t.start_date))/864e
 const sDate=t=>{const a=t.start_date.split('-'),b=t.end_date.split('-'),d=x=>+x[2]+'.'+(+x[1])+'.';return t.start_date===t.end_date?d(a):(a[1]===b[1]?+a[2]+'.–'+d(b):d(a)+'–'+d(b))};
 const loadStats=async()=>{
   if(STATS){renderStats();return}
-  try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=r.data||[];renderStats()}
+  try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=(r.data||[]).filter(t=>!(t.data&&t.data.nie));renderStats()}
   catch(e){$('sbody').innerHTML='<p class="hintx">Konnte die Statistik nicht laden. Bitte später nochmal.</p>'}
 };
 const sRank=(m,max,sub,n)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,n||5);if(!a.length)return '';const top=a[0][1];
@@ -2311,8 +2311,9 @@ const renderStats=()=>{
   use.forEach(t=>{days+=sDays(t);new Set(t.parks).forEach(p=>parks.set(p,(parks.get(p)||0)+1));(t.countries||[]).forEach(c=>lands.set(cName(c),(lands.get(cName(c))||0)+1));
     (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>with_.set(n,(with_.get(n)||0)+1))});
   const miss=use.filter(t=>!(t.parks||[]).length).length;
+  const km=use.reduce((n,t)=>n+(t.km||0),0),withP=use.filter(t=>(t.parks||[]).length).length,parkVisits=use.reduce((n,t)=>n+(t.parks||[]).length,0);
   let h='<div class="sy" role="group" aria-label="Jahr">'+['alle',...years].map(y=>`<button type="button" data-sy="${y}" aria-pressed="${y===SYEAR}">${y==='alle'?'Alle Jahre':y}</button>`).join('')+'</div>';
-  h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div></div>`;
+  h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
   if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
     h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
   else{const mo=Array.from({length:12},(_,i)=>use.filter(t=>+t.start_date.slice(5,7)===i+1).length),mx=Math.max(1,...mo);
