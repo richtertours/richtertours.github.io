@@ -523,6 +523,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .sdt{width:78px;flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .snm .miss{color:var(--acc)}
 .sbeta{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 8px;border:1px solid var(--sep);border-radius:99px;font:600 11px/1.4 Inter,sans-serif;color:var(--mute);letter-spacing:.02em}
+.snm .sop{font-style:italic}
 .snm .snote{display:block;color:var(--acc)}
 .stl details.skip .snm b{color:var(--mute);text-decoration:line-through}
 .sed{display:grid;gap:10px;padding:2px 0 14px 90px}
@@ -2439,13 +2440,14 @@ const renderStats=()=>{
   const groups=new Map();list.forEach(t=>{const y=t.start_date.slice(0,4);if(!groups.has(y))groups.set(y,[]);groups.get(y).push(t)});
   if(!list.length)h+='<p class="hintx">Keine Touren.</p>';
   groups.forEach((ts,y)=>{h+=`<div class="syr">${y}<small>${ts.filter(t=>!(t.data&&t.data.skip)).length} Touren</small></div><div class="sc stl">`+ts.map(t=>{const sk=t.data&&t.data.skip,ps=t.parks||[];
-    const sub=[ps.length?ps.join(', '):isEv(t)?'Event':isAdm()?'<span class="miss">Parks fehlen</span>':'',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':'',(()=>{const w=(t.companions||[]).filter(n=>!isMe(n));return w.length?'mit '+esc(w.join(', ')):''})(),(t.data&&t.data.flights&&t.data.flights.length)?'Flug':''].filter(Boolean).join(' · ');
+    const sub=[t.data&&t.data.op?'<span class="sop">Operated by '+esc(t.data.op)+'</span>':'',ps.length?ps.join(', '):isEv(t)?'Event':isAdm()?'<span class="miss">Parks fehlen</span>':'',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':'',(()=>{const w=(t.companions||[]).filter(n=>!isMe(n));return w.length?'mit '+esc(w.join(', ')):''})(),(t.data&&t.data.flights&&t.data.flights.length)?'Flug':''].filter(Boolean).join(' · ');
     return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small>${t.note?`<small class="snote">${esc(t.note)}</small>`:''}</div></summary>
       ${isAdm()?`<div class="sed"><label>Name<input type="text" data-sf="title" value="${esc(t.title)}"></label>
       <div class="sed2"><label>Von<input type="date" data-sf="start_date" value="${esc(t.start_date)}"></label><label>Bis<input type="date" data-sf="end_date" value="${esc(t.end_date)}"></label></div>
       <label>Parks (mit Komma trennen)<input type="text" data-sf="parks" value="${esc(ps.join(', '))}" placeholder="z. B. Efteling, Toverland"></label>
       <div class="sed2"><label>Länder (Kürzel)<input type="text" data-sf="countries" value="${esc((t.countries||[]).join(', '))}" placeholder="z. B. NL, BE"></label><label>Kilometer (Straße)<input type="number" inputmode="numeric" min="0" data-sf="km" value="${t.km==null?'':t.km}"></label></div>
       <label>Wer war dabei<input type="text" data-sf="companions" value="${esc((t.companions||[]).join(', '))}" placeholder="z. B. Rene, Malte"></label>
+      <label>Operated by (leer = RichterTours)<input type="text" data-sf="op" value="${esc((t.data&&t.data.op)||'')}" placeholder="z. B. FunTours"></label>
       <label>Notiz<input type="text" data-sf="note" value="${esc(t.note||'')}" placeholder="optional"></label>
       <div class="sfe"><span class="sfeh">Flüge</span>${((t.data&&t.data.flights)||[]).map(sFlRow).join('')}<button type="button" class="slink" data-fadd>+ Flug hinzufügen</button></div>
       <label class="ck"><input type="checkbox" data-sf="skip" ${sk?'checked':''}>Zählt nicht als Tour</label>
@@ -2482,7 +2484,7 @@ $('sbody').addEventListener('click',async e=>{
   if(!sd){toast('Bitte ein Datum eingeben');return}
   if(ed<sd){toast('„Bis“ liegt vor „Von“');return}
   const flights=[...d.querySelectorAll('.sfr')].map(r=>{const o={};r.querySelectorAll('[data-ff]').forEach(i=>{let v=i.value.trim();if(!v)return;const k=i.dataset.ff;if(k==='km')v=Math.round(+v)||0;if(k==='von'||k==='nach')v=v.toUpperCase();o[k]=v});return o}).filter(o=>o.von||o.nach);
-  const data={...(t.data||{}),skip:f('skip').checked||undefined,event:f('event').checked||undefined,flights:flights.length?flights:undefined};
+  const data={...(t.data||{}),skip:f('skip').checked||undefined,event:f('event').checked||undefined,flights:flights.length?flights:undefined,op:f('op').value.trim()||undefined};
   Object.keys(data).forEach(k=>{if(data[k]===undefined)delete data[k]});
   const row={title,start_date:sd,end_date:ed,km:kmv===''?null:Math.max(0,Math.round(+kmv)||0),note:f('note').value.trim()||null,parks:[...new Set(lst('parks'))],countries:[...new Set(lst('countries').map(x=>x.toUpperCase()))],companions:[...new Set(lst('companions'))],data};
   b.disabled=true;
