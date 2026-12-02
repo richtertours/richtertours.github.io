@@ -139,6 +139,7 @@ a.brow:active{background:var(--sep)}
 .tl li::before{content:"";position:absolute;left:5px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--acc)}
 .tl.con li::before{border-color:var(--lag)}
 .ev{display:block;background:var(--card);border-radius:16px;padding:12px 14px}
+button.ev{width:100%;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .seg{display:inline-flex;gap:2px;padding:3px;margin:-6px 2px 14px;border-radius:99px;background:var(--card)}
 .seg button{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;padding:7px 14px;min-height:34px;border-radius:99px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -167,7 +168,7 @@ a.ev:active{transform:scale(.98)}
 .stay .sh>span:nth-child(2){flex:1;display:flex;flex-direction:column;min-width:0}
 .stay b{font-weight:600;line-height:1.3}
 .stay small{font-size:13px;color:var(--mute);line-height:1.3}
-.stay .tg{flex:none;font-size:11px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:2px 8px;border-radius:99px}
+.stay .tg{flex:none;align-self:flex-start;margin-bottom:4px;font-size:11px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:2px 8px;border-radius:99px}
 .stay .sa{display:flex;gap:8px;margin:10px 0 0 44px}
 .stay .sa a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;background:var(--sep);font-size:13px;font-weight:600}
 .stay .sa a:first-child{color:var(--acc)}
@@ -448,6 +449,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .crew .irow b span{font:600 11px Inter,sans-serif;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
 /* Abstimmungen */
 .prow{margin-bottom:10px}
+.prow .main small{display:block}
 .prow .ico{width:36px;height:36px}
 .opt{background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:10px;display:grid;gap:10px}
 .opt.lead{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -646,6 +648,7 @@ const off=d=>{const m=/GMT([+-]\d+)/.exec(new Date(d+'T12:00:00Z').toLocaleStrin
 const at=(d,t)=>new Date(`${d}T${t||'00:00'}:00${off(d)}`);
 const atISO=s=>at(s.slice(0,10),s.slice(11,16));
 const dayKey=x=>new Date(x).toLocaleDateString('sv-SE',{timeZone:TZ});
+const shortDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC',weekday:'short',day:'numeric',month:'numeric'}).replace('.,','');
 const dayDiff=d=>Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(dayKey(Date.now())+'T00:00:00Z'))/864e5);
 
 const state=t=>{
@@ -672,9 +675,9 @@ const LOADD=90;
 const loadOf=t=>{const s=state(t);if(s.k!=='soon')return 1;return Math.max(0,Math.min(1,1-(atISO(t.start)-Date.now())/(LOADD*864e5)))};
 const boarding=t=>state(t).k!=='past'&&dayKey(Date.now())===t.start.slice(0,10);
 const TRK='M0 30 C30 30 35 6 60 6 S90 34 110 34 S140 4 160 10 S190 30 200 30';
-const miniTicket=t=>{
+const miniTicket=(t,fresh)=>{
   const s=state(t),b=boarding(t),p=s.k==='past'?0:loadOf(t);
-  return `<a class="mini${s.k==='past'?' past':''}${b?' board':''}" href="#${esc(t.id)}-reise" style="background:${esc(t.color)}"><div class="perf"></div>
+  return `<a class="mini${s.k==='past'&&fresh!==true?' past':''}${b?' board':''}" href="#${esc(t.id)}-reise" style="background:${esc(t.color)}"><div class="perf"></div>
     <div class="trow"><span>${esc(t.sub)}</span><span>${t.draft?'Entwurf · ':''}${b?'<i class="bdot"></i>Boarding':esc(s.st)}</span></div>
     <div class="nm">${esc(t.name||t.title)}</div>
     <div class="foot"><div class="route"><div class="code">${esc(t.from[0])}</div><div class="track"${p?` data-p="${b?1:p.toFixed(3)}"${b?' data-b':''}`:''}><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${TRK}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>${p?`<path d="${TRK}" pathLength="100" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="${(b?100:p*100).toFixed(1)} 200" vector-effect="non-scaling-stroke"/>`:''}</svg>${p&&(s.k==='soon'||b)?'<i class="ld"></i>':''}</div><div class="code">${esc(t.to[0])}</div></div><span>${esc(t.mode)}</span></div></a>`;
@@ -697,16 +700,20 @@ document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.datase
 const fold=(k,h,body)=>`<details class="arch" data-k="${k}"${OPEN[k]?' open':''}><summary>${h}</summary>${body}</details>`;
 const renderList=()=>{
   ADM=null;
-  const up=byStart.filter(t=>state(t).k!=='past'),past=byStart.filter(t=>state(t).k==='past').reverse();
+  const up=byStart.filter(t=>state(t).k!=='past'),allPast=byStart.filter(t=>state(t).k==='past').reverse();
+  /* Gerade zurück: die ersten 3 Tage nach dem Ende bleibt eine Reise oben (Tricount, Fotos), erst dann ins Archiv */
+  const back=allPast.filter(t=>Date.now()-atISO(t.end)<3*864e5),past=allPast.filter(t=>!back.includes(t));
+  const hasTc=back.some(t=>(t.links||[]).some(g=>(g.items||[]).some(x=>x.tricount)));
   const today=dayKey(Date.now());
   const bl=BLOCKS.filter(b=>b.to>=today).sort((a,b)=>a.from.localeCompare(b.from));
   const pls=HASPOLL?POLLS.filter(p=>pollOpen(p)||(p.closed_at&&Date.now()-Date.parse(p.closed_at)<14*864e5)):[];
   $('tlist').innerHTML=
     (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
+    (back.length?sech('Gerade zurück',hasTc?'Kosten teilen':'Letzte Reise',back.length)+back.map(t=>miniTicket(t,true)).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
     fold('bl',sech('Geblockt','Termine ohne Ziel',bl.length),bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
     fold('arch',sech('Archiv','Vergangene Reisen',past.length),past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>')+
-    (!up.length&&!past.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
+    (!up.length&&!past.length&&!back.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     '';
   placeLoad();
   const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
@@ -851,7 +858,11 @@ const qtTiles=t=>{
     const o=qtGet(p.id)||{};
     if(!o.d)return btile({...base,v:o.err?'–':'…',s:o.err?'Gerade nicht erreichbar':p.n});
     const op=o.d.rides.filter(r=>r.o);
-    if(!op.length)return btile({...base,v:'Zu',s:'Gerade geschlossen'});
+    if(!op.length){
+      /* Vor dem Reisetag ist „Zu“ missverständlich: zeigen, ab wann es live wird */
+      const pd=p.d||(t.start||'').slice(0,10);
+      if(pd&&dayKey(Date.now())<pd)return btile({...base,v:shortDay(pd),s:'Live am Reisetag'});
+      return btile({...base,v:'Zu',s:'Gerade geschlossen'})}
     const avg=Math.round(op.reduce((a,r)=>a+r.w,0)/op.length);
     return btile({...base,v:`Ø ${avg} Min`,s:`${op.length} offen · Stand ${hm(o.d.updated)}`});
   });
@@ -868,7 +879,7 @@ const renderWarte=()=>{
   else{
     const op=o.d.rides.filter(r=>r.o).sort((a,b)=>(QASC?a.w-b.w:b.w-a.w)||a.n.localeCompare(b.n)),cl=o.d.rides.filter(r=>!r.o).sort((a,b)=>a.n.localeCompare(b.n));
     const row=r=>`<div class="wr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small></span>`:''}</div>`;
-    body=(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}</div>`)+
+    body=(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}${(()=>{const pd=p.d||(T.start||'').slice(0,10);return pd&&dayKey(Date.now())<pd?` Am Reisetag (${shortDay(pd)}) siehst du hier die Wartezeiten live.`:''})()}</div>`)+
       (cl.length&&op.length?`<h2>Geschlossen · ${cl.length}</h2><div class="wl">${cl.map(row).join('')}</div>`:'');
   }
   const sortb=o.d&&o.d.rides.some(r=>r.o)?`<button type="button" class="wsort" data-qsort aria-label="Sortierung umdrehen">${QASC?'Kürzeste zuerst ↑':'Längste zuerst ↓'}</button>`:'';
@@ -902,7 +913,10 @@ const whoOf=it=>String(it[4]||'').split(/\s*(?:,|&|\bund\b)\s*/i).map(x=>x.trim(
 const isMe=n=>{if(!ME||!ME.name)return false;const me=ME.name.trim().toLowerCase();n=n.toLowerCase();return me===n||me.startsWith(n+' ')};
 const forMe=it=>{const w=whoOf(it);if(!w.length||!ME||!ME.name)return true;return w.some(isMe)};
 /* Etikett im Ablauf: eigener Name wird zu „du“ und steht vorne */
-const whoTxt=w=>{const m=w.filter(isMe),o=w.filter(n=>!isMe(n));return (m.length?['du']:[]).concat(o).join(' & ')};
+const whoTxt=w=>{const m=w.filter(isMe),o=w.filter(n=>!isMe(n)),a=(m.length?['du']:[]).concat(o);
+  /* Kurz halten: ab 4 Leuten mit dir „ihr 4“, sonst „du, Janek & Malte“ */
+  if(m.length&&a.length>=4)return 'ihr '+a.length;
+  return a.length>2?a.slice(0,-1).join(', ')+' & '+a[a.length-1]:a.join(' & ')};
 /* Google-Maps-Suchlink -> Routenlink (öffnet direkt die Navigation) */
 const MAPS=/google\.[a-z.]+\/maps|maps\.app\.goo|maps\.apple/i;
 const navUrl=u=>{if(!u||!MAPS.test(u))return '';try{const x=new URL(u),q=x.searchParams.get('query')||x.searchParams.get('q');if(q)return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)}catch(e){}return u};
@@ -952,7 +966,7 @@ const staysHTML=t=>{
     const when=stayWhen(l);
     const times=[s.ci?'Check-in ab '+s.ci:'',s.co?'Check-out bis '+s.co:''].filter(Boolean).join(' · ');
     const tonight=now&&l.includes(now);
-    return `<div class="stay"><a class="sh" href="#${esc(t.id)}-hotel-${gi}">${ico('bed')}<span><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small>${times?`<small>${esc(times)}</small>`:''}</span>${tonight?'<span class="tg">Heute Nacht</span>':''}${CHEV}</a>
+    return `<div class="stay"><a class="sh" href="#${esc(t.id)}-hotel-${gi}">${ico('bed')}<span>${tonight?'<span class="tg">Heute Nacht</span>':''}<b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small>${times?`<small>${esc(times)}</small>`:''}</span>${CHEV}</a>
       <div class="sa"><a href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation</a>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a>`:''}</div></div>`}).join('')+'</div>';
 };
 /* Links stehen jetzt unten auf der Reise-Seite (kein eigener Reiter mehr). Tricount steht schon oben. */
@@ -1027,12 +1041,12 @@ const pollSub=p=>{
   const o=optsOf(p.id),w=p.closed_at&&o.find(x=>x.id===p.winner),b=p.block_id!=null&&BLOCKS.find(x=>x.id===p.block_id);
   if(w)return 'Ergebnis: '+optLabel(w)[0];
   if(!pollOpen(p))return 'Beendet';
-  return [b?spanTxt(b.from,b.to):o.length+' Möglichkeiten',p.ends_at?'bis '+untilTxt(p):''].filter(Boolean).join(' · ');
+  return b?spanTxt(b.from,b.to):o.length+' Möglichkeiten';
 };
 const pollRow=p=>{
   const mine=optsOf(p.id).some(x=>MYV[x.id]!=null);
   const badge=p.closed_at?'<span class="badge">Ergebnis</span>':!pollOpen(p)?'<span class="badge">Beendet</span>':mine?'<span class="badge">Abgestimmt</span>':'<span class="badge a">Abstimmen</span>';
-  return `<a class="arow prow" href="#umfrage-${p.id}">${ico('vote')}<span class="main"><b>${esc(p.title)}</b><small>${esc(pollSub(p))}</small></span>${badge}${CHEV}</a>`;
+  return `<a class="arow prow" href="#umfrage-${p.id}">${ico('vote')}<span class="main"><b>${esc(p.title)}</b><small>${esc(pollSub(p))}</small>${pollOpen(p)&&!p.closed_at&&p.ends_at?`<small>Abstimmen bis ${esc(untilTxt(p))}</small>`:''}</span>${badge}${CHEV}</a>`;
 };
 const renderPoll=()=>{
   const p=POLLS.find(x=>x.id===PID);if(!p)return;
@@ -1131,10 +1145,14 @@ const showDay=i=>{
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
     const inner=`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
     const cls=[mine?'':'other',cur<0?'':k<cur?'done':k===cur?'now':''].filter(Boolean).join(' ');
+    /* Verweist ein Punkt auf die Ideen (z. B. „eine Idee von der Liste“), direkt dorthin springen */
+    const ii=!x[3]&&!d.idea&&/\bIdee/i.test(x[1]+' '+(x[2]||''))?T.days.findIndex(y=>y.idea):-1;
+    if(ii>=0)return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}><button type="button" class="ev" data-idea="${ii}">${inner}<span class="map">Ideen ansehen →</span></button></li>`;
     return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
   }).join('')+(()=>{const s=d.d&&stayOn(T,d.d);return s?`<li class="night"><a class="ev" href="${esc(stayNav(s))}" target="_blank" rel="noopener"><span class="t">Übernachtung</span><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<span class="map">Navigation →</span></a></li>`:''})();
 };
 $('pseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PALL=b.dataset.all==='1';try{localStorage.setItem('rt-plan-all',PALL?'1':'0')}catch(err){}showDay(DAYI)});
+$('tl').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){showDay(+b.dataset.idea);document.querySelector('main').scrollTop=0;window.scrollTo(0,0)}});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
 /* Während der Reise startet der Ablauf beim heutigen Tag */
 const planDay=t=>{if(state(t).k!=='now')return 0;const i=t.days.findIndex(d=>d.d===dayKey(Date.now()));return i<0?0:i};
@@ -1453,7 +1471,10 @@ const rangeTxt=(a,b)=>a===b?fmt(a,{weekday:'long',day:'numeric',month:'long',yea
   `${fmt(a,{day:'numeric',month:'long'})} – ${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`;
 const CROWN='<svg class="crown" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 14 1 4l5 4 4-7 4 7 5-4-1 10z"/></svg>';
 let VIPG=false;
-const vipGag=()=>{if(VIPG||!ME||!/vip/i.test(ME.rank||''))return;VIPG=true;if(Math.random()<.15)setTimeout(()=>toast('VIP-Lounge heute geschlossen'),1500)};
+const vipGag=()=>{if(VIPG||!ME||!/vip/i.test(ME.rank||''))return;VIPG=true;
+  /* Nicht beim ersten Start: da kommt das Willkommen, und der Gag wirkt wie eine Fehlermeldung */
+  let seen=null;try{seen=localStorage.getItem('rt-welcome-'+(MEMAIL||ME.name))}catch(e){}if(!seen)return;
+  if(Math.random()<.15)setTimeout(()=>{if(!document.querySelector('.wel'))toast('VIP-Lounge heute geschlossen')},1500)};
 let LTAP=0,LT=0,INV=0;
 /* Kopfstand auf dem Ablauf: Handy umdrehen */
 addEventListener('deviceorientation',e=>{if(e.beta==null||!$('v-plan').classList.contains('on'))return;
