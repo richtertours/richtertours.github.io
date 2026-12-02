@@ -2301,7 +2301,7 @@ $('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.
 let STATS=null,SYEAR='alle',SMISS=false,SFLO=false,SWHO='alle';
 const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn'};
 const cName=c=>CN[c]||c;
-const AP={DUS:'Düsseldorf',CGN:'Köln/Bonn',DTM:'Dortmund',NRN:'Weeze',FRA:'Frankfurt',MAD:'Madrid',SVQ:'Sevilla',BCN:'Barcelona',BGY:'Bergamo',NYO:'Stockholm Skavsta',ARN:'Stockholm Arlanda',GOT:'Göteborg',KTW:'Kattowitz',VIE:'Wien',HEL:'Helsinki',MAN:'Manchester',DXB:'Dubai',DUB:'Dublin',LHR:'London Heathrow',BHX:'Birmingham'};
+const AP={DUS:'Düsseldorf',CGN:'Köln/Bonn',DTM:'Dortmund',NRN:'Weeze',FRA:'Frankfurt',MAD:'Madrid',SVQ:'Sevilla',BCN:'Barcelona',BGY:'Bergamo',NYO:'Stockholm Skavsta',ARN:'Stockholm Arlanda',GOT:'Göteborg',KTW:'Kattowitz',VIE:'Wien',HEL:'Helsinki',MAN:'Manchester',DXB:'Dubai',DUB:'Dublin',LHR:'London Heathrow',BHX:'Birmingham',SZY:'Olsztyn'};
 const apN=c=>AP[c]||c;
 const sDays=t=>Math.round((Date.parse(t.end_date)-Date.parse(t.start_date))/864e5)+1;
 const sDate=t=>{const a=t.start_date.split('-'),b=t.end_date.split('-'),d=x=>+x[2]+'.'+(+x[1])+'.';return t.start_date===t.end_date?d(a):(a[1]===b[1]?+a[2]+'.–'+d(b):d(a)+'–'+d(b))};
