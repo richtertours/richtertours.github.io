@@ -624,7 +624,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 <section class="view" id="v-stats">
   <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
   <h1>Statistik</h1>
-  <p class="sub">Unsere Touren seit 2016 · nur für dich sichtbar</p>
+  <p class="sub">Unsere Touren seit 2016</p>
   <div id="sbody"><p class="hintx">Lädt …</p></div>
 </section>
 
@@ -787,7 +787,7 @@ const renderList=()=>{
   vipGag();
   $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
     (ME&&ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
-    (ME&&ME.is_admin?`<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>`:'')+
+    (ME&&(ME.is_admin||STAT_OK)?`<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>`:'')+
     `<div class="mrow" id="pushrow"></div>${wantsApk()?`<a class="mrow" href="RichterTours.apk" download data-apk><span>Android-App installieren</span>${chev}</a>`:''}
     <button class="mrow" type="button" id="pwtog"><span>Passwort ändern</span>${chev}</button>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
@@ -1310,7 +1310,7 @@ const route=()=>{
     clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
   if(EDH&&h!==EDH){EDH=null;if(EDK)EDK.dirty=0}
   if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
-  if(h==='statistik'){if(!ME.is_admin){location.replace('#trips');return}showView('stats');loadStats();return}
+  if(h==='statistik'){if(!ME.is_admin&&!STAT_OK){statCheck().then(ok=>{if(ok)route();else location.replace('#trips')});return}showView('stats');loadStats();return}
   const pm=h.match(/^umfrage-(\d+)$/);
   if(pm){PID=+pm[1];
     if(!HASPOLL||!POLLS.some(p=>p.id===PID)){
@@ -1350,6 +1350,8 @@ const setData=d=>{
   POLLS=d.polls||[];POPTS=d.popts||[];MYV=d.myv||{};HASPOLL=!!d.hp;
   byStart=[...TRIPS].sort((a,b)=>atISO(a.start)-atISO(b.start));
   if(T&&!TRIPS.includes(T))T=null;
+  if(STAT_WHO!==MEMAIL){STAT_WHO=MEMAIL;STATS=null;STAT_OK=false;STAT_CK=null;SWHO='alle'}
+  if(ME&&!ME.is_admin&&!STAT_CK)statCheck().then(ok=>{if(ok)try{renderList()}catch(e){}});
 };
 const readCache=()=>{try{return JSON.parse(localStorage.getItem(CACHE)||'null')}catch(e){return null}};
 const writeCache=d=>{try{d?localStorage.setItem(CACHE,JSON.stringify(d)):localStorage.removeItem(CACHE)}catch(e){}};
@@ -2298,7 +2300,9 @@ $('eform').addEventListener('click',e=>{
 
 $('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.pubNext=true;EDK.dirty=1;$('esave').click()});
 /* ===== Statistik (nur Admin, Tabelle stat_tours) ===== */
-let STATS=null,SYEAR='alle',SMISS=false,SFLO=false,SWHO='alle';
+let STATS=null,SYEAR='alle',SMISS=false,SFLO=false,SWHO='alle',STAT_OK=false,STAT_CK=null,STAT_WHO=null;
+/* Statistik für Nicht-Admins nur, wenn die Datenbank (RLS) Zeilen liefert */
+const statCheck=()=>STAT_CK||(STAT_CK=(async()=>{try{const r=await sb.from('stat_tours').select('id',{count:'exact',head:true});STAT_OK=!r.error&&(r.count||0)>0}catch(e){STAT_OK=false}return STAT_OK})());
 const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn'};
 const cName=c=>CN[c]||c;
 const AP={DUS:'Düsseldorf',CGN:'Köln/Bonn',DTM:'Dortmund',NRN:'Weeze',FRA:'Frankfurt',MAD:'Madrid',SVQ:'Sevilla',BCN:'Barcelona',BGY:'Bergamo',NYO:'Stockholm Skavsta',ARN:'Stockholm Arlanda',GOT:'Göteborg',KTW:'Kattowitz',VIE:'Wien',HEL:'Helsinki',MAN:'Manchester',DXB:'Dubai',DUB:'Dublin',LHR:'London Heathrow',BHX:'Birmingham',SZY:'Olsztyn'};
@@ -2314,7 +2318,7 @@ const loadStats=async()=>{
 const sRank=(m,max,sub,n)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,n||5);if(!a.length)return '';const top=a[0][1];
   return '<div class="sc">'+a.map(([k,v],i)=>`<div class="srow"><span class="srk">${i+1}</span><div class="snm"><b>${esc(k)}</b>${sub?`<small>${esc(sub(k))}</small>`:''}<div class="str"><i style="width:${Math.max(4,Math.round(v/top*100))}%"></i></div></div><span class="sct">${v}</span></div>`).join('')+'</div>'};
 const renderStats=()=>{
-  const all=STATS||[],years=[...new Set(all.map(t=>t.start_date.slice(0,4)))].sort().reverse();
+  const all=(STATS||[]).filter(t=>isAdm()||!(t.data&&t.data.skip)),years=[...new Set(all.map(t=>t.start_date.slice(0,4)))].sort().reverse();
   if(SYEAR!=='alle'&&!years.includes(SYEAR))SYEAR='alle';
   const inP=t=>SWHO==='alle'||(t.companions||[]).includes(SWHO),inY=all.filter(t=>(SYEAR==='alle'||t.start_date.startsWith(SYEAR))&&inP(t)),use=inY.filter(t=>!(t.data&&t.data.skip));
   const parks=new Map(),lands=new Map(),pc=new Map(),with_=new Map();let days=0;
@@ -2325,7 +2329,9 @@ const renderStats=()=>{
   const km=use.reduce((n,t)=>n+(t.km||0),0),withP=use.filter(t=>(t.parks||[]).length).length,parkVisits=use.reduce((n,t)=>n+(t.parks||[]).length,0);
   let h='<div class="sy" role="group" aria-label="Jahr">'+['alle',...years].map(y=>`<button type="button" data-sy="${y}" aria-pressed="${y===SYEAR}">${y==='alle'?'Alle Jahre':y}</button>`).join('')+'</div>';
   {const pm=new Map();all.forEach(t=>{if(!(t.data&&t.data.skip))(t.companions||[]).forEach(n=>pm.set(n,(pm.get(n)||0)+1))});const pn=[...pm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(x=>x[0]);
-   if(pn.length>1)h+='<div class="sy swho" role="group" aria-label="Wer war dabei">'+['alle',...pn].map(n=>`<button type="button" data-sw="${esc(n)}" aria-pressed="${n===SWHO}">${n==='alle'?'Alle':esc(n)}</button>`).join('')+'</div>'}
+   const meN=ME&&ME.name?pn.find(n=>isMe(n)):null;
+   if(isAdm()){if(pn.length>1)h+='<div class="sy swho" role="group" aria-label="Wer war dabei">'+['alle',...pn].map(n=>`<button type="button" data-sw="${esc(n)}" aria-pressed="${n===SWHO}">${n==='alle'?'Alle':esc(n)}</button>`).join('')+'</div>'}
+   else if(meN)h+='<div class="sy swho" role="group" aria-label="Welche Reisen">'+[['alle','Alle Reisen'],[meN,'Nur meine']].map(([v,l])=>`<button type="button" data-sw="${esc(v)}" aria-pressed="${v===SWHO}">${l}</button>`).join('')+'</div>'}
   h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
   if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
     h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
@@ -2342,18 +2348,18 @@ const renderStats=()=>{
     const rows=ft.map(t=>`<div class="srow"><span class="sdt">${sDate(t)}${SYEAR==='alle'?'<br>'+t.start_date.slice(0,4):''}</span><div class="snm"><b>${esc(t.title)}</b>${t.data.flights.map(f=>{const x=[f.airline?esc(f.airline)+(f.nr?' '+esc(f.nr):''):'',f.ab?esc(f.ab)+(f.an?'–'+esc(f.an):''):f.dauer?esc(f.dauer.replace(/^0/,''))+' h':'',f.typ?esc(f.typ):''].filter(Boolean).join(' · ');return `<div class="sfx"><small>${esc(apN(f.von))} → ${esc(apN(f.nach))} · ${(f.km||0).toLocaleString('de-DE')} km</small>${x?`<small class="sfa">${x}</small>`:''}</div>`}).join('')}</div></div>`).join('');
     h+=`<div class="slab">Flüge</div><div class="sc sfl"><details id="sflx"${SFLO?' open':''}><summary><div class="sfs"><div><b>${fl.length}</b><span>Flüge</span></div><div><b>${fkm.toLocaleString('de-DE')}</b><span>km in der Luft</span></div><div><b>${ft.length}</b><span>Flugreisen</span></div></div><span class="sfm">${SFLO?'Weniger':'Alle Flüge'}<svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg></span></summary>${alh}<div class="stl">${rows}</div></details></div>`}
   const list=inY.filter(t=>!SMISS||!(t.parks||[]).length&&!(t.data&&t.data.skip)&&!isEv(t)).slice().reverse();
-  h+=`<div class="slab">Alle Touren${miss?`<button type="button" data-smiss>${SMISS?'Alle zeigen':miss+' ohne Parks'}</button>`:''}</div>`;
+  h+=`<div class="slab">Alle Touren${miss&&isAdm()?`<button type="button" data-smiss>${SMISS?'Alle zeigen':miss+' ohne Parks'}</button>`:''}</div>`;
   const groups=new Map();list.forEach(t=>{const y=t.start_date.slice(0,4);if(!groups.has(y))groups.set(y,[]);groups.get(y).push(t)});
   if(!list.length)h+='<p class="hintx">Keine Touren.</p>';
   groups.forEach((ts,y)=>{h+=`<div class="syr">${y}<small>${ts.filter(t=>!(t.data&&t.data.skip)).length} Touren</small></div><div class="sc stl">`+ts.map(t=>{const sk=t.data&&t.data.skip,ps=t.parks||[];
-    const sub=[ps.length?ps.join(', '):isEv(t)?'Event':'<span class="miss">Parks fehlen</span>',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':'',(()=>{const w=(t.companions||[]).filter(n=>!isMe(n));return w.length?'mit '+esc(w.join(', ')):''})(),(t.data&&t.data.flights&&t.data.flights.length)?'Flug':''].filter(Boolean).join(' · ');
+    const sub=[ps.length?ps.join(', '):isEv(t)?'Event':isAdm()?'<span class="miss">Parks fehlen</span>':'',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':'',(()=>{const w=(t.companions||[]).filter(n=>!isMe(n));return w.length?'mit '+esc(w.join(', ')):''})(),(t.data&&t.data.flights&&t.data.flights.length)?'Flug':''].filter(Boolean).join(' · ');
     return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small>${t.note?`<small class="snote">${esc(t.note)}</small>`:''}</div></summary>
-      <div class="sed"><label>Parks (mit Komma trennen)<input type="text" data-sf="parks" value="${esc(ps.join(', '))}" placeholder="z. B. Efteling, Toverland"></label>
+      ${isAdm()?`<div class="sed"><label>Parks (mit Komma trennen)<input type="text" data-sf="parks" value="${esc(ps.join(', '))}" placeholder="z. B. Efteling, Toverland"></label>
       <label>Länder (Kürzel, z. B. NL, BE)<input type="text" data-sf="countries" value="${esc((t.countries||[]).join(', '))}"></label>
       <label>Wer war dabei<input type="text" data-sf="companions" value="${esc((t.companions||[]).join(', '))}" placeholder="z. B. Rene, Malte"></label>
       <label class="ck"><input type="checkbox" data-sf="skip" ${sk?'checked':''}>Zählt nicht als Tour</label>
       <label class="ck"><input type="checkbox" data-sf="event" ${isEv(t)?'checked':''}>Event ohne Parks (Convention, Messe …)</label>
-      <button class="btn" type="button" data-ssave>Speichern</button></div></details>`}).join('')+'</div>'});
+      <button class="btn" type="button" data-ssave>Speichern</button></div>`:''}</details>`}).join('')+'</div>'});
   $('sbody').innerHTML=h;
   const on=document.querySelector('.sy [aria-pressed=true]');if(on&&SYEAR!=='alle')on.parentNode.scrollLeft=on.offsetLeft-16;
   const ow=document.querySelector('.sy.swho [aria-pressed=true]');if(ow&&SWHO!=='alle')ow.parentNode.scrollLeft=ow.offsetLeft-16;
@@ -2362,7 +2368,7 @@ $('sbody').addEventListener('click',async e=>{
   const y=e.target.closest('[data-sy]');if(y){SYEAR=y.dataset.sy;SMISS=false;renderStats();return}
   const w=e.target.closest('[data-sw]');if(w){SWHO=w.dataset.sw;SMISS=false;renderStats();return}
   if(e.target.closest('[data-smiss]')){SMISS=!SMISS;renderStats();return}
-  const b=e.target.closest('[data-ssave]');if(!b)return;
+  const b=e.target.closest('[data-ssave]');if(!b||!isAdm())return;
   const d=b.closest('details'),id=+d.dataset.sid,t=STATS.find(x=>x.id===id);if(!t)return;
   const f=k=>d.querySelector(`[data-sf="${k}"]`),lst=k=>f(k).value.split(',').map(x=>x.trim()).filter(Boolean);
   const row={parks:[...new Set(lst('parks'))],countries:[...new Set(lst('countries').map(x=>x.toUpperCase()))],companions:[...new Set(lst('companions'))],data:{...(t.data||{}),skip:f('skip').checked||undefined,event:f('event').checked||undefined}};
