@@ -2375,8 +2375,9 @@ const renderStats=()=>{
    if(isAdm()){if(pn.length>1)h+='<div class="sy swho" role="group" aria-label="Wer war dabei">'+['alle',...pn].map(n=>`<button type="button" data-sw="${esc(n)}" aria-pressed="${n===SWHO}">${n==='alle'?'Alle':esc(n)}</button>`).join('')+'</div>'}
    else if(meN)h+='<div class="sy swho" role="group" aria-label="Welche Reisen">'+[['alle','Alle Reisen'],[meN,'Nur meine']].map(([v,l])=>`<button type="button" data-sw="${esc(v)}" aria-pressed="${v===SWHO}">${l}</button>`).join('')+'</div>'}
   {const wy=SYEAR!=='alle'?SYEAR:years.find(y=>all.some(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)));
-   /* Wrapped vorerst nur für Admin (Janek 2.12.2026), auch wenn die Statistik für alle freigeschaltet wird */
-   if(isAdm()&&wy&&use.length+(SYEAR==='alle'?1:0)>0)h+=`<button type="button" class="swr" data-wr="${wy}"><span><b>Wrapped ${wy}</b><small>${wrWho(SWHO).s} als Story</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`}
+   /* Wrapped vorerst nur für Admin (Janek 2.12.2026), auch wenn die Statistik für alle freigeschaltet wird.
+      Zurückgestellt (Janek 2.12.2026): WRAPPED_AN auf true setzen, um die Karte wieder zu zeigen. */
+   if(WRAPPED_AN&&isAdm()&&wy&&use.length+(SYEAR==='alle'?1:0)>0)h+=`<button type="button" class="swr" data-wr="${wy}"><span><b>Wrapped ${wy}</b><small>${wrWho(SWHO).s} als Story</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`}
   h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
   if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
     h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
@@ -2424,7 +2425,7 @@ $('sbody').addEventListener('click',async e=>{
   catch(x){b.disabled=false;toast('Speichern hat nicht geklappt')}
 });
 /* ===== RichterTours Wrapped: Jahresrückblick als Story (Daten aus stat_tours) ===== */
-let WR=null;
+let WR=null;const WRAPPED_AN=false;
 const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const wrGen=n=>/[sßxz]$/i.test(n)?n+'’':n+'s';
 const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein Jahr'}:{a:wrGen(w),s:wrGen(w)+' Jahr'};
