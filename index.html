@@ -484,6 +484,45 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .wel .btn{margin:0}
 .wel ol{margin:0 0 6px;padding-left:20px;color:var(--mute);font-size:15px;display:grid;gap:6px}.wel ol b{color:var(--ink)}
 .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:22px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;text-align:center;line-height:1.35;box-sizing:border-box}
+
+/* Statistik (nur Admin) */
+.sy{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:0 16px}
+.sy::-webkit-scrollbar{display:none}
+.sy button{flex:none;border:0;border-radius:99px;background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 15px;height:38px;cursor:pointer}
+.sy button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sc{background:var(--card);border-radius:22px;padding:18px}
+.sbig{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}
+.sbig b{display:block;font:700 30px/1 Unbounded,Inter,sans-serif;letter-spacing:-.03em}
+.sbig span{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.slab{display:flex;justify-content:space-between;align-items:baseline;color:var(--mute);font-size:15px;margin:24px 4px 10px}
+.slab small{font-size:13px}
+.slab button{border:0;background:none;color:var(--acc);font:600 13px Inter,sans-serif;cursor:pointer;padding:0}
+.sbars{display:flex;align-items:flex-end;gap:6px;height:130px}
+.sbars div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%}
+.sbars i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--sep);min-height:3px}
+.sbars .on i{background:var(--acc)}
+.sbars b{font-size:11px;font-weight:600}.sbars em{font-style:normal;font-size:11px;color:var(--mute)}
+.srow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--sep)}
+.srow:first-child{border-top:0;padding-top:0}.srow:last-child{padding-bottom:0}
+.srk{width:18px;color:var(--mute);font-weight:600;font-size:13px;flex:none}
+.snm{flex:1;min-width:0}.snm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snm small{color:var(--mute);font-size:13px}
+.str{height:5px;border-radius:9px;background:var(--sep);margin-top:6px;overflow:hidden}.str i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.sct{min-width:24px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.syr{font:700 15px Unbounded,Inter,sans-serif;margin:24px 4px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.syr small{font:400 13px Inter,sans-serif;color:var(--mute)}
+.stl details{border-top:1px solid var(--sep)}.stl details:first-child{border-top:0}
+.stl summary{list-style:none;display:flex;gap:12px;align-items:center;padding:11px 0;cursor:pointer}
+.stl summary::-webkit-details-marker{display:none}
+.stl details:first-child summary{padding-top:0}.stl details:last-child:not([open]) summary{padding-bottom:0}
+.sdt{width:78px;flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.snm .miss{color:var(--acc)}
+.stl details.skip .snm b{color:var(--mute);text-decoration:line-through}
+.sed{display:grid;gap:10px;padding:2px 0 14px 90px}
+.sed label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
+.sed input[type=text]{font:15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:12px;height:42px;padding:0 12px;width:100%}
+.sed .ck{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;color:var(--ink)}
+.sed .btn{height:42px;font-size:15px;margin:0}
+@media (max-width:380px){.sed{padding-left:0}}
 </style>
 </head>
 <body>
@@ -573,6 +612,13 @@ a.btn{display:grid;place-content:center;text-decoration:none}
   <h1 id="uh"></h1>
   <p class="sub" id="us"></p>
   <div id="ubody"></div>
+</section>
+
+<section class="view" id="v-stats">
+  <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
+  <h1>Statistik</h1>
+  <p class="sub">Unsere Touren seit 2016 · nur für dich sichtbar</p>
+  <div id="sbody"><p class="hintx">Lädt …</p></div>
 </section>
 
 <section class="view" id="v-plan">
@@ -734,6 +780,7 @@ const renderList=()=>{
   vipGag();
   $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
     (ME&&ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
+    (ME&&ME.is_admin?`<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>`:'')+
     `<div class="mrow" id="pushrow"></div>${wantsApk()?`<a class="mrow" href="RichterTours.apk" download data-apk><span>Android-App installieren</span>${chev}</a>`:''}
     <button class="mrow" type="button" id="pwtog"><span>Passwort ändern</span>${chev}</button>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
@@ -1256,6 +1303,7 @@ const route=()=>{
     clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
   if(EDH&&h!==EDH){EDH=null;if(EDK)EDK.dirty=0}
   if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
+  if(h==='statistik'){if(!ME.is_admin){location.replace('#trips');return}showView('stats');loadStats();return}
   const pm=h.match(/^umfrage-(\d+)$/);
   if(pm){PID=+pm[1];
     if(!HASPOLL||!POLLS.some(p=>p.id===PID)){
@@ -2242,6 +2290,65 @@ $('eform').addEventListener('click',e=>{
 });
 
 $('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.pubNext=true;EDK.dirty=1;$('esave').click()});
+/* ===== Statistik (nur Admin, Tabelle stat_tours) ===== */
+let STATS=null,SYEAR='alle',SMISS=false;
+const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn'};
+const cName=c=>CN[c]||c;
+const sDays=t=>Math.round((Date.parse(t.end_date)-Date.parse(t.start_date))/864e5)+1;
+const sDate=t=>{const a=t.start_date.split('-'),b=t.end_date.split('-'),d=x=>+x[2]+'.'+(+x[1])+'.';return t.start_date===t.end_date?d(a):(a[1]===b[1]?+a[2]+'.–'+d(b):d(a)+'–'+d(b))};
+const loadStats=async()=>{
+  if(STATS){renderStats();return}
+  try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=r.data||[];renderStats()}
+  catch(e){$('sbody').innerHTML='<p class="hintx">Konnte die Statistik nicht laden. Bitte später nochmal.</p>'}
+};
+const sRank=(m,max,sub,n)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,n||5);if(!a.length)return '';const top=a[0][1];
+  return '<div class="sc">'+a.map(([k,v],i)=>`<div class="srow"><span class="srk">${i+1}</span><div class="snm"><b>${esc(k)}</b>${sub?`<small>${esc(sub(k))}</small>`:''}<div class="str"><i style="width:${Math.max(4,Math.round(v/top*100))}%"></i></div></div><span class="sct">${v}</span></div>`).join('')+'</div>'};
+const renderStats=()=>{
+  const all=STATS||[],years=[...new Set(all.map(t=>t.start_date.slice(0,4)))].sort().reverse();
+  if(SYEAR!=='alle'&&!years.includes(SYEAR))SYEAR='alle';
+  const inY=all.filter(t=>SYEAR==='alle'||t.start_date.startsWith(SYEAR)),use=inY.filter(t=>!(t.data&&t.data.skip));
+  const parks=new Map(),lands=new Map(),pc=new Map(),with_=new Map();let days=0;
+  use.forEach(t=>{days+=sDays(t);new Set(t.parks).forEach(p=>parks.set(p,(parks.get(p)||0)+1));(t.countries||[]).forEach(c=>lands.set(cName(c),(lands.get(cName(c))||0)+1));
+    (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>with_.set(n,(with_.get(n)||0)+1))});
+  const miss=use.filter(t=>!(t.parks||[]).length).length;
+  let h='<div class="sy" role="group" aria-label="Jahr">'+['alle',...years].map(y=>`<button type="button" data-sy="${y}" aria-pressed="${y===SYEAR}">${y==='alle'?'Alle Jahre':y}</button>`).join('')+'</div>';
+  h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div></div>`;
+  if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
+    h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
+  else{const mo=Array.from({length:12},(_,i)=>use.filter(t=>+t.start_date.slice(5,7)===i+1).length),mx=Math.max(1,...mo);
+    h+='<div class="slab">Touren pro Monat</div><div class="sc"><div class="sbars">'+mo.map((n,i)=>`<div class="${n&&n===mx?'on':''}"><b>${n||''}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${'JFMAMJJASOND'[i]}</em></div>`).join('')+'</div></div>'}
+  if(parks.size)h+='<div class="slab">Meiste Besuche<small>Touren</small></div>'+sRank(parks,0,k=>cName(pc.get(k)||''));
+  if(lands.size)h+='<div class="slab">Länder<small>Touren</small></div>'+sRank(lands,0,null,6);
+  if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
+  const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
+  if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
+  const list=inY.filter(t=>!SMISS||!(t.parks||[]).length&&!(t.data&&t.data.skip)).slice().reverse();
+  h+=`<div class="slab">Alle Touren${miss?`<button type="button" data-smiss>${SMISS?'Alle zeigen':miss+' ohne Parks'}</button>`:''}</div>`;
+  const groups=new Map();list.forEach(t=>{const y=t.start_date.slice(0,4);if(!groups.has(y))groups.set(y,[]);groups.get(y).push(t)});
+  if(!list.length)h+='<p class="hintx">Keine Touren.</p>';
+  groups.forEach((ts,y)=>{h+=`<div class="syr">${y}<small>${ts.filter(t=>!(t.data&&t.data.skip)).length} Touren</small></div><div class="sc stl">`+ts.map(t=>{const sk=t.data&&t.data.skip,ps=t.parks||[];
+    const sub=[ps.length?ps.join(', '):'<span class="miss">Parks fehlen</span>',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':''].filter(Boolean).join(' · ');
+    return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small></div></summary>
+      <div class="sed"><label>Parks (mit Komma trennen)<input type="text" data-sf="parks" value="${esc(ps.join(', '))}" placeholder="z. B. Efteling, Toverland"></label>
+      <label>Länder (Kürzel, z. B. NL, BE)<input type="text" data-sf="countries" value="${esc((t.countries||[]).join(', '))}"></label>
+      <label>Mit wem<input type="text" data-sf="companions" value="${esc((t.companions||[]).join(', '))}" placeholder="z. B. Rene, Malte"></label>
+      <label class="ck"><input type="checkbox" data-sf="skip" ${sk?'checked':''}>Zählt nicht als Tour</label>
+      <button class="btn" type="button" data-ssave>Speichern</button></div></details>`}).join('')+'</div>'});
+  $('sbody').innerHTML=h;
+  const on=document.querySelector('.sy [aria-pressed=true]');if(on&&SYEAR!=='alle')on.parentNode.scrollLeft=on.offsetLeft-16;
+};
+$('sbody').addEventListener('click',async e=>{
+  const y=e.target.closest('[data-sy]');if(y){SYEAR=y.dataset.sy;SMISS=false;renderStats();return}
+  if(e.target.closest('[data-smiss]')){SMISS=!SMISS;renderStats();return}
+  const b=e.target.closest('[data-ssave]');if(!b)return;
+  const d=b.closest('details'),id=+d.dataset.sid,t=STATS.find(x=>x.id===id);if(!t)return;
+  const f=k=>d.querySelector(`[data-sf="${k}"]`),lst=k=>f(k).value.split(',').map(x=>x.trim()).filter(Boolean);
+  const row={parks:[...new Set(lst('parks'))],countries:[...new Set(lst('countries').map(x=>x.toUpperCase()))],companions:[...new Set(lst('companions'))],data:{...(t.data||{}),skip:f('skip').checked||undefined}};
+  if(!row.data.skip)delete row.data.skip;
+  b.disabled=true;
+  try{const r=await sb.from('stat_tours').update(row).eq('id',id);if(r.error)throw r.error;Object.assign(t,row);toast('Gespeichert');renderStats()}
+  catch(x){b.disabled=false;toast('Speichern hat nicht geklappt')}
+});
 window.addEventListener('hashchange',route);
 boot();
 }
