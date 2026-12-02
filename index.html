@@ -505,7 +505,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .srow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--sep)}
 .srow:first-child{border-top:0;padding-top:0}.srow:last-child{padding-bottom:0}
 .srk{width:18px;color:var(--mute);font-weight:600;font-size:13px;flex:none}
-.snm{flex:1;min-width:0}.snm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snm small{color:var(--mute);font-size:13px}
+.sfl .snm small{display:block}.snm{flex:1;min-width:0}.snm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snm small{color:var(--mute);font-size:13px}
 .str{height:5px;border-radius:9px;background:var(--sep);margin-top:6px;overflow:hidden}.str i{display:block;height:100%;background:var(--acc);border-radius:9px}
 .sct{min-width:24px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .syr{font:700 15px Unbounded,Inter,sans-serif;margin:24px 4px 10px;display:flex;justify-content:space-between;align-items:baseline}
@@ -2295,6 +2295,8 @@ $('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.
 let STATS=null,SYEAR='alle',SMISS=false;
 const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn'};
 const cName=c=>CN[c]||c;
+const AP={DUS:'Düsseldorf',CGN:'Köln/Bonn',DTM:'Dortmund',NRN:'Weeze',FRA:'Frankfurt',MAD:'Madrid',SVQ:'Sevilla',BCN:'Barcelona',BGY:'Bergamo',NYO:'Stockholm Skavsta',ARN:'Stockholm Arlanda',GOT:'Göteborg',KTW:'Kattowitz',VIE:'Wien',HEL:'Helsinki',MAN:'Manchester',DXB:'Dubai',DUB:'Dublin',LHR:'London Heathrow',BHX:'Birmingham'};
+const apN=c=>AP[c]||c;
 const sDays=t=>Math.round((Date.parse(t.end_date)-Date.parse(t.start_date))/864e5)+1;
 const sDate=t=>{const a=t.start_date.split('-'),b=t.end_date.split('-'),d=x=>+x[2]+'.'+(+x[1])+'.';return t.start_date===t.end_date?d(a):(a[1]===b[1]?+a[2]+'.–'+d(b):d(a)+'–'+d(b))};
 const loadStats=async()=>{
@@ -2325,12 +2327,15 @@ const renderStats=()=>{
   if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
   const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
   if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
+  const ft=use.filter(t=>t.data&&t.data.flights&&t.data.flights.length).reverse(),fl=ft.flatMap(t=>t.data.flights);
+  if(fl.length){const fkm=fl.reduce((n,f)=>n+(f.km||0),0);
+    h+=`<div class="slab">Flüge<small>${fl.length} Flüge · ${fkm.toLocaleString('de-DE')} km</small></div><div class="sc stl sfl">`+ft.map(t=>`<div class="srow"><span class="sdt">${sDate(t)}${SYEAR==='alle'?'<br>'+t.start_date.slice(0,4):''}</span><div class="snm"><b>${esc(t.title)}</b>${t.data.flights.map(f=>`<small>${esc(apN(f.von))} → ${esc(apN(f.nach))} · ${(f.km||0).toLocaleString('de-DE')} km</small>`).join('')}</div></div>`).join('')+'</div>'}
   const list=inY.filter(t=>!SMISS||!(t.parks||[]).length&&!(t.data&&t.data.skip)&&!isEv(t)).slice().reverse();
   h+=`<div class="slab">Alle Touren${miss?`<button type="button" data-smiss>${SMISS?'Alle zeigen':miss+' ohne Parks'}</button>`:''}</div>`;
   const groups=new Map();list.forEach(t=>{const y=t.start_date.slice(0,4);if(!groups.has(y))groups.set(y,[]);groups.get(y).push(t)});
   if(!list.length)h+='<p class="hintx">Keine Touren.</p>';
   groups.forEach((ts,y)=>{h+=`<div class="syr">${y}<small>${ts.filter(t=>!(t.data&&t.data.skip)).length} Touren</small></div><div class="sc stl">`+ts.map(t=>{const sk=t.data&&t.data.skip,ps=t.parks||[];
-    const sub=[ps.length?ps.join(', '):isEv(t)?'Event':'<span class="miss">Parks fehlen</span>',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':''].filter(Boolean).join(' · ');
+    const sub=[ps.length?ps.join(', '):isEv(t)?'Event':'<span class="miss">Parks fehlen</span>',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':'',(t.data&&t.data.flights&&t.data.flights.length)?'Flug':''].filter(Boolean).join(' · ');
     return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small>${t.note?`<small class="snote">${esc(t.note)}</small>`:''}</div></summary>
       <div class="sed"><label>Parks (mit Komma trennen)<input type="text" data-sf="parks" value="${esc(ps.join(', '))}" placeholder="z. B. Efteling, Toverland"></label>
       <label>Länder (Kürzel, z. B. NL, BE)<input type="text" data-sf="countries" value="${esc((t.countries||[]).join(', '))}"></label>
