@@ -530,6 +530,47 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .sed .ck{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;color:var(--ink)}
 .sed .btn{height:42px;font-size:15px;margin:0}
 @media (max-width:380px){.sed{padding-left:0}}
+/* RichterTours Wrapped (Jahresrückblick als Story) */
+.swr{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:22px;background:var(--acc);color:#fff;padding:16px 18px;margin:0 0 12px;text-align:left;cursor:pointer;font:inherit}
+.swr b{display:block;font:700 17px/1.2 Unbounded,Inter,sans-serif;letter-spacing:-.02em}
+.swr small{display:block;font-size:13px;opacity:.85;margin-top:3px}
+.swr span{flex:1;min-width:0}
+.swr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wr{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;animation:fade .2s;touch-action:manipulation}
+.wr.wa{background:var(--acc);color:#fff}
+.wr.wd{background:var(--ink);color:var(--bg)}
+.wrh{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box}
+.wrp{flex:1;display:flex;gap:4px}
+.wrp i{flex:1;height:3px;border-radius:3px;background:currentColor;opacity:.25;overflow:hidden;position:relative}
+.wrp i.done{opacity:1}
+.wrp i.on{opacity:1;background:color-mix(in srgb,currentColor 25%,transparent)}
+.wrp i.on b{position:absolute;inset:0 auto 0 0;width:100%;background:currentColor;animation:wrp 6.5s linear forwards}
+.wr.hold .wrp i.on b{animation-play-state:paused}
+@keyframes wrp{from{width:0}}
+.wrx{border:0;background:none;color:inherit;width:36px;height:36px;display:grid;place-content:center;cursor:pointer;margin-right:-8px}
+.wrx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.wrs{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px 28px calc(36px + env(safe-area-inset-bottom,0px));max-width:520px;width:100%;margin:0 auto;box-sizing:border-box;animation:in .3s;overflow:auto}
+.wrs .k{font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.wrs .n{font:700 clamp(76px,27vw,128px)/.9 Unbounded,Inter,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.wrs .n.m{font-size:clamp(48px,15vw,76px)}
+.wrs .l{font:700 24px/1.15 Unbounded,Inter,sans-serif;letter-spacing:-.02em}
+.wrs p{margin:0;font-size:17px;line-height:1.45;opacity:.85}
+.wrs p b{display:inline;opacity:1;font-weight:700}
+.wrl{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.wrl span{font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.wrl span em{font-style:normal;font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-left:6px;opacity:.7}
+.wrr{display:grid;gap:0}
+.wrr div{display:flex;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.wrr div:first-child{border-top:0}
+.wrr .i{font:700 15px Unbounded,Inter,sans-serif;opacity:.55;width:18px;flex:none}
+.wrr .t{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.3}
+.wrr .t small{display:block;font-size:14px;font-weight:400;opacity:.75;margin-top:2px}
+.wrr .c{font:700 22px Unbounded,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.wrg{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin:6px 0 4px}
+.wrg b{display:block;font:700 30px/1 Unbounded,Inter,sans-serif;letter-spacing:-.03em}
+.wrg span{display:block;font-size:13px;opacity:.75;margin-top:5px}
+.wrs .btn{margin:10px 0 0;background:#fff;color:var(--acc)}
+.wrt{font-size:12px;opacity:.6;text-align:center;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));margin-top:-24px}
 </style>
 </head>
 <body>
@@ -2332,6 +2373,9 @@ const renderStats=()=>{
    const meN=ME&&ME.name?pn.find(n=>isMe(n)):null;
    if(isAdm()){if(pn.length>1)h+='<div class="sy swho" role="group" aria-label="Wer war dabei">'+['alle',...pn].map(n=>`<button type="button" data-sw="${esc(n)}" aria-pressed="${n===SWHO}">${n==='alle'?'Alle':esc(n)}</button>`).join('')+'</div>'}
    else if(meN)h+='<div class="sy swho" role="group" aria-label="Welche Reisen">'+[['alle','Alle Reisen'],[meN,'Nur meine']].map(([v,l])=>`<button type="button" data-sw="${esc(v)}" aria-pressed="${v===SWHO}">${l}</button>`).join('')+'</div>'}
+  {const wy=SYEAR!=='alle'?SYEAR:years.find(y=>all.some(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)));
+   /* Wrapped vorerst nur für Admin (Janek 2.12.2026), auch wenn die Statistik für alle freigeschaltet wird */
+   if(isAdm()&&wy&&use.length+(SYEAR==='alle'?1:0)>0)h+=`<button type="button" class="swr" data-wr="${wy}"><span><b>Wrapped ${wy}</b><small>${wrWho(SWHO).s} als Story</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`}
   h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
   if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
     h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
@@ -2365,6 +2409,7 @@ const renderStats=()=>{
   const ow=document.querySelector('.sy.swho [aria-pressed=true]');if(ow&&SWHO!=='alle')ow.parentNode.scrollLeft=ow.offsetLeft-16;
 };
 $('sbody').addEventListener('click',async e=>{
+  const wb=e.target.closest('[data-wr]');if(wb&&isAdm()){wrOpen(wb.dataset.wr,SWHO);return}
   const y=e.target.closest('[data-sy]');if(y){SYEAR=y.dataset.sy;SMISS=false;renderStats();return}
   const w=e.target.closest('[data-sw]');if(w){SWHO=w.dataset.sw;SMISS=false;renderStats();return}
   if(e.target.closest('[data-smiss]')){SMISS=!SMISS;renderStats();return}
@@ -2377,6 +2422,75 @@ $('sbody').addEventListener('click',async e=>{
   try{const r=await sb.from('stat_tours').update(row).eq('id',id);if(r.error)throw r.error;Object.assign(t,row);toast('Gespeichert');renderStats()}
   catch(x){b.disabled=false;toast('Speichern hat nicht geklappt')}
 });
+/* ===== RichterTours Wrapped: Jahresrückblick als Story (Daten aus stat_tours) ===== */
+let WR=null;
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const wrGen=n=>/[sßxz]$/i.test(n)?n+'’':n+'s';
+const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein Jahr'}:{a:wrGen(w),s:wrGen(w)+' Jahr'};
+const nf=n=>Math.round(n).toLocaleString('de-DE');
+const wrSlides=(y,who)=>{
+  const ok=t=>!(t.data&&t.data.skip)&&(who==='alle'||(t.companions||[]).includes(who));
+  const all=(STATS||[]).filter(ok),T=all.filter(t=>t.start_date.startsWith(y)),prev=all.filter(t=>t.start_date<y+'-01-01');
+  const W=wrWho(who),S=[];
+  const now=new Date(),cur=+y===now.getFullYear();
+  S.push({c:'wa',h:`<span class="k">RichterTours Wrapped</span><span class="n">${y}</span><span class="l">${W.s} unterwegs.</span>${cur?`<p>Stand: ${now.getDate()}. ${MON[now.getMonth()]}</p>`:''}`});
+  if(!T.length){S.push({c:'',h:`<span class="l">${y} gab es keine Touren${who==='alle'?'':' mit '+esc(who)}.</span>`});return S}
+  const pv=new Set(prev.flatMap(t=>t.parks||[])),cv=new Set(prev.flatMap(t=>t.countries||[]));
+  const parks=new Map(),lands=new Map(),mates=new Map(),mon=Array(12).fill(0);let days=0,km=0;
+  T.forEach(t=>{days+=sDays(t);km+=t.km||0;mon[+t.start_date.slice(5,7)-1]++;
+    new Set(t.parks||[]).forEach(p=>parks.set(p,(parks.get(p)||0)+1));
+    new Set(t.countries||[]).forEach(c=>lands.set(c,(lands.get(c)||0)+1));
+    (t.companions||[]).forEach(n=>{if(n!==who&&!(isMe(n)&&(who==='alle'||isMe(who))))mates.set(n,(mates.get(n)||0)+1)})});
+  /* Touren */
+  const per=new Map();all.forEach(t=>{const k=t.start_date.slice(0,4);per.set(k,(per.get(k)||0)+1)});
+  const ly=per.get(String(+y-1))||0,best=Math.max(...per.values()),d=T.length-ly;
+  const cmp=per.size>1&&T.length===best&&[...per.values()].filter(v=>v===best).length===1?'<b>Rekordjahr.</b> So viele Touren gab es noch nie.'
+    :ly?(d>0?`${d} mehr als ${+y-1}.`:d<0?`${-d} weniger als ${+y-1}.`:`Genauso viele wie ${+y-1}.`):'';
+  S.push({c:'',h:`<span class="n">${T.length}</span><span class="l">${T.length===1?'Tour':'Touren'}</span><p><b>${nf(days)} ${days===1?'Tag':'Tage'}</b> unterwegs. ${cmp}</p>`});
+  /* Parks */
+  if(parks.size){const nw=[...parks.keys()].filter(p=>!pv.has(p)),sh=nw.slice(0,8);
+    S.push({c:'wd',h:`<span class="n">${parks.size}</span><span class="l">${parks.size===1?'Park':'Parks'}</span>`+
+      (nw.length?`<p><b>${nw.length===parks.size&&!pv.size?'Alle':nw.length}</b> davon zum ersten Mal:</p><div class="wrl">${sh.map(p=>`<span>${esc(p)}</span>`).join('')}${nw.length>sh.length?`<span>+ ${nw.length-sh.length} weitere</span>`:''}</div>`:'<p>Alles alte Bekannte, kein Park war neu.</p>')})}
+  /* Länder */
+  if(lands.size){const ls=[...lands.entries()].sort((a,b)=>b[1]-a[1]||cName(a[0]).localeCompare(cName(b[0])));const nw=ls.filter(([c])=>!cv.has(c)).length;
+    S.push({c:'',h:`<span class="n">${lands.size}</span><span class="l">${lands.size===1?'Land':'Länder'}</span>${nw&&prev.length?`<p><b>${nw}</b> ${nw===1?'davon war neu':'davon waren neu'}.</p>`:''}<div class="wrl">${ls.map(([c])=>`<span>${esc(cName(c))}${!cv.has(c)&&prev.length?'<em>neu</em>':''}</span>`).join('')}</div>`})}
+  /* Strecke */
+  const fl=T.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0),tot=km+fkm;
+  if(tot){const e=tot/40075;
+    S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m">${nf(km)}</span><span class="l">Kilometer auf der Straße</span>`+
+      (fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:'')+
+      `<p>${e>=1?`Zusammen <b>${e.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Zusammen <b>${Math.round(e*100)} %</b> einmal um die Erde.`}</p>`})}
+  /* Mitreisende */
+  if(mates.size){const top=[...mates.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3);
+    S.push({c:'wd',h:`<span class="k">${who==='alle'?'Am häufigsten dabei':'Am häufigsten mit dabei'}</span><div class="wrr">${top.map(([n,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div><p>${mates.size>3?`Insgesamt ${mates.size} Leute dabei.`:''}</p>`})}
+  /* Highlights */
+  const hl=[],first=T[0],long=T.slice().sort((a,b)=>sDays(b)-sDays(a))[0],tp=[...parks.entries()].sort((a,b)=>b[1]-a[1])[0],bm=Math.max(...mon);
+  hl.push(['Los ging’s',first.title,sDate(first)]);
+  if(sDays(long)>1)hl.push(['Längste Tour',long.title,sDays(long)+' Tage · '+sDate(long)]);
+  if(tp&&tp[1]>1)hl.push(['Lieblingspark',tp[0],tp[1]+' Touren']);
+  if(bm>1)hl.push(['Stärkster Monat',MON[mon.indexOf(bm)],bm+' Touren']);
+  S.push({c:'',h:`<span class="k">Highlights</span><div class="wrr">${hl.map(([k,t,s])=>`<div><span class="t"><small style="margin:0 0 2px">${k}</small>${esc(t)}<small>${esc(s)}</small></span></div>`).join('')}</div>`});
+  /* Zusammenfassung */
+  const tm=[...mates.entries()].sort((a,b)=>b[1]-a[1])[0],fp=tp&&tp[1]>1?tp:null;
+  S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div></div>`+
+    `<p>${fp?`Lieblingspark <b>${esc(fp[0])}</b>`:''}${fp&&tm?' · ':''}${tm?`${fp?'meist':'Meist'} mit <b>${esc(tm[0])}</b>`:''}</p><button type="button" class="btn" data-wrx>Fertig</button>`});
+  return S;
+};
+const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
+  d.className='wr '+s.c;
+  d.innerHTML=`<div class="wrh"><div class="wrp">${WR.S.map((_,j)=>`<i class="${j<WR.i?'done':j===WR.i?'on':''}">${j===WR.i&&!s.last?'<b></b>':''}</i>`).join('')}</div><button type="button" class="wrx" data-wrx aria-label="Schließen"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div><div class="wrs" aria-live="polite">${s.h}</div>${WR.i===0?'<div class="wrt">Tippen zum Weiterblättern</div>':''}`;
+  if(s.last)d.querySelector('.wrp i.on').classList.add('done')};
+const wrGo=n=>{if(!WR)return;const i=WR.i+n;if(i<0)return;if(i>=WR.S.length){wrClose();return}WR.i=i;wrDraw()};
+const wrClose=(fromPop)=>{if(!WR)return;WR.el.remove();WR=null;document.removeEventListener('keydown',wrKey);if(!fromPop)history.back()};
+const wrKey=e=>{if(e.key==='Escape')wrClose();else if(e.key==='ArrowRight'||e.key===' ')wrGo(1);else if(e.key==='ArrowLeft')wrGo(-1)};
+const wrOpen=(y,who)=>{if(WR)return;const d=document.createElement('div');d.setAttribute('role','dialog');d.setAttribute('aria-label','RichterTours Wrapped '+y);
+  WR={S:wrSlides(y,who),i:0,el:d};document.body.appendChild(d);history.pushState({wr:1},'',location.hash||'#statistik');wrDraw();document.addEventListener('keydown',wrKey);
+  let hold=0,ht=null;
+  d.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;ht=setTimeout(()=>{hold=1;d.classList.add('hold')},250)});
+  d.addEventListener('pointerup',()=>{clearTimeout(ht);setTimeout(()=>{d.classList.remove('hold')},0)});
+  d.addEventListener('animationend',e=>{if(e.animationName==='wrp')wrGo(1)});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-wrx]')){wrClose();return}if(hold){hold=0;return}if(e.target.closest('button'))return;wrGo(e.clientX<innerWidth*.3?-1:1)})};
+window.addEventListener('popstate',()=>{if(WR)wrClose(true)});
 window.addEventListener('hashchange',route);
 boot();
 }
