@@ -2311,7 +2311,8 @@ const renderStats=()=>{
   const parks=new Map(),lands=new Map(),pc=new Map(),with_=new Map();let days=0;
   use.forEach(t=>{days+=sDays(t);new Set(t.parks).forEach(p=>parks.set(p,(parks.get(p)||0)+1));(t.countries||[]).forEach(c=>lands.set(cName(c),(lands.get(cName(c))||0)+1));
     (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>with_.set(n,(with_.get(n)||0)+1))});
-  const miss=use.filter(t=>!(t.parks||[]).length).length;
+  const isEv=t=>!!(t.data&&t.data.event);
+  const miss=use.filter(t=>!(t.parks||[]).length&&!isEv(t)).length;
   const km=use.reduce((n,t)=>n+(t.km||0),0),withP=use.filter(t=>(t.parks||[]).length).length,parkVisits=use.reduce((n,t)=>n+(t.parks||[]).length,0);
   let h='<div class="sy" role="group" aria-label="Jahr">'+['alle',...years].map(y=>`<button type="button" data-sy="${y}" aria-pressed="${y===SYEAR}">${y==='alle'?'Alle Jahre':y}</button>`).join('')+'</div>';
   h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
@@ -2324,17 +2325,18 @@ const renderStats=()=>{
   if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
   const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
   if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
-  const list=inY.filter(t=>!SMISS||!(t.parks||[]).length&&!(t.data&&t.data.skip)).slice().reverse();
+  const list=inY.filter(t=>!SMISS||!(t.parks||[]).length&&!(t.data&&t.data.skip)&&!isEv(t)).slice().reverse();
   h+=`<div class="slab">Alle Touren${miss?`<button type="button" data-smiss>${SMISS?'Alle zeigen':miss+' ohne Parks'}</button>`:''}</div>`;
   const groups=new Map();list.forEach(t=>{const y=t.start_date.slice(0,4);if(!groups.has(y))groups.set(y,[]);groups.get(y).push(t)});
   if(!list.length)h+='<p class="hintx">Keine Touren.</p>';
   groups.forEach((ts,y)=>{h+=`<div class="syr">${y}<small>${ts.filter(t=>!(t.data&&t.data.skip)).length} Touren</small></div><div class="sc stl">`+ts.map(t=>{const sk=t.data&&t.data.skip,ps=t.parks||[];
-    const sub=[ps.length?ps.join(', '):'<span class="miss">Parks fehlen</span>',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':''].filter(Boolean).join(' · ');
+    const sub=[ps.length?ps.join(', '):isEv(t)?'Event':'<span class="miss">Parks fehlen</span>',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':''].filter(Boolean).join(' · ');
     return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small>${t.note?`<small class="snote">${esc(t.note)}</small>`:''}</div></summary>
       <div class="sed"><label>Parks (mit Komma trennen)<input type="text" data-sf="parks" value="${esc(ps.join(', '))}" placeholder="z. B. Efteling, Toverland"></label>
       <label>Länder (Kürzel, z. B. NL, BE)<input type="text" data-sf="countries" value="${esc((t.countries||[]).join(', '))}"></label>
       <label>Mit wem<input type="text" data-sf="companions" value="${esc((t.companions||[]).join(', '))}" placeholder="z. B. Rene, Malte"></label>
       <label class="ck"><input type="checkbox" data-sf="skip" ${sk?'checked':''}>Zählt nicht als Tour</label>
+      <label class="ck"><input type="checkbox" data-sf="event" ${isEv(t)?'checked':''}>Event ohne Parks (Convention, Messe …)</label>
       <button class="btn" type="button" data-ssave>Speichern</button></div></details>`}).join('')+'</div>'});
   $('sbody').innerHTML=h;
   const on=document.querySelector('.sy [aria-pressed=true]');if(on&&SYEAR!=='alle')on.parentNode.scrollLeft=on.offsetLeft-16;
@@ -2345,8 +2347,8 @@ $('sbody').addEventListener('click',async e=>{
   const b=e.target.closest('[data-ssave]');if(!b)return;
   const d=b.closest('details'),id=+d.dataset.sid,t=STATS.find(x=>x.id===id);if(!t)return;
   const f=k=>d.querySelector(`[data-sf="${k}"]`),lst=k=>f(k).value.split(',').map(x=>x.trim()).filter(Boolean);
-  const row={parks:[...new Set(lst('parks'))],countries:[...new Set(lst('countries').map(x=>x.toUpperCase()))],companions:[...new Set(lst('companions'))],data:{...(t.data||{}),skip:f('skip').checked||undefined}};
-  if(!row.data.skip)delete row.data.skip;
+  const row={parks:[...new Set(lst('parks'))],countries:[...new Set(lst('countries').map(x=>x.toUpperCase()))],companions:[...new Set(lst('companions'))],data:{...(t.data||{}),skip:f('skip').checked||undefined,event:f('event').checked||undefined}};
+  if(!row.data.skip)delete row.data.skip;if(!row.data.event)delete row.data.event;
   b.disabled=true;
   try{const r=await sb.from('stat_tours').update(row).eq('id',id);if(r.error)throw r.error;Object.assign(t,row);toast('Gespeichert');renderStats()}
   catch(x){b.disabled=false;toast('Speichern hat nicht geklappt')}
