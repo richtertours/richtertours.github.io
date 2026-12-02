@@ -516,6 +516,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .stl details:first-child summary{padding-top:0}.stl details:last-child:not([open]) summary{padding-bottom:0}
 .sdt{width:78px;flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .snm .miss{color:var(--acc)}
+.snm .snote{display:block;color:var(--acc)}
 .stl details.skip .snm b{color:var(--mute);text-decoration:line-through}
 .sed{display:grid;gap:10px;padding:2px 0 14px 90px}
 .sed label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
@@ -2329,7 +2330,7 @@ const renderStats=()=>{
   if(!list.length)h+='<p class="hintx">Keine Touren.</p>';
   groups.forEach((ts,y)=>{h+=`<div class="syr">${y}<small>${ts.filter(t=>!(t.data&&t.data.skip)).length} Touren</small></div><div class="sc stl">`+ts.map(t=>{const sk=t.data&&t.data.skip,ps=t.parks||[];
     const sub=[ps.length?ps.join(', '):'<span class="miss">Parks fehlen</span>',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':''].filter(Boolean).join(' · ');
-    return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small></div></summary>
+    return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small>${t.note?`<small class="snote">${esc(t.note)}</small>`:''}</div></summary>
       <div class="sed"><label>Parks (mit Komma trennen)<input type="text" data-sf="parks" value="${esc(ps.join(', '))}" placeholder="z. B. Efteling, Toverland"></label>
       <label>Länder (Kürzel, z. B. NL, BE)<input type="text" data-sf="countries" value="${esc((t.countries||[]).join(', '))}"></label>
       <label>Mit wem<input type="text" data-sf="companions" value="${esc((t.companions||[]).join(', '))}" placeholder="z. B. Rene, Malte"></label>
