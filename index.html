@@ -491,6 +491,11 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .sy button{flex:none;border:0;border-radius:99px;background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 15px;height:38px;cursor:pointer}
 .sy button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .sc{background:var(--card);border-radius:22px;padding:18px}
+.sfl summary{list-style:none;cursor:pointer}.sfl summary::-webkit-details-marker{display:none}
+.sfs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sfs b{display:block;font:700 22px/1 Unbounded,Inter,sans-serif;letter-spacing:-.03em}.sfs span{display:block;color:var(--mute);font-size:12px;margin-top:6px}
+.sfm{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--sep);color:var(--acc);font-weight:600;font-size:14px}
+.sfm svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.sfl details[open] .sfm svg{transform:rotate(180deg)}.sfl .stl{margin-top:16px}.sfl .snm small{display:block}
 .sbig{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}
 .sbig b{display:block;font:700 30px/1 Unbounded,Inter,sans-serif;letter-spacing:-.03em}
 .sbig span{display:block;color:var(--mute);font-size:13px;margin-top:6px}
@@ -505,7 +510,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .srow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--sep)}
 .srow:first-child{border-top:0;padding-top:0}.srow:last-child{padding-bottom:0}
 .srk{width:18px;color:var(--mute);font-weight:600;font-size:13px;flex:none}
-.sfl .snm small{display:block}.snm{flex:1;min-width:0}.snm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snm small{color:var(--mute);font-size:13px}
+.snm{flex:1;min-width:0}.snm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.snm small{color:var(--mute);font-size:13px}
 .str{height:5px;border-radius:9px;background:var(--sep);margin-top:6px;overflow:hidden}.str i{display:block;height:100%;background:var(--acc);border-radius:9px}
 .sct{min-width:24px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .syr{font:700 15px Unbounded,Inter,sans-serif;margin:24px 4px 10px;display:flex;justify-content:space-between;align-items:baseline}
@@ -2292,13 +2297,14 @@ $('eform').addEventListener('click',e=>{
 
 $('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.pubNext=true;EDK.dirty=1;$('esave').click()});
 /* ===== Statistik (nur Admin, Tabelle stat_tours) ===== */
-let STATS=null,SYEAR='alle',SMISS=false;
+let STATS=null,SYEAR='alle',SMISS=false,SFLO=false;
 const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn'};
 const cName=c=>CN[c]||c;
 const AP={DUS:'Düsseldorf',CGN:'Köln/Bonn',DTM:'Dortmund',NRN:'Weeze',FRA:'Frankfurt',MAD:'Madrid',SVQ:'Sevilla',BCN:'Barcelona',BGY:'Bergamo',NYO:'Stockholm Skavsta',ARN:'Stockholm Arlanda',GOT:'Göteborg',KTW:'Kattowitz',VIE:'Wien',HEL:'Helsinki',MAN:'Manchester',DXB:'Dubai',DUB:'Dublin',LHR:'London Heathrow',BHX:'Birmingham'};
 const apN=c=>AP[c]||c;
 const sDays=t=>Math.round((Date.parse(t.end_date)-Date.parse(t.start_date))/864e5)+1;
 const sDate=t=>{const a=t.start_date.split('-'),b=t.end_date.split('-'),d=x=>+x[2]+'.'+(+x[1])+'.';return t.start_date===t.end_date?d(a):(a[1]===b[1]?+a[2]+'.–'+d(b):d(a)+'–'+d(b))};
+$('sbody').addEventListener('toggle',e=>{if(e.target.id!=='sflx')return;SFLO=e.target.open;const m=e.target.querySelector('.sfm');if(m)m.firstChild.textContent=SFLO?'Weniger':'Alle Flüge'},true);
 const loadStats=async()=>{
   if(STATS){renderStats();return}
   try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=(r.data||[]).filter(t=>!(t.data&&t.data.nie));renderStats()}
@@ -2329,7 +2335,8 @@ const renderStats=()=>{
   if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
   const ft=use.filter(t=>t.data&&t.data.flights&&t.data.flights.length).reverse(),fl=ft.flatMap(t=>t.data.flights);
   if(fl.length){const fkm=fl.reduce((n,f)=>n+(f.km||0),0);
-    h+=`<div class="slab">Flüge<small>${fl.length} Flüge · ${fkm.toLocaleString('de-DE')} km</small></div><div class="sc stl sfl">`+ft.map(t=>`<div class="srow"><span class="sdt">${sDate(t)}${SYEAR==='alle'?'<br>'+t.start_date.slice(0,4):''}</span><div class="snm"><b>${esc(t.title)}</b>${t.data.flights.map(f=>`<small>${esc(apN(f.von))} → ${esc(apN(f.nach))} · ${(f.km||0).toLocaleString('de-DE')} km</small>`).join('')}</div></div>`).join('')+'</div>'}
+    const rows=ft.map(t=>`<div class="srow"><span class="sdt">${sDate(t)}${SYEAR==='alle'?'<br>'+t.start_date.slice(0,4):''}</span><div class="snm"><b>${esc(t.title)}</b>${t.data.flights.map(f=>`<small>${esc(apN(f.von))} → ${esc(apN(f.nach))} · ${(f.km||0).toLocaleString('de-DE')} km</small>`).join('')}</div></div>`).join('');
+    h+=`<div class="slab">Flüge</div><div class="sc sfl"><details id="sflx"${SFLO?' open':''}><summary><div class="sfs"><div><b>${fl.length}</b><span>Flüge</span></div><div><b>${fkm.toLocaleString('de-DE')}</b><span>km in der Luft</span></div><div><b>${ft.length}</b><span>Flugreisen</span></div></div><span class="sfm">${SFLO?'Weniger':'Alle Flüge'}<svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg></span></summary><div class="stl">${rows}</div></details></div>`}
   const list=inY.filter(t=>!SMISS||!(t.parks||[]).length&&!(t.data&&t.data.skip)&&!isEv(t)).slice().reverse();
   h+=`<div class="slab">Alle Touren${miss?`<button type="button" data-smiss>${SMISS?'Alle zeigen':miss+' ohne Parks'}</button>`:''}</div>`;
   const groups=new Map();list.forEach(t=>{const y=t.start_date.slice(0,4);if(!groups.has(y))groups.set(y,[]);groups.get(y).push(t)});
