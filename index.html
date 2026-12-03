@@ -1748,23 +1748,39 @@ const quietRefresh=async()=>{
     if(id&&T&&T.id===id)document.querySelector('main').scrollTop=sc;
   }catch(e){}
 };
-/* Neue App-Version? Beim Zurückkehren kurz beim Server nachfragen (nur Kopfzeilen) und dann neu laden */
-let VER=null,verT=0;
-const appVer=()=>fetch('./',{method:'HEAD',cache:'no-cache'}).then(r=>r.ok?(r.headers.get('etag')||r.headers.get('last-modified')):null).catch(()=>null);
-const checkVer=async()=>{
-  if(Date.now()-verT<3e4)return;verT=Date.now();
-  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
-  const v=await appVer();if(!v)return;
-  if(VER===null){VER=v;return}
-  if(v===VER)return;
-  const h=location.hash.slice(1),a=document.activeElement;
-  if(/^(admin|edit-)/.test(h)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+/* Neue App-Version? Regelmäßig beim Server nachfragen (nur Kopfzeilen, am Zwischenspeicher vorbei)
+   und sich still neu laden – nie mitten in einer Eingabe oder im Editor.
+   Vergleich mit dem Stand, der wirklich geladen ist (document.lastModified), nicht mit dem ersten Abruf. */
+const lmOf=v=>{const t=v?Date.parse(v):NaN;return isNaN(t)?0:t};
+const LOADED=(()=>{const t=lmOf(document.lastModified);return t&&Math.abs(t-Date.now())>5e3?t:0})();
+let VER=null,verT=0,VERNEW=0,lastAct=Date.now();
+['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+const appVer=()=>fetch('./?v='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>r.ok?{lm:lmOf(r.headers.get('last-modified')),tag:r.headers.get('etag')||r.headers.get('last-modified')}:null).catch(()=>null);
+const verBusy=()=>{const h=location.hash.slice(1),a=document.activeElement;
+  return /^(admin|edit-)/.test(h)||!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))||!!document.querySelector('[aria-modal="true"]')};
+const verReload=async lm=>{
+  try{if(sessionStorage.getItem('rt-ver-try')===String(lm))return;sessionStorage.setItem('rt-ver-try',String(lm))}catch(e){}
+  // Browser-Zwischenspeicher (bis 10 Min) mit dem neuen Stand überschreiben, dann neu laden
+  try{await fetch('./',{cache:'reload'})}catch(e){}
   location.reload();
 };
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkVer();quietRefresh()}});
+const checkVer=async(force)=>{
+  if(Date.now()-verT<(force?5e3:55e3))return;verT=Date.now();
+  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+  const v=await appVer();if(!v)return;
+  if(LOADED&&v.lm){if(v.lm-LOADED<=1e3)return;VERNEW=v.lm}
+  else{if(VER===null){VER=v.tag;return}if(v.tag===VER)return;VERNEW=v.lm||Date.now()}
+  verTry(force);
+};
+// Beim Zurückkehren in die App sofort; während man sie offen hat erst nach 30 s ohne Tippen/Scrollen
+const verTry=back=>{if(!VERNEW||document.visibilityState!=='visible'||verBusy())return;
+  if(back||Date.now()-lastAct>3e4)verReload(VERNEW)};
+setInterval(()=>{if(document.visibilityState!=='visible')return;VERNEW?verTry():checkVer()},3e4);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){VERNEW?verTry(true):checkVer(true);quietRefresh()}});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkVer(true)});
 window.addEventListener('online',quietRefresh);
 const boot=async()=>{
-  checkVer();
+  checkVer(true);
   if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
   if(INVITE){setData({});route();return}
   const c=readCache();
