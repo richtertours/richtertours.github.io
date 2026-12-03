@@ -1105,12 +1105,14 @@ const rideOn=()=>RIDES_ALLE||isAdm();
 /* Fahrer-Teil: nur wenn der eigene Fahrt-Punkt gerade dran ist */
 const rideOf=(t,nu)=>{
   if(!nu||!nu.it||!nu.it[5]||!nu.d||!nu.d.d||!rideOn()||!isMe(nu.it[5]))return null;
-  const k=losKey(nu.d,nu.it);
-  return {f:nu.it[5],wait:waitOf(nu.it),k,los:losOf(t,k),title:nu.it[1],time:nu.it[0]};
+  const k=losKey(nu.d,nu.it),tm=/^\d\d:\d\d$/.test(nu.it[0]||'')?nu.it[0]:null;
+  /* Antippbar nur am Fahrtag, ab 2 Std. vor der geplanten Zeit (ohne Uhrzeit: ganzer Tag) */
+  const from=tm?at(nu.d.d,tm).getTime()-2*36e5:at(nu.d.d,'00:00').getTime();
+  return {f:nu.it[5],wait:waitOf(nu.it),k,los:losOf(t,k),title:nu.it[1],time:nu.it[0],ready:Date.now()>=from,from,day:nu.d};
 };
 /* Warte-Teil: Fahrten am gleichen Tag, bei denen ich unter „Bescheid an“ stehe */
 const waitsFor=(t,nu)=>{
-  if(!nu||!nu.d||!nu.d.d||!rideOn())return [];
+  if(!nu||!nu.d||!nu.d.d||!rideOn()||dayKey(Date.now())!==nu.d.d)return [];
   const now=Date.now();
   return nu.d.it.filter(it=>it[5]&&!isMe(it[5])&&waitOf(it).some(isMe)).map(it=>{const k=losKey(nu.d,it);return {f:it[5],k,los:losOf(t,k),time:it[0]}})
     .filter(r=>{if(!r.los)return true;const end=r.los.eta?at(nu.d.d,r.los.eta).getTime()+30*6e4:Date.parse(r.los.at)+3*36e5;return end>now});
@@ -1120,6 +1122,7 @@ const losTxt=(who,l)=>l.eta?`${who} unterwegs${etaTxt(l)}`:`${who} seit ${hmT(hm
 const rideExtra=(t,r,ws)=>{
   let h='';
   if(r&&r.los)h+=`<div class="rlos"><i></i>${esc(losTxt('Du bist',r.los))}<button type="button" class="rundo" data-rundo="${esc(r.k)}">Zurücksetzen</button></div>`;
+  else if(r&&r.wait.length&&!r.ready)h+=`<p class="rhint">${dayKey(Date.now())===r.day.d?'Ab '+hmT(hmOf(new Date(r.from).toISOString())):'Am '+esc(fmt(r.day.d,{weekday:'long'}))+' ab '+hmT(hmOf(new Date(r.from).toISOString()))} kannst du hier auf „Losgefahren“ tippen. ${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} dann Bescheid.</p>`;
   else if(r&&r.wait.length)h+=`<button type="button" class="navbtn rbtn" data-rlos="${esc(r.k)}"><svg viewBox="0 0 24 24"><path d="M5 16.5V12l2-5h10l2 5v4.5M3.5 16.5h17v2h-17zM5 12h14"/></svg>Losgefahren</button><p class="rhint">${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} Bescheid</p>`;
   ws.forEach(w=>{h+=w.los?`<div class="rlos"><i></i>${esc(losTxt(w.f+' ist',w.los))}</div>`
     :`<div class="rlos rwait">${esc(w.f)} ist noch nicht losgefahren${w.time&&/^\d/.test(w.time)?' · geplant '+esc(hmT(w.time)):''}</div>`});
@@ -1140,7 +1143,7 @@ const ridePush=async(r,eta)=>{
 /* Ankunftszeit: nach dem Tippen auf „Losgefahren“ ein Fenster mit +15/+30/+45, eigener Zeit oder ohne (Janek 3.12.2026) */
 const plusMin=n=>{const d=new Date(Date.now()+n*6e4),t=d.toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});let [h,m]=t.split(':').map(Number);m=Math.ceil(m/5)*5;if(m===60){m=0;h=(h+1)%24}return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
 const rideGo=async(k,eta)=>{
-  const r=rideOf(T,nextUp(T));if(!r||r.k!==k)throw 0;
+  const r=rideOf(T,nextUp(T));if(!r||r.k!==k||!r.ready)throw 0;
   await rideSet(k,{at:new Date().toISOString(),...(eta?{eta}:{})});
   try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
   ridePush(r,eta).then(()=>{if(RTA&&RTA.pollNow)setTimeout(()=>{try{RTA.pollNow()}catch(err){}},800)}).catch(()=>toast('Gespeichert, aber die Benachrichtigung ging nicht raus.'));
