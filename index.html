@@ -1097,7 +1097,7 @@ const nextUp=(t=T)=>{
    data.los={"<datum>|<zeit>|<fahrer>":{at:ISO,eta:'08:45'}} (alt: nur ISO). Speichern + Push über die push-Aktion „ride“ (Fahrer oder Admin). */
 const RIDES_ALLE=true; // für alle freigeschaltet (Janek 3.12.2026)
 /* „Angekommen“ (Fahrer beim Abholen) – erst nur Admin, Push im Test nur an dich (Janek 3.12.2026) */
-const ARRIVE_ALLE=false;const arriveOn=()=>ARRIVE_ALLE||isAdm();
+const ARRIVE_ALLE=true;const arriveOn=()=>ARRIVE_ALLE||isAdm();
 const hmOf=iso=>new Date(iso).toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
 const hmT=t=>String(t||'').replace(/^0(\d)/,'$1');
 const losKey=(d,it)=>d.d+'|'+(it[0]||'')+'|'+it[5];
@@ -1962,7 +1962,7 @@ const tripNames=()=>ADM.people.filter(p=>EDK.mem.has(p.email)).map(p=>p.name);
 /* Fahrer: macht aus dem Punkt eine Fahrt mit „Losgefahren“ (für alle sichtbar) */
 const fahrerSel=(c,it)=>{const nm=tripNames(),v=it[5]||'',w=waitOf(it).map(x=>x.toLowerCase());
   return `<label class="f">Fahrer (optional)<select data-p="${c}.5" data-redraw><option value="">Keine Fahrt</option>${[...nm,...(v&&!nm.includes(v)?[v]:[])].map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`+
-  (v?`<div class="whof"><span>Bescheid an</span><div class="chk">${nm.filter(n=>n!==v).map(n=>`<label><input type="checkbox" data-wait="${c}" data-n="${esc(n)}"${w.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')}</div><span class="hintx" style="font-weight:400">Wer wartet oder abgeholt wird. Wer schon im Auto sitzt, braucht keinen Push. Niemand angehakt = gemeinsame Abfahrt: alle im Auto bekommen 30 Min. vorher eine Erinnerung (Test: erst nur du).</span></div>`:'')};
+  (v?`<div class="whof"><span>Bescheid an</span><div class="chk">${nm.filter(n=>n!==v).map(n=>`<label><input type="checkbox" data-wait="${c}" data-n="${esc(n)}"${w.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')}</div><span class="hintx" style="font-weight:400">Wer wartet oder abgeholt wird. Wer schon im Auto sitzt, braucht keinen Push. Niemand angehakt = gemeinsame Abfahrt: alle im Auto bekommen 30 Min. vorher eine Erinnerung.</span></div>`:'')};
 const whoChips=(c,it)=>{
   const sel=whoOf(it).map(x=>x.toLowerCase()),names=tripNames();
   const all=[...names,...whoOf(it).filter(n=>!names.some(m=>m.toLowerCase()===n.toLowerCase()))];
