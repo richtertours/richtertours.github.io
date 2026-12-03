@@ -368,6 +368,7 @@ div.mrow{cursor:default}
 .mrow[aria-expanded=true] svg{transform:rotate(90deg)}
 .mrow svg{transition:transform .15s}
 .wel.ds>div{max-height:calc(100dvh - 32px);overflow:auto}
+.newsl{max-height:52dvh;overflow:auto;display:grid;gap:14px}.newsl section{display:grid;gap:4px}.newsl small{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}.newsl h3{margin:0;font:600 16px/1.2 Inter,sans-serif;color:var(--ink)}.newsl ul{margin:0;padding-left:18px;color:var(--mute);font-size:14.5px;line-height:1.45}.newsl li{margin:3px 0}.newsl li b{color:var(--ink);font-weight:600}
 .wel.ds p{font-size:14.5px;line-height:1.5}.wel.ds p b{color:var(--ink);font-weight:600}
 
 /* verwalten */
@@ -1022,7 +1023,8 @@ const renderList=()=>{
     <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form></div>
-    <button class="mrow" type="button" id="dstog"><span>Datenschutz<small>Was die App speichert</small></span>${chev}</button></div>`+
+    <button class="mrow" type="button" id="dstog"><span>Datenschutz<small>Was die App speichert</small></span>${chev}</button>
+    ${newsOn()?`<button class="mrow" type="button" data-news><span>Was ist neu<small>Neue Funktionen</small></span>${chev}</button>`:''}</div>`+
     (plusOn()?`<div class="mgrp"><button class="mrow" type="button" id="plustog"><span>RichterTours<b class="plus">+</b><small>Mehr Achterbahn, weniger Warten</small></span>${chev}</button></div>`:'')+
     `<div class="mgrp">
     <button class="mrow out" type="button" data-out><span>Abmelden</span></button></div>
@@ -2060,10 +2062,34 @@ const showLogin=()=>{
   $('lsub').textContent=pending?'Fast geschafft.':inv?'Willkommen! Leg jetzt dein eigenes Passwort fest.':'Melde dich an, um deine Reisen zu sehen.';
 };
 let lastLoad=0;
+/* „Was ist neu“: Neue Einträge oben in NEWS ergänzen (id muss neu und eindeutig sein, neuester zuerst).
+   Beim nächsten Start sieht jede Person alle Einträge, die sie noch nicht gesehen hat (lokal gemerkt).
+   Erst nur Admin (Janek 3.12.2026), später NEWS_ALLE=true. */
+const NEWS_ALLE=false;const newsOn=()=>NEWS_ALLE||isAdm();
+const NEWS=[
+  {id:'2026-12-kosten',date:'3.12.2026',title:'Kosten teilen',items:[
+    ['Kosten teilen','Trag ein, was du bezahlt hast. Die App rechnet aus, wer wem noch Geld gibt, wie bei Tricount.'],
+    ['Eigener Fertig-Button','Wenn du alles eingetragen hast, tippst du „Ich habe alles eingetragen“. Sind alle fertig, kommt eine Nachricht.'],
+    ['Fremdwährung','Ausgaben in anderer Währung gehen mit Tageskurs, in Euro umgerechnet.']]}
+];
+const newsKey=()=>'rt-news-'+(MEMAIL||ME.name);
+const newsDlg=all=>{
+  let seen=null;try{seen=localStorage.getItem(newsKey())}catch(e){}
+  const i=NEWS.findIndex(n=>n.id===seen),L=all||i<0?NEWS:NEWS.slice(0,i);
+  if(!L.length)return false;
+  dlg(`<h2 id="welh">Was ist neu</h2><div class="newsl">`+L.map(n=>`<section><small>${esc(n.date)}</small><h3>${esc(n.title)}</h3><ul>`+n.items.map(([k,t])=>`<li><b>${esc(k)}</b> ${esc(t)}</li>`).join('')+`</ul></section>`).join('')+`</div><button type="button" class="btn" data-wclose>Alles klar</button>`);
+  try{localStorage.setItem(newsKey(),NEWS[0].id)}catch(e){}return true};
+/* Nach dem Willkommen (neue Person) nichts zeigen: der Stand wird still als gesehen gemerkt */
+const newsAuto=()=>{if(!ME||!NEWS.length||!newsOn())return;
+  let seen=null;try{seen=localStorage.getItem(newsKey())}catch(e){}
+  if(seen===NEWS[0].id)return;
+  if(document.querySelector('.wel')){if(seen===null)try{localStorage.setItem(newsKey(),NEWS[0].id)}catch(e){}return}
+  setTimeout(()=>{if(!document.querySelector('.wel'))newsDlg(false)},900)};
+document.addEventListener('click',e=>{if(e.target.closest('[data-news]')){e.preventDefault();if(typeof menuOpen==='function')menuOpen(false);newsDlg(true)}});
 const refresh=async user=>{
   const d=await fetchData(user);lastLoad=Date.now();
   if(!d.me){pending=true;setData({});writeCache(null);route();return}
-  pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();welcome();
+  pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();welcome().then(newsAuto,newsAuto);
 };
 /* Zurück in der App (z. B. aus dem Hintergrund): still neu laden, nur neu zeichnen, wenn sich etwas geändert hat */
 const quietRefresh=async()=>{
