@@ -489,6 +489,20 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 .qwr .m{font:600 17px Unbounded,sans-serif;white-space:nowrap}.qwr .m small{font:500 11px Inter,sans-serif;margin-left:3px}
 .qwr.hi .m{color:var(--acc)}
 .qwr.off{background:transparent;border:1px solid var(--sep);padding:9px 14px}.qwr.off b{font-weight:500;color:var(--mute)}
+/* Stoppuhr in den Wartezeiten */
+.wst{flex:none;width:34px;height:34px;margin:-6px -6px -6px -4px;border:0;border-radius:50%;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.wst svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wst:active{background:var(--sep)}
+.qwr.swon{box-shadow:inset 0 0 0 2px var(--acc)}
+.qwr .swres{display:block;color:var(--lag);font-weight:600}
+.swrun{background:var(--card);border-radius:20px;padding:14px 16px 16px;margin:0 0 14px;display:grid;gap:4px;box-shadow:inset 0 0 0 2px var(--acc)}
+.swrun .swh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.swrun .swh b{color:var(--ink);font-weight:600}
+.swrun .swh button{border:0;background:none;color:var(--mute);font:500 13px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:4px 0}
+.swrun .swm{display:flex;align-items:baseline;gap:10px}
+.swrun .swm b{font:700 40px/1.1 Unbounded,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc)}
+.swrun .swm span{font-size:14px;color:var(--mute)}
+.swrun .btn{height:46px;margin-top:8px;background:var(--acc);color:#fff}
 .wsrc{margin-top:18px;text-align:center}.wsrc a{text-decoration:underline}
 .irow.empty{color:var(--mute);font-size:14px}
 .form textarea{font:16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:14px;min-height:110px;padding:12px 14px;width:100%;resize:vertical}
@@ -1038,10 +1052,37 @@ const qtTiles=t=>{
       const pd=p.d||(t.start||'').slice(0,10);
       if(pd&&dayKey(Date.now())<pd)return btile({...base,v:shortDay(pd),s:'Live am Reisetag'});
       return btile({...base,v:'Zu',s:'Gerade geschlossen'})}
+    const sw=swOn()&&swGet();if(sw&&sw.t===t.id&&+sw.p===+p.id)return btile({...base,v:swFmt(Date.now()-sw.at),s:`${rideN(sw.r)} · Stoppuhr läuft`}).replace('class="v big2"','class="v big2" data-swt');
     const avg=Math.round(op.reduce((a,r)=>a+r.w,0)/op.length);
     return btile({...base,v:`Ø ${avg} Min`,s:`${op.length} offen · Stand ${hm(o.d.updated)}`});
   });
 };
+/* Stoppuhr (Entwurf 3.12.2026, erst nur Admin): Beim Anstellen starten, beim Einsteigen „Fertig“ → echte Wartezeit vs. angezeigte.
+   Nur auf diesem Handy (localStorage rt-sw = laufende Messung, rt-sw-log = Ergebnisse). */
+let SW_ALLE=false;const swOn=()=>SW_ALLE||isAdm();
+const swRd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const swWr=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const swGet=()=>{const x=swRd('rt-sw');return x&&Date.now()-x.at<5*36e5?x:null};
+const swFmt=ms=>{const s=Math.max(0,Math.floor(ms/1e3)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,z=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${z}`:`${m}:${z}`};
+const swCmp=(real,w)=>{const d=real-w;return Math.abs(d)<=2?'passt':d<0?`${-d} Min kürzer`:`${d} Min länger`};
+const swLast=(t,pid,n)=>{const day=dayKey(Date.now());return (swRd('rt-sw-log')||[]).filter(x=>x.t===t&&+x.p===+pid&&x.r===n&&dayKey(x.end)===day).pop()};
+setInterval(()=>{const x=swGet();if(!x)return;document.querySelectorAll('[data-swt]').forEach(e=>e.textContent=swFmt(Date.now()-x.at))},1e3);
+/* Stoppuhr beenden: mit Ergebnis (log) oder abgebrochen. Gibt den Bahnnamen zurück. */
+const swStop=log=>{const c=swGet();swWr('rt-sw',null);if(!c)return null;
+  if(log){const real=Math.round((Date.now()-c.at)/6e4),L=swRd('rt-sw-log')||[];L.push({...c,real,end:Date.now()});swWr('rt-sw-log',L.slice(-60));toast(`${rideN(c.r)}: echt ${real} statt ${c.w} Min`)}
+  return c};
+const swRedraw=()=>{renderBento();if($('v-warte').classList.contains('on'))renderWarte()};
+/* Kopplung an den Kurzstatus (Janek 3.12.): Stoppuhr starten setzt „steht an bei …“, Fertig/Abbrechen nimmt ihn wieder weg */
+const kstMine=t=>(kstList(t).find(([n])=>isMe(n))||[])[1];
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-sws]'),d=e.target.closest('[data-swd]'),x=e.target.closest('[data-swx]');
+  if(!a&&!d&&!x||!T)return;
+  if(a){const p=qtParks(T)[QSEL],n=a.dataset.sws,w=+a.dataset.w||0;swWr('rt-sw',{t:T.id,p:p.id,r:n,w,at:Date.now()});try{navigator.vibrate&&navigator.vibrate(15)}catch(z){}swRedraw();
+    if(kstOn()&&ME&&ME.name&&kstPark(T)&&+kstPark(T).p.id===+p.id){try{await kstSet({action:'kst',trip_id:T.id,r:rideN(n),w});toast('Stoppuhr läuft · die anderen sehen, wo du bist')}catch(z){}}
+    return}
+  const c=swStop(!!d);swRedraw();
+  const m=c&&kstOn()&&kstMine(T);if(m&&m.r===rideN(c.r)){try{await kstSet({action:'kst',trip_id:T.id,undo:true})}catch(z){}}
+});
 const renderWarte=()=>{
   const ps=qtParks(T);$('wback').href='#'+T.id+'-reise';
   if(QSEL>=ps.length)QSEL=0;
@@ -1053,8 +1094,10 @@ const renderWarte=()=>{
   if(!o.d)body=`<p class="hintx">${o.err?'Die Wartezeiten sind gerade nicht erreichbar. Gleich nochmal versuchen.':'Lädt …'}</p>`;
   else{
     const op=o.d.rides.filter(r=>r.o).sort((a,b)=>(QASC?a.w-b.w:b.w-a.w)||a.n.localeCompare(b.n)),cl=o.d.rides.filter(r=>!r.o).sort((a,b)=>a.n.localeCompare(b.n));
-    const row=r=>`<div class="qwr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small></span>`:''}</div>`;
-    body=(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}${(()=>{const pd=p.d||(T.start||'').slice(0,10);return pd&&dayKey(Date.now())<pd?` Am Reisetag (${shortDay(pd)}) siehst du hier die Wartezeiten live.`:''})()}</div>`)+
+    const sw=swOn()&&qtDay(T)?swGet():null,run=sw&&sw.t===T.id&&+sw.p===+p.id?sw:null,can=swOn()&&qtDay(T)&&!sw;
+    const row=r=>{const ls=swOn()&&swLast(T.id,p.id,r.n);
+      return `<div class="qwr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}${run&&run.r===r.n?' swon':''}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}${ls?`<small class="swres">Gemessen ${ls.real} Min · ${swCmp(ls.real,ls.w)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small></span>`:''}${r.o&&can?`<button type="button" class="wst" data-sws="${esc(r.n)}" data-w="${+r.w}" aria-label="Stoppuhr für ${esc(rideN(r.n))} starten"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 3h4M18.5 6.5l1.2-1.2"/></svg></button>`:''}</div>`};
+    body=(run?`<div class="swrun"><div class="swh"><span>Stoppuhr · <b>${esc(rideN(run.r))}</b></span><button type="button" data-swx>Abbrechen</button></div><div class="swm"><b data-swt>${swFmt(Date.now()-run.at)}</b><span>angezeigt ${run.w} Min</span></div><button type="button" class="btn" data-swd>Fertig, bin dran</button></div>`:'')+(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}${(()=>{const pd=p.d||(T.start||'').slice(0,10);return pd&&dayKey(Date.now())<pd?` Am Reisetag (${shortDay(pd)}) siehst du hier die Wartezeiten live.`:''})()}</div>`)+
       (cl.length&&op.length?`<h2>Geschlossen · ${cl.length}</h2><div class="wl">${cl.map(row).join('')}</div>`:'');
   }
   const sortb=o.d&&o.d.rides.some(r=>r.o)?`<button type="button" class="wsort" data-qsort aria-label="Sortierung umdrehen">${QASC?'Kürzeste zuerst ↑':'Längste zuerst ↓'}</button>`:'';
@@ -1219,6 +1262,7 @@ const kstDlg=()=>{const k=kstPark(T);if(!k)return;
   <div class="ksub">Oder</div>
   <div class="kq">${['Essen','Pause','Shop','Am Eingang'].map(x=>`<button type="button" data-kx="${x}">${x}</button>`).join('')}</div>
   <button type="button" class="btn ghost" data-wclose>Abbrechen</button>`)};
+const kstSet=async body=>{const r=await pushFn(body);if(!r||!r.ok)throw 0;T.kst=r.kst||{};const tt=TRIPS.find(y=>y.id===T.id);if(tt)tt.kst=T.kst;renderBento();return r};
 document.addEventListener('click',async e=>{
   if(!T)return;
   if(e.target.closest('[data-kset]')){kstDlg();return}
@@ -1226,10 +1270,13 @@ document.addEventListener('click',async e=>{
   if(!a&&!d)return;
   if(a)document.querySelectorAll('.wel').forEach(x=>x.remove());else d.disabled=true;
   const body={action:'kst',trip_id:T.id,...(d?{undo:true}:a.dataset.kride?{r:a.dataset.kride,w:+a.dataset.kw||0}:{x:a.dataset.kx})};
-  try{const r=await pushFn(body);if(!r||!r.ok)throw 0;
-    T.kst=r.kst||{};const tt=TRIPS.find(y=>y.id===T.id);if(tt)tt.kst=T.kst;
+  try{await kstSet(body);
     try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
-    toast(d?'Status entfernt':'Die anderen sehen jetzt, wo du bist');renderBento()}
+    /* Stoppuhr mitlaufen lassen: „Ich stehe an bei …“ startet sie, „Fertig“ stoppt sie (mit Ergebnis) */
+    let sw=null;if(swOn()){const k=kstPark(T);
+      if(d){const c=swGet();if(c&&c.t===T.id)sw=swStop(true)}
+      else{swWr('rt-sw',null);if(a.dataset.kride&&k){const rd=k.d.rides.find(x=>rideN(x.n)===a.dataset.kride);if(rd){swWr('rt-sw',{t:T.id,p:k.p.id,r:rd.n,w:+a.dataset.kw||0,at:Date.now()});sw=1}}}}
+    if(!sw||sw===1)toast(d?'Status entfernt':sw?'Die anderen sehen jetzt, wo du bist · Stoppuhr läuft':'Die anderen sehen jetzt, wo du bist');swRedraw()}
   catch(err){if(d)d.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
 });
 /* Im Park: Status der anderen jede Minute frisch holen (nur Reise-Daten, nur solange der Abschnitt zu sehen ist) */
