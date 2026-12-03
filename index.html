@@ -393,6 +393,30 @@ div.mrow{cursor:default}
 .arow.bak{min-height:60px;gap:6px;padding-right:10px}
 .arow.bak b,.arow.bak small{white-space:nowrap}
 .mbtn{border:0;background:var(--bg);color:var(--ink);height:36px;padding:0 10px;border-radius:99px;cursor:pointer;font:600 13px Inter,sans-serif;flex:none}
+/* Nutzung (Admin): Zählungen ohne Namen */
+.nzseg{display:flex;gap:2px;padding:3px;border-radius:99px;background:var(--card);width:max-content;margin:0 0 12px}
+.nzseg button{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;padding:7px 14px;min-height:34px;border-radius:99px;cursor:pointer}
+.nzseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nzk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nzk div{background:var(--card);border-radius:18px;padding:12px 14px}
+.nzk b{display:block;font:600 22px Unbounded,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.nzk span{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.nzc{background:var(--card);border-radius:18px;padding:14px 14px 10px}
+.nzc h4{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--mute)}
+.nzb{display:flex;align-items:flex-end;gap:2px;height:84px;border-bottom:1px solid var(--sep);position:relative}
+.nzb i{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:default}
+.nzb i::after{content:"";display:block;width:100%;height:var(--h);min-height:2px;background:var(--acc);border-radius:4px 4px 0 0}
+.nzb i.z::after{background:var(--sep);height:2px;border-radius:0}
+.nzb i.sel::after{background:var(--ink)}
+.nzx{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-top:6px;font-variant-numeric:tabular-nums}
+.nztip{min-height:18px;font-size:12px;color:var(--ink);margin:0 0 6px;font-variant-numeric:tabular-nums}
+.nzl{background:var(--card);border-radius:18px;padding:4px 14px}
+.nzl div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--sep)}
+.nzl div:last-child{border-bottom:0}
+.nzl span{font-size:14px}
+.nzl b{font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}
+.nzl em{grid-column:1/-1;display:block;height:4px;border-radius:4px;background:var(--bg);overflow:hidden}
+.nzl em::after{content:"";display:block;height:100%;width:var(--w);background:var(--acc);border-radius:4px}
 .mbtn.arm{background:var(--acc);color:#fff}
 .mbtn:disabled{opacity:.5}
 .newrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
@@ -1610,10 +1634,10 @@ const apkSteps=()=>dlg(`<h2 id="welh">App installieren</h2><ol>
 document.addEventListener('click',e=>{if(e.target.closest('[data-apk]'))setTimeout(apkSteps,300)});
 /* Datenschutz-Hinweis als Fenster (statt aufgeklappt im Menü) */
 const dsOpen=()=>dlg(`<h2 id="welh">Datenschutz</h2>
-  <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert.</p>
+  <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
   <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise.</p>
   <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer. Janek verwaltet die App und sieht alles außer deinen privaten Notizen.</p>
-  <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr.</p>
+  <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr. Tageszahlen der Nutzung werden nach 90 Tagen zu Monatssummen zusammengefasst.</p>
   <p>Du willst etwas wissen, ändern oder löschen lassen? Sag einfach Janek Bescheid.</p>
   <button type="button" class="btn" data-wclose>Alles klar</button>`).classList.add('ds');
 /* Easteregg: Fake-Upgrade „RichterTours+“. Kein echter Kauf, keine Zahlungsdaten – endet immer mit „Bei RichterTours sind alle gleich“. */
@@ -1653,19 +1677,19 @@ const route=()=>{
     clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
   if(EDH&&h!==EDH){EDH=null;if(EDK)EDK.dirty=0}
   if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
-  if(h==='statistik'){if(!ME.is_admin&&!STAT_OK){statCheck().then(ok=>{if(ok)route();else location.replace('#trips')});return}showView('stats');loadStats();return}
+  if(h==='statistik'){if(!ME.is_admin&&!STAT_OK){statCheck().then(ok=>{if(ok)route();else location.replace('#trips')});return}showView('stats');loadStats();nzView('statistik');return}
   const pm=h.match(/^umfrage-(\d+)$/);
   if(pm){PID=+pm[1];
     if(!HASPOLL||!POLLS.some(p=>p.id===PID)){
       if(FRESH){location.replace('#trips');return}
       showView('umfrage');$('uh').textContent='Abstimmung';$('us').textContent='';$('uedit').hidden=true;$('ubody').innerHTML='<p class="hintx">Lädt …</p>';return}
-    showView('umfrage');renderPoll();loadBoard(PID);return}
+    showView('umfrage');renderPoll();loadBoard(PID);nzView('umfrage',PID);return}
   /* Beim Öffnen der App: läuft gerade eine Reise, direkt dorthin (nur einmal, „Alle Reisen“ führt danach normal zur Übersicht) */
   if(!JUMPED){JUMPED=true;if(h==='trips'||!h){const run=byStart.find(x=>!x.draft&&state(x).k==='now');if(run){location.replace('#'+run.id+'-reise');return}}}
   if(h==='trips'||!h){renderList();
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
-    paint('#ff5640');return}
+    paint('#ff5640');nzView('uebersicht');return}
   const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte|hotel)(?:-(\d+))?$/);
   if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=m[3]!=null?+m[3]:(t?qtCur(t):0);HSEL=+(m[3]||0)}
   if(!t){location.replace('#trips');return}
@@ -1680,6 +1704,7 @@ const route=()=>{
   document.querySelectorAll('nav a').forEach(a=>{a.href='#'+t.id+'-'+a.dataset.v;const on=a.dataset.v===nv;a.classList.toggle('on',on);a.setAttribute('aria-current',on?'page':'false')});
   $('ind').style.transform=`translateX(${views.indexOf(nv)*100}%)`;
   if(v==='ich')renderIch();
+  nzView(v,t.id);
   if(v==='hotel')renderHotel(HSEL);
   clearInterval(qtTimer);if(v==='warte'){renderWarte();qtTimer=setInterval(()=>{if(document.visibilityState==='visible')renderWarte()},3e4)}
   document.querySelector('main').scrollTop=0;
@@ -1696,6 +1721,7 @@ const setData=d=>{
   if(STAT_WHO!==MEMAIL){STAT_WHO=MEMAIL;STATS=null;STAT_OK=false;STAT_CK=null;SWHO='alle'}
   if(ME&&!ME.is_admin&&!STAT_CK)statCheck().then(ok=>{if(ok)try{renderList()}catch(e){}});
   if(ME&&ME.is_admin)setTimeout(()=>statSync(),0);
+  if(!ME)NZST=0;else if(!NZST){NZST=1;nz('start')}
 };
 const readCache=()=>{try{return JSON.parse(localStorage.getItem(CACHE)||'null')}catch(e){return null}};
 const writeCache=d=>{try{d?localStorage.setItem(CACHE,JSON.stringify(d)):localStorage.removeItem(CACHE)}catch(e){}};
@@ -2009,7 +2035,7 @@ const myMail=async()=>((await sb.auth.getSession()).data.session?.user?.email||'
 let MYMAIL='';
 
 /* Liste */
-const ATAB={reisen:'Reisen & Termine',personen:'Personen',sicherung:'Sicherung'};
+const ATAB={reisen:'Reisen',personen:'Personen',sicherung:'Sicherung',nutzung:'Nutzung'};
 
 /* Datensicherung läuft über die Supabase-Funktion „backup“ (jede Nacht automatisch, Dateien im privaten Speicher) */
 let BAK=null;
@@ -2041,6 +2067,66 @@ $('alist').addEventListener('click',async e=>{
     try{await backupFn({action:'restore',name:rs.dataset.brs});await loadAdmin();BAK=null;renderAdmin('sicherung');toast('Zurückgespielt')}
     catch(x){toast('Zurückspielen hat nicht geklappt');rs.disabled=false;rs.classList.remove('arm');rs.innerHTML='Zurück&shy;spielen'}}
 });
+/* ===== Nutzung (nur Admin): wie oft Bereiche und Funktionen genutzt werden.
+   Gezählt wird nur „Tag + Bereich + Anzahl“ – ohne Namen, ohne Kennung, ohne IP, nichts auf dem Handy gespeichert.
+   Admins zählen nicht mit. Tageswerte 90 Tage, danach Monatssummen (Supabase: usage_daily, usage_monthly, rpc track). */
+const NZL={start:'App geöffnet',v_uebersicht:'Übersicht',v_reise:'Reise',v_plan:'Ablauf',v_links:'Links',v_packen:'Packliste',v_coaster:'Coaster',
+  v_ich:'Meine Infos',v_warte:'Wartezeiten',v_hotel:'Unterkunft',v_umfrage:'Abstimmung',v_statistik:'Statistik',
+  stoppuhr:'Stoppuhr gestartet',kurzstatus:'Kurzstatus gesetzt',losgefahren:'Losgefahren',angekommen:'Angekommen',abstimmen:'Abgestimmt',
+  ticket:'Ticket umgedreht',plus:'RichterTours+ geöffnet',push_an:'Benachrichtigungen eingeschaltet',datenschutz:'Datenschutz gelesen',
+  karte:'Karte geöffnet',link:'Link geöffnet',wrapped:'Wrapped'};
+let NZQ=[],NZT=0,NZH=null,NZHID=0,NZST=0;
+const nzOn=()=>!!(ME&&!ME.is_admin&&sb);
+const nz=ev=>{if(!nzOn()||!/^[a-z][a-z0-9_]{1,30}$/.test(ev))return;if(NZQ.length<40)NZQ.push(ev);clearTimeout(NZT);NZT=setTimeout(nzFlush,8000)};
+const nzFlush=async()=>{clearTimeout(NZT);if(!NZQ.length||!nzOn()||!navigator.onLine)return;const q=NZQ;NZQ=[];
+  try{const r=await sb.rpc('track',{evs:q});if(r.error&&!/function|schema/i.test(r.error.message||''))NZQ=q.concat(NZQ).slice(0,40)}catch(e){NZQ=q.concat(NZQ).slice(0,40)}};
+/* Bereiche: beim Wechsel der Ansicht (nicht beim Neuzeichnen derselben Seite) */
+const nzView=(v,id='')=>{const k=v+'|'+id;if(k===NZH)return;NZH=k;nz('v_'+v)};
+/* „App geöffnet“: beim Laden und wenn die App nach mehr als 30 Minuten wieder in den Vordergrund kommt */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){NZHID=Date.now();nzFlush()}else if(NZHID&&Date.now()-NZHID>18e5){NZHID=0;nz('start')}});
+window.addEventListener('pagehide',nzFlush);
+/* Funktionen: an den vorhandenen Knöpfen mitzählen, ohne deren Ablauf zu ändern */
+const NZC=[['[data-sws]','stoppuhr'],['[data-kride],[data-kx]','kurzstatus'],['[data-reta]','losgefahren'],['[data-rarr]:not([data-undo])','angekommen'],
+  ['#ubody [data-o]','abstimmen'],['#flip','ticket'],['#plustog','plus'],['[data-push="on"]','push_an'],['#dstog','datenschutz'],['[data-wr]','wrapped']];
+document.addEventListener('click',e=>{if(!nzOn())return;
+  for(const [q,ev] of NZC)if(e.target.closest(q)){nz(ev);return}
+  const a=e.target.closest('a[href^="http"]');if(a)nz(/google\.[a-z.]+\/maps|maps\.google|maps\.app\.goo\.gl|maps\.apple/.test(a.href)?'karte':'link')},true);
+
+/* Übersicht unter Verwalten → Nutzung */
+let NZD=null,NZR=30,NZS=-1;
+const loadNz=()=>Promise.all([sb.from('usage_daily').select('day,ev,n').order('day'),sb.from('usage_monthly').select('month,ev,n').order('month',{ascending:false})])
+  .then(([d,m])=>{if(d.error)throw d.error;NZD={d:d.data||[],m:m.error?[]:(m.data||[])}}).catch(e=>{NZD=/PGRST205|42P01|usage_daily/.test((e&&(e.code+' '+e.message))||'')?'neu':false})
+  .finally(()=>{if(location.hash==='#admin-nutzung')renderAdmin('nutzung')});
+const nzNum=n=>n.toLocaleString('de-DE');
+const nzAdm=()=>{
+  if(NZD===null){loadNz();return '<p class="bakinfo">Lädt …</p>'}
+  if(NZD===false)return '<p class="bakinfo">Nutzung konnte nicht geladen werden. Bist du online?</p>';
+  if(NZD==='neu')return '<p class="bakinfo">Die Zählung ist in der Datenbank noch nicht eingerichtet.</p>';
+  const days=[];for(let i=NZR-1;i>=0;i--)days.push(dayKey(Date.now()-i*864e5));
+  const from=days[0],rows=NZD.d.filter(r=>r.day>=from),sum={},per={};
+  rows.forEach(r=>{sum[r.ev]=(sum[r.ev]||0)+r.n;if(r.ev==='start')per[r.day]=(per[r.day]||0)+r.n});
+  const act=new Set(rows.map(r=>r.day)).size,st=sum.start||0,mx=Math.max(1,...days.map(d=>per[d]||0));
+  const seg=`<div class="nzseg" role="group" aria-label="Zeitraum">${[7,30,90].map(n=>`<button type="button" data-nzr="${n}" aria-pressed="${n===NZR}">${n} Tage</button>`).join('')}</div>`;
+  const kpi=`<div class="nzk"><div><b>${nzNum(st)}</b><span>App geöffnet</span></div><div><b>${act}</b><span>Tage genutzt</span></div><div><b>${act?nzNum(Math.round(st/act*10)/10):'–'}</b><span>pro Tag</span></div></div>`;
+  const dl=d=>fmt(d,{weekday:'short',day:'numeric',month:'numeric'});
+  const sel=NZS>=0&&NZS<days.length?NZS:-1;
+  const bars=`<div class="nzc"><h4>App geöffnet pro Tag</h4><p class="nztip" id="nztip">${sel>=0?`${esc(dl(days[sel]))}: <b>${per[days[sel]]||0}×</b>`:'Balken antippen für den Tag'}</p>
+    <div class="nzb" role="img" aria-label="App geöffnet pro Tag, letzte ${NZR} Tage">${days.map((d,i)=>{const n=per[d]||0;return `<i data-nzi="${i}" class="${n?'':'z'}${i===sel?' sel':''}" style="--h:${Math.round(n/mx*100)}%" title="${esc(dl(d))}: ${n}×"></i>`}).join('')}</div>
+    <div class="nzx"><span>${esc(dl(days[0]))}</span><span>heute</span></div></div>`;
+  const list=keys=>{const ks=keys.filter(k=>sum[k]).sort((a,b)=>sum[b]-sum[a]),m=Math.max(1,...ks.map(k=>sum[k]));
+    return ks.length?`<div class="nzl">${ks.map(k=>`<div><span>${esc(NZL[k]||k)}</span><b>${nzNum(sum[k])}</b><em style="--w:${Math.max(2,Math.round(sum[k]/m*100))}%"></em></div>`).join('')}</div>`:'<p class="bakinfo">Noch nichts gezählt.</p>'};
+  const all=Object.keys(sum).filter(k=>k!=='start'),vs=all.filter(k=>/^v_/.test(k)),fs=all.filter(k=>!/^v_/.test(k));
+  const mon={};NZD.m.forEach(r=>{if(r.ev==='start')mon[r.month]=(mon[r.month]||0)+r.n});
+  const ms=Object.keys(mon).sort().reverse();
+  return seg+kpi+'<div style="height:8px"></div>'+bars+
+    sech('Bereiche','Wie oft geöffnet',null)+list(vs)+
+    sech('Funktionen','Wie oft benutzt',null)+list(fs)+
+    (ms.length?sech('Frühere Monate','App geöffnet',null)+`<div class="nzl">${ms.map(k=>`<div><span>${esc(fmt(k,{month:'long',year:'numeric'}))}</span><b>${nzNum(mon[k])}</b></div>`).join('')}</div>`:'')+
+    `<p class="bakinfo" style="margin-top:16px">Gezählt wird nur, wie oft etwas pro Tag genutzt wird. Ohne Namen, ohne Gerätekennung, ohne IP. Deine eigene Nutzung zählt nicht mit. Tageswerte bleiben 90 Tage, danach nur noch Monatssummen.</p>`;
+};
+$('alist').addEventListener('click',e=>{
+  const r=e.target.closest('[data-nzr]');if(r){NZR=+r.dataset.nzr;NZS=-1;renderAdmin('nutzung');return}
+  const b=e.target.closest('[data-nzi]');if(b){NZS=+b.dataset.nzi===NZS?-1:+b.dataset.nzi;renderAdmin('nutzung')}});
 const nameOf=e=>{const p=ADM.people.find(x=>x.email===e);return p?p.name:e};
 const renderAdmin=tab=>{
   $('aseg').innerHTML=Object.entries(ATAB).map(([k,v])=>`<a href="#admin-${k}" role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}">${v}</a>`).join('');
@@ -2059,6 +2145,8 @@ const renderAdmin=tab=>{
       pollsAdm()+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
   }else if(tab==='sicherung'){
     h=bakAdm();
+  }else if(tab==='nutzung'){
+    h=nzAdm();
   }else{
     const row=p=>{const n=ADM.tm.filter(x=>x.email===p.email).length;
       const acc=ACC instanceof Set?(ACC.has(p.email)?'':'<span class="badge">Kein Login</span>'):'';
