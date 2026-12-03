@@ -1908,8 +1908,9 @@ let LTAP=0,LT=0,INV=0;
    keinen Kreisel hat und beta leer bleibt, die Schwerkraft aus dem Beschleunigungssensor.
    Der Hinweis steht dabei selbst auf dem Kopf, damit man ihn im umgedrehten Handy lesen kann. */
 const invSet=(down,up)=>{if(down&&!INV){INV=1;if(!ME)return;toast('Inversion erkannt');const t=document.querySelector('.toast');if(t)t.classList.add('inv')}else if(up)INV=0};
-addEventListener('deviceorientation',e=>{if(e.beta!=null)invSet(e.beta<-60&&e.beta>-150,e.beta>30)});
-addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.y==null)return;invSet(g.y<-7,g.y>4)});
+/* Schon leicht schräg gehalten zählt (wie beim Lesen), nur nicht flach und nicht quer */
+addEventListener('deviceorientation',e=>{if(e.beta!=null)invSet(e.beta<-25&&e.beta>-165&&Math.abs(e.gamma||0)<50,e.beta>25)});
+addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.y==null)return;invSet(g.y<-3.5&&-g.y>1.5*Math.abs(g.x||0),g.y>3.5)});
 document.addEventListener('click',e=>{if(!e.target.closest('.bm'))return;const n=Date.now();LTAP=n-LT<1500?LTAP+1:1;LT=n;
   if(LTAP>=7){LTAP=0;const nx=byStart.find(t=>state(t).k!=='past');confetti(nx&&nx.color||'#ff5640');toast('Reiseleiter-Modus aktiviert')}});
 /* Wagen auf dem Ticket: per JS statt SMIL, damit er auf Handys sofort fährt */
