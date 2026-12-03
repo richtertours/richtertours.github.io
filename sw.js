@@ -1,14 +1,17 @@
 // RichterTours: Benachrichtigungen + Offline-Zwischenspeicher für die App selbst.
 // Die Seite wird immer zuerst frisch geladen; nur wenn das Netz fehlt oder zu langsam ist,
 // kommt der zuletzt gespeicherte Stand. Reisedaten speichert die App selbst (localStorage).
-const SHELL = 'rt-shell-v3';
-const CDN = [
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js',
+const SHELL = 'rt-shell-v4';
+// Bibliothek und Schriften liegen auf der eigenen Seite (keine fremden Server)
+const STATIC = [
+  'vendor/supabase-js-2.49.4.js',
+  'fonts/inter-latin-6ab57b.woff2', 'fonts/inter-latin-ext-b6db4a.woff2',
+  'fonts/unbounded-latin-f2b2b2.woff2', 'fonts/unbounded-latin-ext-770696.woff2',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all([
     c.addAll(['./', 'manifest.webmanifest', 'icon-192.png']).catch(() => {}),
-    ...CDN.map(u => c.add(new Request(u, { mode: 'cors' })).catch(() => {})),
+    ...STATIC.map(u => c.add(u).catch(() => {})),
   ])));
   self.skipWaiting();
 });
@@ -46,10 +49,9 @@ self.addEventListener('fetch', e => {
   if (u.origin === self.location.origin) {
     if (req.mode === 'navigate') return e.respondWith(netFirst(req, './'));
     if (/\.(png|webmanifest|html)$/.test(u.pathname)) return e.respondWith(netFirst(req));
+    // Dateinamen enthalten Version/Prüfsumme und ändern sich nie → gespeichert zuerst
+    if (/^\/(vendor|fonts)\//.test(u.pathname)) return e.respondWith(cacheFirst(req));
     return;
-  }
-  if (u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
-    e.respondWith(cacheFirst(req));
   }
   // Supabase, Wetter, Wartezeiten: nie zwischenspeichern
 });
