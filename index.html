@@ -1093,8 +1093,8 @@ const nextUp=(t=T)=>{
 /* Fahrten: Programmpunkt mit Fahrer (it[5]) und „Bescheid an“ (it[6], wer wartet bzw. abgeholt wird).
    Wer schon mit im Auto sitzt, braucht keinen Push (Janek 3.12.2026). Ohne „Bescheid an“ gibt es keinen Knopf.
    Fahrer: „Losgefahren“ in „Als Nächstes“, optional mit Ankunftszeit. Wartende sehen den Status in ihrer Kachel.
-   data.los={"<datum>|<zeit>|<fahrer>":{at:ISO,eta:'08:45'}} (alt: nur ISO). Erst nur Admin; RIDES_TEST: Push nur an dich selbst. */
-const RIDES_ALLE=false,RIDES_TEST=true;
+   data.los={"<datum>|<zeit>|<fahrer>":{at:ISO,eta:'08:45'}} (alt: nur ISO). Speichern + Push über die push-Aktion „ride“ (Fahrer oder Admin). */
+const RIDES_ALLE=true; // für alle freigeschaltet (Janek 3.12.2026)
 const hmOf=iso=>new Date(iso).toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
 const hmT=t=>String(t||'').replace(/^0(\d)/,'$1');
 const losKey=(d,it)=>d.d+'|'+(it[0]||'')+'|'+it[5];
@@ -1128,26 +1128,19 @@ const rideExtra=(t,r,ws)=>{
     :`<div class="rlos rwait">${esc(w.f)} ist noch nicht losgefahren${w.time&&/^\d/.test(w.time)?' · geplant '+esc(hmT(w.time)):''}</div>`});
   return h;
 };
-const rideSet=async(k,los)=>{
-  const r=await sb.from('trips').select('data').eq('id',T.id).single();if(r.error)throw r.error;
-  const d=r.data.data;d.los=d.los||{};
-  if(los)d.los[k]=los;else delete d.los[k];
-  const u=await sb.from('trips').update({data:d}).eq('id',T.id);if(u.error)throw u.error;
-  T.los=d.los;const tt=TRIPS.find(y=>y.id===T.id);if(tt)tt.los=d.los;
-};
-const ridePush=async(r,eta)=>{
-  const title=`${r.f} ist losgefahren`,body=[eta?'Ankunft ca. '+hmT(eta):'',r.title].filter(Boolean).join(' · '),url=APPURL+'#'+T.id+'-reise';
-  if(RIDES_TEST){if(!MEMAIL)return;return pushFn({action:'send',emails:[MEMAIL],title:'Test: '+title,body:body+' (ginge an '+r.wait.join(', ')+')',url})}
-  // später: an r.wait (braucht eine Server-Aktion, die auch Nicht-Admins erlaubt)
+const rideSet=async(k,eta,undo)=>{
+  const r=await pushFn({action:'ride',trip_id:T.id,k,...(eta?{eta}:{}),...(undo?{undo:true}:{})});
+  if(!r||!r.ok)throw 0;
+  T.los=r.los||{};const tt=TRIPS.find(y=>y.id===T.id);if(tt)tt.los=T.los;
+  return r;
 };
 /* Ankunftszeit: nach dem Tippen auf „Losgefahren“ ein Fenster mit +15/+30/+45, eigener Zeit oder ohne (Janek 3.12.2026) */
 const plusMin=n=>{const d=new Date(Date.now()+n*6e4),t=d.toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});let [h,m]=t.split(':').map(Number);m=Math.ceil(m/5)*5;if(m===60){m=0;h=(h+1)%24}return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
 const rideGo=async(k,eta)=>{
   const r=rideOf(T,nextUp(T));if(!r||r.k!==k||!r.ready)throw 0;
-  await rideSet(k,{at:new Date().toISOString(),...(eta?{eta}:{})});
+  await rideSet(k,eta);
   try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
-  ridePush(r,eta).then(()=>{if(RTA&&RTA.pollNow)setTimeout(()=>{try{RTA.pollNow()}catch(err){}},800)}).catch(()=>toast('Gespeichert, aber die Benachrichtigung ging nicht raus.'));
-  toast(RIDES_TEST?'Losgefahren. Test-Nachricht geht an dich.':andJoin(r.wait)+' '+(r.wait.length===1?'bekommt':'bekommen')+' Bescheid.');
+  toast(andJoin(r.wait)+' '+(r.wait.length===1?'bekommt':'bekommen')+' Bescheid.');
   renderBento();
 };
 const addMin=(t,n)=>{let [h,m]=t.split(':').map(Number);let x=(h*60+m+n+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
@@ -1167,7 +1160,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-rlos],[data-rundo]');if(!b||!T||!$('bento').contains(b))return;
   if(b.dataset.rlos!=null){etaDlg(b.dataset.rlos);return}
   b.disabled=true;
-  try{await rideSet(b.dataset.rundo,null);toast('Zurückgesetzt');renderBento()}
+  try{await rideSet(b.dataset.rundo,null,true);toast('Zurückgesetzt');renderBento()}
   catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
 });
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
@@ -1951,9 +1944,9 @@ const joinTc=src=>{
 /* Programmpunkte: zugeklappt eine Zeile, aufgeklappt alle Felder */
 let EDIT_OPEN=new Set();
 const tripNames=()=>ADM.people.filter(p=>EDK.mem.has(p.email)).map(p=>p.name);
-/* Fahrer: macht aus dem Punkt eine Fahrt mit „Losgefahren“ (Test, nur Admin sieht es) */
+/* Fahrer: macht aus dem Punkt eine Fahrt mit „Losgefahren“ (für alle sichtbar) */
 const fahrerSel=(c,it)=>{const nm=tripNames(),v=it[5]||'',w=waitOf(it).map(x=>x.toLowerCase());
-  return `<label class="f">Fahrer (optional, Test)<select data-p="${c}.5" data-redraw><option value="">Keine Fahrt</option>${[...nm,...(v&&!nm.includes(v)?[v]:[])].map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`+
+  return `<label class="f">Fahrer (optional)<select data-p="${c}.5" data-redraw><option value="">Keine Fahrt</option>${[...nm,...(v&&!nm.includes(v)?[v]:[])].map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`+
   (v?`<div class="whof"><span>Bescheid an</span><div class="chk">${nm.filter(n=>n!==v).map(n=>`<label><input type="checkbox" data-wait="${c}" data-n="${esc(n)}"${w.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')}</div><span class="hintx" style="font-weight:400">Wer wartet oder abgeholt wird. Wer schon im Auto sitzt, braucht keinen Push. Niemand = kein „Losgefahren“.</span></div>`:'')};
 const whoChips=(c,it)=>{
   const sel=whoOf(it).map(x=>x.toLowerCase()),names=tripNames();
