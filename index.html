@@ -732,6 +732,9 @@ a.krow:active,button.krow:active{background:var(--sep)}
 .form .kfr input{width:96px;height:38px;text-align:right;padding:0 10px;font-size:15px;background:var(--card)}
 .kmode{border:0;background:none;color:var(--acc);font:600 13px Inter,sans-serif;cursor:pointer;padding:4px 0;justify-self:start}
 .krest{font-size:13px;font-weight:600;color:var(--mute)}.krest.bad{color:var(--acc)}
+.kgadd{border:0;border-top:1px solid var(--sep);background:none;color:var(--acc);font:600 15px Inter,sans-serif;cursor:pointer;text-align:left}
+.kfr span em{font-size:12px;font-weight:600;color:var(--mute);margin-left:4px}
+.wel .kgf input{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:14px;height:50px;padding:0 14px;width:100%}
 .form .klbl{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
 </style>
 </head>
@@ -1428,10 +1431,12 @@ const costLoad=async t=>{
   const id=t.id;if(!COST[id]){try{const c=JSON.parse(localStorage.getItem(costKey(id))||'null');if(c)COST[id]=c}catch(e){}}
   if(!sb)return;
   try{
-    const [l,c]=await Promise.all([sb.rpc('expense_list',{t:id}),sb.rpc('trip_crew',{t:id})]);
+    let [l,c]=await Promise.all([sb.rpc('expense_list',{t:id}),sb.rpc('cost_people',{t:id})]);
+    /* Ohne SQL 10 (Gäste) gibt es cost_people noch nicht → wie vorher trip_crew */
+    const gok=!c.error;if(c.error)c=await sb.rpc('trip_crew',{t:id});
     const x=COST[id]||{};
     if(l.error)x.l=/PGRST202|does not exist|Could not find/i.test((l.error.code||'')+' '+(l.error.message||''))?'setup':(x.l&&x.l.length!=null?x.l:false);else x.l=l.data||[];
-    if(!c.error&&c.data){x.c=c.data.map(p=>p.name);const m=c.data.find(p=>p.is_me);x.me=m?m.name:(ME&&ME.name)||''}
+    if(!c.error&&c.data){x.c=c.data.map(p=>p.name);x.g=c.data.filter(p=>p.guest).map(p=>p.name);x.gok=gok;const m=c.data.find(p=>p.is_me);x.me=m?m.name:(ME&&ME.name)||''}
     COST[id]=x;if(Array.isArray(x.l))try{localStorage.setItem(costKey(id),JSON.stringify(x))}catch(e){}
   }catch(e){if(!COST[id])COST[id]={l:false}}
 };
@@ -1464,7 +1469,7 @@ const renderKosten=()=>{
     <a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>`;
   if(L.length){
     h+='<h2>Wer zahlt wem</h2><div class="klist">'+(st.length?st.map((s,i)=>`<div class="krow"><span><b>${esc(s.from===me?'Du':s.from)} → ${esc(s.to===me?'dir':s.to)}</b><small>${eur(s.amt)}</small></span><button type="button" class="kdone" data-kpaid="${i}">Erledigt</button></div>`).join(''):'<div class="kempty">Alles ausgeglichen. Niemand schuldet jemandem etwas.</div>')+'</div>';
-    h+='<h2>Salden</h2><div class="klist">'+Object.entries(b).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0],'de')).map(([n,v])=>`<div class="krow"><span><b>${esc(n===me?n+' (du)':n)}</b></span><span class="am ${v>0?'pos':v<0?'neg':''}">${v>0?'+':v<0?'−':''}${eur(Math.abs(v))}</span></div>`).join('')+'</div>';
+    h+='<h2>Salden</h2><div class="klist">'+Object.entries(b).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0],'de')).map(([n,v])=>{const g=(x.g||[]).includes(n),tg=g?'button type="button" data-kgast="'+esc(n)+'"':'div';return `<${tg} class="krow"><span><b>${esc(n===me?n+' (du)':n)}</b>${g?'<small>Gast</small>':''}</span><span class="am ${v>0?'pos':v<0?'neg':''}">${v>0?'+':v<0?'−':''}${eur(Math.abs(v))}</span></${g?'button':'div'}>`}).join('')+'</div>';
     let day='';h+='<h2>Ausgaben</h2><div class="klist">';
     L.forEach(e=>{if(e.spent_on!==day){day=e.spent_on;h+=`<div class="kday">${esc(dShort(day))}</div>`}
       if(e.kind==='ausgleich'){const to=Object.keys(e.shares)[0]||'';h+=`<button type="button" class="krow tr" data-ktr="${e.id}"><span><b>${esc(e.paid_by===me?'Du':e.paid_by)} hat ${esc(to===me?'dir':to)} Geld gegeben</b><small>Ausgleich</small></span><span class="am">${eur(e.amount)}</span></button>`;return}
@@ -1476,6 +1481,29 @@ const renderKosten=()=>{
   B.innerHTML=h;
 };
 const kostenView=async()=>{const t=T;renderKosten();await costLoad(t);if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()};
+/* Gäste ohne App-Zugang (nur Name, pro Reise; SQL 10_kosten_gaeste.sql) */
+const kGuestDlg=()=>{const t=T,d=dlg(`<h2 id="welh">Gast hinzufügen</h2><p>Für jemanden ohne App, der bei dieser Reise mitbezahlt. Nur der Name wird gespeichert.</p>
+  <form class="form kgf" id="kgf" novalidate style="padding:0;background:none"><input id="kgn" maxlength="40" autocomplete="off" placeholder="Name, z. B. Lisa" aria-label="Name"><p class="err" id="kge" role="status"></p>
+  <button class="btn" type="submit">Hinzufügen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button></form>`);
+  setTimeout(()=>{const i=d.querySelector('#kgn');if(i)i.focus()},50);
+  d.querySelector('#kgf').addEventListener('submit',async ev=>{ev.preventDefault();ev.stopPropagation();
+    const n=d.querySelector('#kgn').value.trim(),er=d.querySelector('#kge'),b=d.querySelector('#kgf .btn');
+    if(!n){er.textContent='Wie heißt der Gast?';return}
+    b.disabled=true;const r=await costRpc('cost_guest_add',{t:t.id,n});b.disabled=false;
+    if(r.error){er.textContent=/gibt es schon/.test(r.error.message||'')?'Den Namen gibt es schon bei dieser Reise.':'Hat nicht geklappt. Bist du online?';return}
+    d.remove();await costLoad(t);
+    if(KF&&KF.t===t.id&&$('v-ausgabe').classList.contains('on')){const x=COST[t.id],nm=(x.c||[]).find(y=>y.toLowerCase()===n.toLowerCase())||n;
+      if(!KF.ppl.includes(nm))KF.ppl.push(nm);KF.on[nm]=true;if(KF.own)KF.own[nm]=0;kfDraw()}
+    else if(T===t&&$('v-kosten').classList.contains('on'))renderKosten();
+    toast(n+' ist jetzt dabei')});
+};
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-kgast]');if(!g||!T)return;const t=T,n=g.dataset.kgast;
+  const d=dlg(`<h2 id="welh">${esc(n)}</h2><p>Gast ohne App bei dieser Reise. Entfernen geht nur, wenn ${esc(n)} in keiner Ausgabe mehr vorkommt.</p><button type="button" class="btn ghost" data-kgrm style="color:var(--acc)">Gast entfernen</button><button type="button" class="btn" data-wclose>Schließen</button>`);
+  d.querySelector('[data-kgrm]').addEventListener('click',async ev=>{ev.target.disabled=true;const r=await costRpc('cost_guest_remove',{t:t.id,n});d.remove();
+    if(r.error){toast(/Ausgaben/.test(r.error.message||'')?n+' kommt noch in Ausgaben vor.':'Hat nicht geklappt. Bist du online?');return}
+    await costLoad(t);if(T===t)renderKosten();toast(n+' entfernt')});
+});
 /* Formular: neue Ausgabe / ändern */
 let KF=null; // {id,t,title,amt,payer,on:{Name:bool},own:{Name:Cent}|null,d}
 const renderAusgabe=eid=>{
@@ -1492,7 +1520,7 @@ const renderAusgabe=eid=>{
   $('abody').innerHTML=`<form class="form" id="kform" novalidate>
     <label for="ktitle">Wofür<input id="ktitle" maxlength="80" autocomplete="off" placeholder="z. B. Parkplatz, Tanken, Pizza" value="${esc(e?e.title:'')}"></label>
     <label for="kamt">Betrag in €<input id="kamt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e?eurIn(e.amount):''}"></label>
-    <div class="klbl">Bezahlt von<div class="kpick" id="kpayer">${ppl.map(n=>`<button type="button" data-kpay="${esc(n)}" aria-pressed="${n===KF.payer}">${esc(n===me?n+' (du)':n)}</button>`).join('')}</div></div>
+    <div class="klbl">Bezahlt von<div class="kpick" id="kpayer"></div></div>
     <div class="klbl">Für wen<div class="kfor" id="kfor"></div><button type="button" class="kmode" id="kmode"></button><span class="krest" id="krest"></span></div>
     <label for="kdate">Datum<input id="kdate" type="date" value="${esc(e?e.spent_on:today)}"></label>
     <p class="err" id="kerr" role="status"></p>
@@ -1506,7 +1534,10 @@ const kfShares=()=>{const on=KF.ppl.filter(n=>KF.on[n]),a=kfAmt();
   return a>0?costSplit(a,on):Object.fromEntries(on.map(n=>[n,0]))};
 const kfDraw=()=>{
   const me=costMe(COST[KF.t]),sh=kfShares(),a=kfAmt();
-  $('kfor').innerHTML=KF.ppl.map(n=>`<div class="kfr"><button type="button" class="ck" role="checkbox" aria-checked="${!!KF.on[n]}" aria-label="${esc(n)}" data-kon="${esc(n)}"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg></button><span>${esc(n===me?n+' (du)':n)}</span>${KF.own?(KF.on[n]?`<input inputmode="decimal" data-kown="${esc(n)}" value="${KF.own[n]?eurIn(KF.own[n]):''}" placeholder="0,00" aria-label="Anteil ${esc(n)}">`:''):`<em>${KF.on[n]&&a>0?eur(sh[n]):''}</em>`}</div>`).join('');
+  $('kpayer').innerHTML=KF.ppl.map(n=>`<button type="button" data-kpay="${esc(n)}" aria-pressed="${n===KF.payer}">${esc(n===me?n+' (du)':n)}</button>`).join('');
+  const gs=(COST[KF.t]&&COST[KF.t].g)||[];
+  $('kfor').innerHTML=KF.ppl.map(n=>`<div class="kfr"><button type="button" class="ck" role="checkbox" aria-checked="${!!KF.on[n]}" aria-label="${esc(n)}" data-kon="${esc(n)}"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg></button><span>${esc(n===me?n+' (du)':n)}${gs.includes(n)?' <em>Gast</em>':''}</span>${KF.own?(KF.on[n]?`<input inputmode="decimal" data-kown="${esc(n)}" value="${KF.own[n]?eurIn(KF.own[n]):''}" placeholder="0,00" aria-label="Anteil ${esc(n)}">`:''):`<em>${KF.on[n]&&a>0?eur(sh[n]):''}</em>`}</div>`).join('');
+  if(COST[KF.t]&&COST[KF.t].gok)$('kfor').insertAdjacentHTML('beforeend','<button type="button" class="kfr kgadd" data-kgadd>+ Gast hinzufügen</button>');
   $('kmode').textContent=KF.own?'Gleich aufteilen':'Beträge selbst eingeben';
   kfRest();
 };
@@ -1517,6 +1548,7 @@ document.addEventListener('click',e=>{
   if(!KF||!$('v-ausgabe').classList.contains('on'))return;
   const p=e.target.closest('[data-kpay]');if(p){KF.payer=p.dataset.kpay;document.querySelectorAll('#kpayer button').forEach(b=>b.setAttribute('aria-pressed',b===p));return}
   const c=e.target.closest('[data-kon]');if(c){const n=c.dataset.kon;KF.on[n]=!KF.on[n];if(KF.own&&!KF.on[n])delete KF.own[n];kfDraw();return}
+  if(e.target.closest('[data-kgadd]')){kGuestDlg();return}
   if(e.target.closest('#kmode')){if(KF.own)KF.own=null;else{KF.own=kfShares()}kfDraw();return}
   if(e.target.closest('#kdel')){const id=KF.id,t=KF.t;
     dlg(`<h2 id="welh">Ausgabe löschen?</h2><p>Sie verschwindet für alle, und die Salden werden neu berechnet.</p><button type="button" class="btn" data-kdelok>Löschen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`)
