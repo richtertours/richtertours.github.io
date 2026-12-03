@@ -463,8 +463,10 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .dnote{margin:-4px 2px 12px}
 .addl.delx{color:var(--mute);justify-self:center;margin-top:4px}
 .addl.delx.arm{color:var(--acc)}
-.savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;margin-top:14px;z-index:5}
-.savebar .btn{flex:1;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.savebar{position:sticky;bottom:0;display:flex;gap:10px;margin:14px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);z-index:5}
+.savebar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:20px;background:linear-gradient(to top,var(--bg),transparent);pointer-events:none}
+main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
+.savebar .btn{flex:1;margin:0}
 .savebar .btn.del{flex:none;background:var(--card);color:var(--acc);padding:0 18px;border:1px solid var(--sep)}
 .savebar .btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--sep)}
 .savebar .btn.del.arm{background:var(--acc);color:#fff;border-color:var(--acc)}
