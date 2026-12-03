@@ -1197,8 +1197,8 @@ document.addEventListener('click',async e=>{
   try{await rideSet(b.dataset.rundo,null,true);toast('Zurückgesetzt');renderBento()}
   catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
 });
-/* Kurzstatus im Park (ENTWURF, Janek 3.12.2026): „Stehe bei Kondaa an, ca. 25 Min“. Die anderen sehen es in „Als Nächstes für dich“.
-   data.kst={"<Name>":{r:'Kondaa',w:25,at:ISO,bis:ISO}} bzw. {x:'Essen',...}. Läuft von selbst ab (Fahrt: Wartezeit + 15 Min, sonst 30 Min). */
+/* Kurzstatus im Park (Janek 3.12.2026, erst nur für Janek/Admins): „Stehe bei Kondaa an, ca. 25 Min“. Die anderen sehen es in „Als Nächstes für dich“.
+   data.kst={"<Name>":{r:'Kondaa',w:25,at:ISO,bis:ISO}} bzw. {x:'Essen',...}. Läuft von selbst ab (Fahrt: Wartezeit + 15 Min, sonst 30 Min). Speichern über die push-Aktion „kst“, kein Push. */
 let KST_ALLE=false;const kstOn=()=>KST_ALLE||isAdm();
 const kstPark=t=>{const ps=qtParks(t);if(!ps.length||!qtDay(t))return null;const p=ps[qtCur(t)],o=qtGet(p.id);return o&&o.d&&o.d.rides.some(r=>r.o)?{p,d:o.d}:null};
 const kstList=t=>{const now=Date.now(),day=dayKey(now);return Object.entries(t.kst||{}).filter(([n,v])=>v&&Date.parse(v.bis)>now&&dayKey(Date.parse(v.at))===day)};
@@ -1217,17 +1217,28 @@ const kstDlg=()=>{const k=kstPark(T);if(!k)return;
   <div class="ksub">Oder</div>
   <div class="kq">${['Essen','Pause','Shop','Am Eingang'].map(x=>`<button type="button" data-kx="${x}">${x}</button>`).join('')}</div>
   <button type="button" class="btn ghost" data-wclose>Abbrechen</button>`)};
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   if(!T)return;
   if(e.target.closest('[data-kset]')){kstDlg();return}
   const a=e.target.closest('[data-kride],[data-kx]'),d=e.target.closest('[data-kdone]');
   if(!a&&!d)return;
-  const now=Date.now(),kst={...(T.kst||{})};
-  if(d)delete kst[ME.name];
-  else{const w=a.dataset.kw?+a.dataset.kw:0;kst[ME.name]={...(a.dataset.kride?{r:a.dataset.kride,w}:{x:a.dataset.kx}),at:new Date(now).toISOString(),bis:new Date(now+(a.dataset.kride?w+15:30)*6e4).toISOString()};document.querySelectorAll('.wel').forEach(x=>x.remove())}
-  T.kst=kst;/* ENTWURF: noch nicht gespeichert, später über die push-Aktion wie bei der Fahrgemeinschaft */
-  toast(d?'Status entfernt':'Die anderen sehen jetzt, wo du bist');renderBento();
+  if(a)document.querySelectorAll('.wel').forEach(x=>x.remove());else d.disabled=true;
+  const body={action:'kst',trip_id:T.id,...(d?{undo:true}:a.dataset.kride?{r:a.dataset.kride,w:+a.dataset.kw||0}:{x:a.dataset.kx})};
+  try{const r=await pushFn(body);if(!r||!r.ok)throw 0;
+    T.kst=r.kst||{};const tt=TRIPS.find(y=>y.id===T.id);if(tt)tt.kst=T.kst;
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
+    toast(d?'Status entfernt':'Die anderen sehen jetzt, wo du bist');renderBento()}
+  catch(err){if(d)d.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
 });
+/* Im Park: Status der anderen jede Minute frisch holen (nur Reise-Daten, nur solange der Abschnitt zu sehen ist) */
+const kstPull=async()=>{
+  if(!sb||!T||!kstOn()||!$('v-reise').classList.contains('on')||!kstPark(T))return;
+  try{const r=await sb.from('trips').select('data').eq('id',T.id).maybeSingle();if(r.error||!r.data)return;
+    const x=r.data.data||{},a=JSON.stringify([T.kst||{},T.los||{}]);T.kst=x.kst||{};T.los=x.los||{};
+    const tt=TRIPS.find(y=>y.id===T.id);if(tt){tt.kst=T.kst;tt.los=T.los}
+    if(JSON.stringify([T.kst,T.los])!==a)renderBento()}catch(e){}
+};
+setInterval(()=>{if(document.visibilityState==='visible')kstPull()},6e4);
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
 /* Unterkünfte: data.stays=[{n,in,out,ci,co,u,q,x}] (in/out = An-/Abreisedatum). Keine Buchungsnummern (Janek, 1.12.2026). */
 const stayNav=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(s.q||s.n);
