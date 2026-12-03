@@ -118,10 +118,12 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .nextw .rbtn{border:0;font:600 15px Inter,sans-serif;width:auto;cursor:pointer;margin-bottom:6px}
 .nextw .rbtn[disabled]{opacity:.6}
 .nextw .navbtn.nsec{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);margin-bottom:10px}
-.nextw .rgo{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;margin:0 16px 6px;align-items:end}
-.nextw .rgo label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
-.nextw .rgo input{height:44px;border-radius:14px;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:500 15px Inter,sans-serif;padding:0 10px;min-width:0;width:108px}
-.nextw .rgo .rbtn{margin:0;grid-column:auto}
+.eta3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.eta3 button{border:0;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);padding:12px 4px;display:grid;gap:2px;cursor:pointer;font:inherit}
+.eta3 b{font:600 16px Inter,sans-serif}.eta3 small{font-size:13px;opacity:.8}
+.etaown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.etaown input{height:46px;border-radius:14px;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:500 16px Inter,sans-serif;padding:0 12px;min-width:0}
+.etaown button{height:46px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;padding:0 16px;cursor:pointer}
 .nextw .rlos.rwait{color:var(--mute);font-weight:500}
 .nextw .rlos+.rlos{margin-top:-8px}
 .nextw .rhint{grid-column:1/-1;margin:0 16px 14px;font-size:13px;color:var(--mute);text-align:center}
@@ -1117,7 +1119,7 @@ const losTxt=(who,l)=>l.eta?`${who} unterwegs${etaTxt(l)}`:`${who} seit ${hmT(hm
 const rideExtra=(t,r,ws)=>{
   let h='';
   if(r&&r.los)h+=`<div class="rlos"><i></i>${esc(losTxt('Du bist',r.los))}<button type="button" class="rundo" data-rundo="${esc(r.k)}">Zurücksetzen</button></div>`;
-  else if(r&&r.wait.length)h+=`<div class="rgo"><label>Ankunft ca.<input type="time" id="reta" aria-label="Ankunft ca. (optional)"></label><button type="button" class="navbtn rbtn" data-rlos="${esc(r.k)}"><svg viewBox="0 0 24 24"><path d="M5 16.5V12l2-5h10l2 5v4.5M3.5 16.5h17v2h-17zM5 12h14"/></svg>Losgefahren</button></div><p class="rhint">${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} Bescheid${r.wait.length&&!r.wait.some(isMe)?'':''}</p>`;
+  else if(r&&r.wait.length)h+=`<button type="button" class="navbtn rbtn" data-rlos="${esc(r.k)}"><svg viewBox="0 0 24 24"><path d="M5 16.5V12l2-5h10l2 5v4.5M3.5 16.5h17v2h-17zM5 12h14"/></svg>Losgefahren</button><p class="rhint">${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} Bescheid</p>`;
   ws.forEach(w=>{h+=w.los?`<div class="rlos"><i></i>${esc(losTxt(w.f+' ist',w.los))}</div>`
     :`<div class="rlos rwait">${esc(w.f)} ist noch nicht losgefahren${w.time&&/^\d/.test(w.time)?' · geplant '+esc(hmT(w.time)):''}</div>`});
   return h;
@@ -1134,19 +1136,31 @@ const ridePush=async(r,eta)=>{
   if(RIDES_TEST){if(!MEMAIL)return;return pushFn({action:'send',emails:[MEMAIL],title:'Test: '+title,body:body+' (ginge an '+r.wait.join(', ')+')',url})}
   // später: an r.wait (braucht eine Server-Aktion, die auch Nicht-Admins erlaubt)
 };
+/* Ankunftszeit: nach dem Tippen auf „Losgefahren“ ein Fenster mit +15/+30/+45, eigener Zeit oder ohne (Janek 3.12.2026) */
+const plusMin=n=>{const d=new Date(Date.now()+n*6e4),t=d.toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});let [h,m]=t.split(':').map(Number);m=Math.ceil(m/5)*5;if(m===60){m=0;h=(h+1)%24}return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const rideGo=async(k,eta)=>{
+  const r=rideOf(T,nextUp(T));if(!r||r.k!==k)throw 0;
+  await rideSet(k,{at:new Date().toISOString(),...(eta?{eta}:{})});
+  try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
+  ridePush(r,eta).then(()=>{if(RTA&&RTA.pollNow)setTimeout(()=>{try{RTA.pollNow()}catch(err){}},800)}).catch(()=>toast('Gespeichert, aber die Benachrichtigung ging nicht raus.'));
+  toast(RIDES_TEST?'Losgefahren. Test-Nachricht geht an dich.':andJoin(r.wait)+' '+(r.wait.length===1?'bekommt':'bekommen')+' Bescheid.');
+  renderBento();
+};
+const etaDlg=k=>{const r=rideOf(T,nextUp(T));if(!r)return;
+  dlg(`<h2 id="welh">Losgefahren</h2><p>Wann bist du ungefähr bei ${esc(andJoin(r.wait))}?</p>
+  <div class="eta3">${[15,30,45].map(n=>{const t=plusMin(n);return `<button type="button" data-reta="${t}" data-rk="${esc(k)}"><b>+${n} Min</b><small>${hmT(t)}</small></button>`}).join('')}</div>
+  <div class="etaown"><input type="time" id="retax" aria-label="Eigene Ankunftszeit"><button type="button" data-reta="own" data-rk="${esc(k)}">Diese Zeit</button></div>
+  <button type="button" class="btn ghost" data-reta="" data-rk="${esc(k)}">Ohne Zeit</button>`)};
 document.addEventListener('click',async e=>{
+  const q=e.target.closest('[data-reta]');
+  if(q){let eta=q.dataset.reta;if(eta==='own'){eta=($('retax')&&$('retax').value)||'';if(!eta){$('retax').focus();return}}
+    document.querySelectorAll('.wel').forEach(x=>x.remove());
+    try{await rideGo(q.dataset.rk,eta)}catch(err){toast('Hat nicht geklappt. Bist du online?')}return}
   const b=e.target.closest('[data-rlos],[data-rundo]');if(!b||!T||!$('bento').contains(b))return;
+  if(b.dataset.rlos!=null){etaDlg(b.dataset.rlos);return}
   b.disabled=true;
-  try{
-    if(b.dataset.rlos!=null){const r=rideOf(T,nextUp(T));if(!r)throw 0;
-      const eta=($('reta')&&$('reta').value)||'';
-      await rideSet(b.dataset.rlos,{at:new Date().toISOString(),...(eta?{eta}:{})});
-      try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
-      ridePush(r,eta).then(()=>{if(RTA&&RTA.pollNow)setTimeout(()=>{try{RTA.pollNow()}catch(err){}},800)}).catch(()=>toast('Gespeichert, aber die Benachrichtigung ging nicht raus.'));
-      toast(RIDES_TEST?'Losgefahren. Test-Nachricht geht an dich.':andJoin(r.wait)+' '+(r.wait.length===1?'bekommt':'bekommen')+' Bescheid.')}
-    else{await rideSet(b.dataset.rundo,null);toast('Zurückgesetzt')}
-    renderBento();
-  }catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
+  try{await rideSet(b.dataset.rundo,null);toast('Zurückgesetzt');renderBento()}
+  catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
 });
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
 /* Unterkünfte: data.stays=[{n,in,out,ci,co,u,q,x}] (in/out = An-/Abreisedatum). Keine Buchungsnummern (Janek, 1.12.2026). */
