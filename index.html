@@ -368,6 +368,7 @@ div.mrow{cursor:default}
 .mrow[aria-expanded=true] svg{transform:rotate(90deg)}
 .mrow svg{transition:transform .15s}
 .wel.ds>div{max-height:calc(100dvh - 32px);overflow:auto}
+.kfin{display:grid;gap:8px;margin:14px 0 0}.kfin p{margin:0;font-size:14px;color:var(--mute)}.kfin .btn{margin:0}
 .newsl{max-height:52dvh;overflow:auto;display:grid;gap:14px}.newsl section{display:grid;gap:4px}.newsl small{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}.newsl h3{margin:0;font:600 16px/1.2 Inter,sans-serif;color:var(--ink)}.newsl ul{margin:0;padding-left:18px;color:var(--mute);font-size:14.5px;line-height:1.45}.newsl li{margin:3px 0}.newsl li b{color:var(--ink);font-weight:600}
 .wel.ds p{font-size:14.5px;line-height:1.5}.wel.ds p b{color:var(--ink);font-weight:600}
 
@@ -1467,6 +1468,20 @@ const costLine=t=>{const x=COST[t.id];
   if(!x.l.length)return 'Noch keine Ausgaben';
   const v=costBal(x)[costMe(x)]||0;return v>0?'Du bekommst '+eur(v):v<0?'Du schuldest '+eur(-v):'Du bist ausgeglichen'};
 const costPeek=t=>{if(!kostenOn()||!t)return;costLoad(t).then(()=>{if(T===t&&$('v-reise').classList.contains('on'))renderBento()})};
+/* „Ich habe alles eingetragen“: data.kfin[Name]=ISO, gesetzt über push-Aktion „kfin“. Sind alle mit App-Zugang fertig
+   (Gäste zählen nicht), geht ein Push an alle. Solange KOSTEN_ALLE=false nur als Test an den Aufrufer. */
+const kfinNames=x=>(x.c||[]).filter(n=>!(x.g||[]).includes(n));
+const kfinBox=(t,x,me)=>{const k=t.kfin||{},nm=kfinNames(x);if(nm.length<2)return '';
+  const done=nm.filter(n=>k[n]),open=nm.filter(n=>!k[n]),mine=!!k[me],all=!open.length;
+  const st=all?'Alle sind fertig. Die Abrechnung steht.':open.length===nm.length?'Noch niemand fertig.':'Fertig: '+done.map(n=>n===me?'du':n).join(', ')+'. Noch offen: '+open.map(n=>n===me?'du':n).join(', ')+'.';
+  return `<div class="kfin"><p>${esc(st)}</p>`+(mine?`<button type="button" class="btn ghost" data-kfin="undo">✓ Du bist fertig · Rückgängig</button>`:`<button type="button" class="btn" data-kfin="set">Ich habe alles eingetragen</button>`)+`</div>`};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-kfin]');if(!b||!T)return;
+  const t=T,undo=b.dataset.kfin==='undo';b.disabled=true;
+  try{const r=await pushFn({action:'kfin',trip_id:t.id,...(undo?{undo:true}:{}),...(KOSTEN_ALLE?{}:{test:true})});
+    if(!r||!r.ok)throw 0;t.kfin=r.kfin||{};const tt=TRIPS.find(y=>y.id===t.id);if(tt)tt.kfin=t.kfin;
+    toast(undo?'Zurückgenommen':r.all?(KOSTEN_ALLE?'Alle sind fertig. Bescheid ist raus.':'Alle fertig. Test-Nachricht geht an dich.'):'Gespeichert. Die anderen sehen, dass du fertig bist.')}
+  catch(z){toast('Hat nicht geklappt. Bist du online?')}
+  if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()});
 const renderKosten=()=>{
   const t=T,x=COST[t.id];$('kback').href='#'+t.id+'-reise';
   $('ks').textContent=(t.name||t.title)+(x&&x.c?' · '+x.c.length+' Personen':'');
@@ -1478,6 +1493,7 @@ const renderKosten=()=>{
   const st=costSettle(b);
   let h=`<div class="ksum"><small>${mv>0?'Du bekommst':mv<0?'Du schuldest':L.length?'Du bist ausgeglichen':'Noch keine Ausgaben'}</small><b class="${mv>0?'pos':mv<0?'neg':''}">${eur(Math.abs(mv))}</b><small>${nA?'Gesamt '+eur(tot)+' · '+nA+(nA===1?' Ausgabe':' Ausgaben'):'Trag ein, was jemand für die Gruppe bezahlt hat.'}</small></div>
     <a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>`;
+  h+=kfinBox(t,x,me);
   if(L.length){
     h+='<h2>Wer zahlt wem</h2><div class="klist">'+(st.length?st.map((s,i)=>`<div class="krow"><span><b>${esc(s.from===me?'Du':s.from)} → ${esc(s.to===me?'dir':s.to)}</b><small>${eur(s.amt)}</small></span><button type="button" class="kdone" data-kpaid="${i}">Erledigt</button></div>`).join(''):'<div class="kempty">Alles ausgeglichen. Niemand schuldet jemandem etwas.</div>')+'</div>';
     h+='<h2>Salden</h2><div class="klist">'+Object.entries(b).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0],'de')).map(([n,v])=>{const g=(x.g||[]).includes(n),tg=g?'button type="button" data-kgast="'+esc(n)+'"':'div';return `<${tg} class="krow"><span><b>${esc(n===me?n+' (du)':n)}</b>${g?'<small>Gast</small>':''}</span><span class="am ${v>0?'pos':v<0?'neg':''}">${v>0?'+':v<0?'−':''}${eur(Math.abs(v))}</span></${g?'button':'div'}>`}).join('')+'</div>';
