@@ -548,6 +548,7 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 .wel p{margin:0 0 6px;color:var(--mute);font-size:15px}
 .wel .btn{margin:0}
 .wel ol{margin:0 0 6px;padding-left:20px;color:var(--mute);font-size:15px;display:grid;gap:6px}.wel ol b{color:var(--ink)}
+.toast.inv{transform:rotate(180deg);animation:fade .3s}
 .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:22px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;text-align:center;line-height:1.35;box-sizing:border-box}
 
 /* Statistik (nur Admin) */
@@ -1903,9 +1904,12 @@ const vipGag=()=>{if(VIPG||!ME||!/vip/i.test(ME.rank||''))return;VIPG=true;
   let seen=null;try{seen=localStorage.getItem('rt-welcome-'+(MEMAIL||ME.name))}catch(e){}if(!seen)return;
   if(Math.random()<.15)setTimeout(()=>{if(!document.querySelector('.wel'))toast('VIP-Lounge heute geschlossen')},1500)};
 let LTAP=0,LT=0,INV=0;
-/* Kopfstand auf dem Ablauf: Handy umdrehen */
-addEventListener('deviceorientation',e=>{if(e.beta==null||!$('v-plan').classList.contains('on'))return;
-  if(e.beta<-60&&!INV){INV=1;toast('Inversion erkannt')}else if(e.beta>30)INV=0});
+/* Kopfstand: Handy überall in der App auf den Kopf drehen. Lagesensor (beta) oder, falls das Handy
+   keinen Kreisel hat und beta leer bleibt, die Schwerkraft aus dem Beschleunigungssensor.
+   Der Hinweis steht dabei selbst auf dem Kopf, damit man ihn im umgedrehten Handy lesen kann. */
+const invSet=(down,up)=>{if(down&&!INV){INV=1;if(!ME)return;toast('Inversion erkannt');const t=document.querySelector('.toast');if(t)t.classList.add('inv')}else if(up)INV=0};
+addEventListener('deviceorientation',e=>{if(e.beta!=null)invSet(e.beta<-60&&e.beta>-150,e.beta>30)});
+addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.y==null)return;invSet(g.y<-7,g.y>4)});
 document.addEventListener('click',e=>{if(!e.target.closest('.bm'))return;const n=Date.now();LTAP=n-LT<1500?LTAP+1:1;LT=n;
   if(LTAP>=7){LTAP=0;const nx=byStart.find(t=>state(t).k!=='past');confetti(nx&&nx.color||'#ff5640');toast('Reiseleiter-Modus aktiviert')}});
 /* Wagen auf dem Ticket: per JS statt SMIL, damit er auf Handys sofort fährt */
