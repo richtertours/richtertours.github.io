@@ -125,6 +125,7 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .etaown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .etaown input{height:46px;border-radius:14px;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:500 16px Inter,sans-serif;padding:0 12px;min-width:0}
 .etaown button{height:46px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;padding:0 16px;cursor:pointer}
+.nextw .rlos.rdone{color:var(--lag)}
 .nextw .rlos.rwait{color:var(--mute);font-weight:500}
 .nextw .rlos+.rlos{margin-top:-8px}
 .nextw .rhint{grid-column:1/-1;margin:0 16px 14px;font-size:13px;color:var(--mute);text-align:center}
@@ -1095,6 +1096,8 @@ const nextUp=(t=T)=>{
    Fahrer: „Losgefahren“ in „Als Nächstes“, optional mit Ankunftszeit. Wartende sehen den Status in ihrer Kachel.
    data.los={"<datum>|<zeit>|<fahrer>":{at:ISO,eta:'08:45'}} (alt: nur ISO). Speichern + Push über die push-Aktion „ride“ (Fahrer oder Admin). */
 const RIDES_ALLE=true; // für alle freigeschaltet (Janek 3.12.2026)
+/* „Angekommen“ (Fahrer beim Abholen) – erst nur Admin, Push im Test nur an dich (Janek 3.12.2026) */
+const ARRIVE_ALLE=false;const arriveOn=()=>ARRIVE_ALLE||isAdm();
 const hmOf=iso=>new Date(iso).toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
 const hmT=t=>String(t||'').replace(/^0(\d)/,'$1');
 const losKey=(d,it)=>d.d+'|'+(it[0]||'')+'|'+it[5];
@@ -1104,6 +1107,11 @@ const andJoin=a=>a.length>1?a.slice(0,-1).join(', ')+' und '+a[a.length-1]:a[0]|
 const rideOn=()=>RIDES_ALLE||isAdm();
 /* Fahrer-Teil: nur wenn der eigene Fahrt-Punkt gerade dran ist */
 const rideOf=(t,nu)=>{
+  if(nu&&nu.d&&nu.d.d&&rideOn()&&arriveOn()&&dayKey(Date.now())===nu.d.d){
+    /* Unterwegs, aber noch nicht angekommen: diese Fahrt bleibt in der Kachel, auch wenn schon der nächste Punkt dran ist */
+    const open=nu.d.it.find(it=>{if(!it[5]||!isMe(it[5])||!waitOf(it).length)return false;const l=losOf(t,losKey(nu.d,it));return l&&!l.an&&Date.now()-Date.parse(l.at)<3*36e5});
+    if(open&&open!==nu.it){const k=losKey(nu.d,open);return {f:open[5],wait:waitOf(open),k,los:losOf(t,k),title:open[1],time:open[0],ready:true,from:0,day:nu.d,other:1}}
+  }
   if(!nu||!nu.it||!nu.it[5]||!nu.d||!nu.d.d||!rideOn()||!isMe(nu.it[5]))return null;
   const k=losKey(nu.d,nu.it),tm=/^\d\d:\d\d$/.test(nu.it[0]||'')?nu.it[0]:null;
   /* Antippbar nur am Fahrtag, ab 2 Std. vor der geplanten Zeit (ohne Uhrzeit: ganzer Tag) */
@@ -1115,21 +1123,23 @@ const waitsFor=(t,nu)=>{
   if(!nu||!nu.d||!nu.d.d||!rideOn()||dayKey(Date.now())!==nu.d.d)return [];
   const now=Date.now();
   return nu.d.it.filter(it=>it[5]&&!isMe(it[5])&&waitOf(it).some(isMe)).map(it=>{const k=losKey(nu.d,it);return {f:it[5],k,los:losOf(t,k),time:it[0]}})
-    .filter(r=>{if(!r.los)return true;const end=r.los.eta?at(nu.d.d,r.los.eta).getTime()+30*6e4:Date.parse(r.los.at)+3*36e5;return end>now});
+    .filter(r=>{if(!r.los)return true;if(r.los.an)return arriveOn()&&Date.now()-Date.parse(r.los.an)<30*6e4;const end=r.los.eta?at(nu.d.d,r.los.eta).getTime()+30*6e4:Date.parse(r.los.at)+3*36e5;return end>now});
 };
 const etaTxt=l=>l&&l.eta?', an ca. '+hmT(l.eta):'';
 const losTxt=(who,l)=>l.eta?`${who} unterwegs${etaTxt(l)}`:`${who} seit ${hmT(hmOf(l.at))} unterwegs`;
 const rideExtra=(t,r,ws)=>{
   let h='';
-  if(r&&r.los)h+=`<div class="rlos"><i></i>${esc(losTxt('Du bist',r.los))}<button type="button" class="rundo" data-rundo="${esc(r.k)}">Zurücksetzen</button></div>`;
+  if(r&&r.los&&r.los.an)h+=`<div class="rlos rdone">✓ Du bist um ${hmT(hmOf(r.los.an))} bei ${esc(andJoin(r.wait))} angekommen<button type="button" class="rundo" data-rarr="${esc(r.k)}" data-undo="1">Zurücksetzen</button></div>`;
+  else if(r&&r.los){h+=`<div class="rlos"><i></i>${esc(r.other?'Unterwegs zu '+andJoin(r.wait)+etaTxt(r.los):losTxt('Du bist',r.los))}<button type="button" class="rundo" data-rundo="${esc(r.k)}">Zurücksetzen</button></div>`;
+    if(arriveOn()&&r.wait.length)h+=`<button type="button" class="navbtn rbtn" data-rarr="${esc(r.k)}"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Angekommen</button><p class="rhint">${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} Bescheid, dass du da bist</p>`}
   else if(r&&r.wait.length&&!r.ready)h+=`<p class="rhint">${dayKey(Date.now())===r.day.d?'Ab '+hmT(hmOf(new Date(r.from).toISOString())):'Am '+esc(fmt(r.day.d,{weekday:'long'}))+' ab '+hmT(hmOf(new Date(r.from).toISOString()))} kannst du hier auf „Losgefahren“ tippen. ${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} dann Bescheid.</p>`;
   else if(r&&r.wait.length)h+=`<button type="button" class="navbtn rbtn" data-rlos="${esc(r.k)}"><svg viewBox="0 0 24 24"><path d="M5 16.5V12l2-5h10l2 5v4.5M3.5 16.5h17v2h-17zM5 12h14"/></svg>Losgefahren</button><p class="rhint">${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} Bescheid</p>`;
-  ws.forEach(w=>{h+=w.los?`<div class="rlos"><i></i>${esc(losTxt(w.f+' ist',w.los))}</div>`
+  ws.forEach(w=>{h+=w.los&&w.los.an?`<div class="rlos rdone">✓ ${esc(w.f)} ist da</div>`:w.los?`<div class="rlos"><i></i>${esc(losTxt(w.f+' ist',w.los))}</div>`
     :`<div class="rlos rwait">${esc(w.f)} ist noch nicht losgefahren${w.time&&/^\d/.test(w.time)?' · geplant '+esc(hmT(w.time)):''}</div>`});
   return h;
 };
-const rideSet=async(k,eta,undo)=>{
-  const r=await pushFn({action:'ride',trip_id:T.id,k,...(eta?{eta}:{}),...(undo?{undo:true}:{})});
+const rideSet=async(k,eta,undo,arrived)=>{
+  const r=await pushFn({action:'ride',trip_id:T.id,k,...(eta?{eta}:{}),...(undo?{undo:true}:{}),...(arrived?{arrived:true,...(ARRIVE_ALLE?{}:{test:true})}:{})});
   if(!r||!r.ok)throw 0;
   T.los=r.los||{};const tt=TRIPS.find(y=>y.id===T.id);if(tt)tt.los=T.los;
   return r;
@@ -1157,6 +1167,11 @@ document.addEventListener('click',async e=>{
   if(q){let eta=q.dataset.reta;if(eta==='own'){eta=($('retax')&&$('retax').value)||'';if(!eta){$('retax').focus();return}}
     document.querySelectorAll('.wel').forEach(x=>x.remove());
     try{await rideGo(q.dataset.rk,eta)}catch(err){toast('Hat nicht geklappt. Bist du online?')}return}
+  const ab=e.target.closest('[data-rarr]');
+  if(ab&&T&&$('bento').contains(ab)){ab.disabled=true;const un=!!ab.dataset.undo;
+    try{await rideSet(ab.dataset.rarr,null,un,true);try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
+      toast(un?'Zurückgesetzt':ARRIVE_ALLE?'Angekommen. Bescheid ist raus.':'Angekommen. Test-Nachricht geht an dich.');renderBento()}
+    catch(err){ab.disabled=false;toast('Hat nicht geklappt. Bist du online?')}return}
   const b=e.target.closest('[data-rlos],[data-rundo]');if(!b||!T||!$('bento').contains(b))return;
   if(b.dataset.rlos!=null){etaDlg(b.dataset.rlos);return}
   b.disabled=true;
@@ -1208,7 +1223,7 @@ const bentoHTML=(T,n,cn)=>{
   const lk=[tc?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
-  const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu)),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(rx.includes('data-rlos')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
+  const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu)),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
   const pack=hasPack(T)?btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
   const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'?x:{...x,k:x.v,s:x.k})].filter(Boolean);
@@ -1947,7 +1962,7 @@ const tripNames=()=>ADM.people.filter(p=>EDK.mem.has(p.email)).map(p=>p.name);
 /* Fahrer: macht aus dem Punkt eine Fahrt mit „Losgefahren“ (für alle sichtbar) */
 const fahrerSel=(c,it)=>{const nm=tripNames(),v=it[5]||'',w=waitOf(it).map(x=>x.toLowerCase());
   return `<label class="f">Fahrer (optional)<select data-p="${c}.5" data-redraw><option value="">Keine Fahrt</option>${[...nm,...(v&&!nm.includes(v)?[v]:[])].map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`+
-  (v?`<div class="whof"><span>Bescheid an</span><div class="chk">${nm.filter(n=>n!==v).map(n=>`<label><input type="checkbox" data-wait="${c}" data-n="${esc(n)}"${w.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')}</div><span class="hintx" style="font-weight:400">Wer wartet oder abgeholt wird. Wer schon im Auto sitzt, braucht keinen Push. Niemand = kein „Losgefahren“.</span></div>`:'')};
+  (v?`<div class="whof"><span>Bescheid an</span><div class="chk">${nm.filter(n=>n!==v).map(n=>`<label><input type="checkbox" data-wait="${c}" data-n="${esc(n)}"${w.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')}</div><span class="hintx" style="font-weight:400">Wer wartet oder abgeholt wird. Wer schon im Auto sitzt, braucht keinen Push. Niemand angehakt = gemeinsame Abfahrt: alle im Auto bekommen 30 Min. vorher eine Erinnerung (Test: erst nur du).</span></div>`:'')};
 const whoChips=(c,it)=>{
   const sel=whoOf(it).map(x=>x.toLowerCase()),names=tripNames();
   const all=[...names,...whoOf(it).filter(n=>!names.some(m=>m.toLowerCase()===n.toLowerCase()))];
