@@ -1550,14 +1550,15 @@ const kfFx=async refetch=>{
   if(KF.cur==='EUR'){box.hidden=true;return}
   box.hidden=false;$('kfxc').textContent=KF.cur;
   if(KF.rateMan&&!refetch){kfDraw();return}
-  const tok=++KF.fxTok,d=$('kdate').value||dayKey(Date.now()),key=KF.cur+'|'+d,note=$('kfxs');
+  const tok=++KF.fxTok;KF.fxBusy=false;const d=$('kdate').value||dayKey(Date.now()),key=KF.cur+'|'+d;
   let r=KRATES[key];
-  if(!r){note.className='krest';note.textContent='Kurs wird geladen …';
+  if(!r){KF.fxBusy=true;KF.fxErr=false;kfDraw();
     try{const j=await (await fetch('https://api.frankfurter.dev/v1/'+encodeURIComponent(d)+'?base='+encodeURIComponent(KF.cur)+'&symbols=EUR')).json();
       if(j&&j.rates&&j.rates.EUR>0)r=KRATES[key]={v:j.rates.EUR,d:j.date}}catch(x){}}
   if(!KF||tok!==KF.fxTok)return;
-  if(!r){note.className='krest bad';note.textContent='Kurs konnte nicht geladen werden. Bitte selbst eintragen.';kfDraw();return}
-  KF.rateTxt=kRateTxt(r.v);$('krate').value=KF.rateTxt;KF.rateMan=false;KF.rateInfo='EZB-Kurs vom '+dShort(r.d);kfDraw();
+  KF.fxBusy=false;
+  if(!r){KF.fxErr=true;kfDraw();return}
+  KF.fxErr=false;KF.rateTxt=kRateTxt(r.v);$('krate').value=KF.rateTxt;KF.rateMan=false;KF.rateInfo='EZB-Kurs vom '+dShort(r.d);kfDraw();
 };
 const kfAmt=()=>{const o=parseEur($('kamt')&&$('kamt').value);if(!KF||KF.cur==='EUR')return o;const r=kRate();return o>0&&r>0?Math.round(o*r):NaN};
 const kfShares=()=>{const on=KF.ppl.filter(n=>KF.on[n]),a=kfAmt();
@@ -1571,7 +1572,9 @@ const kfDraw=()=>{
   if(COST[KF.t]&&COST[KF.t].gok)$('kfor').insertAdjacentHTML('beforeend','<button type="button" class="kfr kgadd" data-kgadd>+ Gast hinzufügen</button>');
   $('kmode').textContent=KF.own?'Gleich aufteilen':'Beträge selbst eingeben';
   kfRest();
-  if(KF.cur!=='EUR'&&$('kfxs')&&!/Kurs wird|nicht geladen/.test($('kfxs').textContent)){const o=parseEur($('kamt').value),r=kRate();
+  if(KF.cur!=='EUR'&&$('kfxs')){const o=parseEur($('kamt').value),r=kRate();
+    if(KF.fxBusy){$('kfxs').className='krest';$('kfxs').textContent='Kurs wird geladen …';return}
+    if(KF.fxErr&&!(r>0)){$('kfxs').className='krest bad';$('kfxs').textContent='Kurs manuell eintragen';return}
     $('kfxs').className='krest';$('kfxs').textContent=o>0&&r>0?'= '+eur(Math.round(o*r))+(KF.rateMan?' · eigener Kurs':KF.rateInfo?' · '+KF.rateInfo:''):(KF.rateMan?'':KF.rateInfo||'')}
 };
 const kfRest=()=>{const r=$('krest');if(!KF.own){r.textContent='';return}
@@ -1599,7 +1602,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   if(!KF)return;
-  if(e.target.id==='krate'){KF.rateMan=true;KF.rateTxt=e.target.value;kfDraw();return}
+  if(e.target.id==='krate'){KF.fxTok++;KF.fxBusy=false;KF.rateMan=true;KF.rateTxt=e.target.value;kfDraw();return}
   if(e.target.id==='kamt'){if(!KF.own)kfDraw();else kfRest();return}
   const o=e.target.closest('[data-kown]');if(o){const v=parseEur(o.value);KF.own[o.dataset.kown]=v>0?v:0;kfRest()}
 });
