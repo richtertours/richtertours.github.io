@@ -2041,9 +2041,9 @@ const quietRefresh=async()=>{
     if(id&&T&&T.id===id)document.querySelector('main').scrollTop=sc;
   }catch(e){}
 };
-/* Ziehen zum Aktualisieren (Janek 3.12.2026, erst nur Admin): oben in der Liste nach unten ziehen,
+/* Ziehen zum Aktualisieren (Janek 3.12.2026, für alle seit 3.12. abends): oben in der Liste nach unten ziehen,
    dabei ein zufälliger Spruch. Lädt Reisen, Wetter und Wartezeiten neu. Nicht im Editor, in Fenstern oder beim Login. */
-const PTR_ALLE=false;const ptrOn=()=>PTR_ALLE||isAdm();
+const PTR_ALLE=true;const ptrOn=()=>PTR_ALLE||isAdm();
 const PTR_SPR=['Bitte Hände und Füße im Wagen lassen.','Zähle Credits nach …','Kurze technische Störung. Ach nee, läuft wieder.','Zweiter Zug wird eingesetzt.','Frage Queue-Times, ob sich das Anstehen lohnt …','Bitte nachrücken, es gibt noch Platz in Reihe 1.','Wer hat die Wartezeit gestoppt?','Herr Jonas, Telefon für Sie!','Sooooooo...','Das sieht aus wie ein Hotel, das ich buchen würde.','Oh, eine Backstation!','Ilumina Fantasia','We don’t make magic, we ARE magic','Approved by Roland.','A credit is a credit.'];
 const PTR_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
 const PTR_SPIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>';
