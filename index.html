@@ -449,6 +449,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .shiftq{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:14px;padding:12px}
 .shiftq span{grid-column:1/-1;font-size:14px;font-weight:500}
 .whof{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--mute)}
+.fzb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 8px;font-size:12px;font-weight:600;color:var(--mute)}.fzb select{min-width:0;font:inherit;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--sep);border-radius:8px;padding:5px 6px}.fzr{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--ink);font-size:13px}.fzr .addl{margin-left:auto}.fzw{flex-basis:100%;text-align:right;margin-top:-4px}
 .itrow{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
 .itrow .tm{font-size:13px;font-weight:600;color:var(--mute);width:58px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .itrow .wa{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2080,6 +2081,41 @@ const tripNames=()=>ADM.people.filter(p=>EDK.mem.has(p.email)).map(p=>p.name);
 const fahrerSel=(c,it)=>{const nm=tripNames(),v=it[5]||'',w=waitOf(it).map(x=>x.toLowerCase());
   return `<label class="f">Fahrer (optional)<select data-p="${c}.5" data-redraw><option value="">Keine Fahrt</option>${[...nm,...(v&&!nm.includes(v)?[v]:[])].map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`+
   (v?`<div class="whof"><span>Bescheid an</span><div class="chk">${nm.filter(n=>n!==v).map(n=>`<label><input type="checkbox" data-wait="${c}" data-n="${esc(n)}"${w.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')}</div><span class="hintx" style="font-weight:400">Wer wartet oder abgeholt wird. Wer schon im Auto sitzt, braucht keinen Push. Niemand angehakt = gemeinsame Abfahrt: alle im Auto bekommen 30 Min. vorher eine Erinnerung.</span></div>`:'')};
+/* Fahrzeit im Editor (Test, erst nur Admin): Ziel = Maps-Link des Punkts, Start = Ort des vorherigen Punkts mit Maps-Link.
+   Kostenlos ohne Schlüssel: Photon (Orte suchen, Ersatz Nominatim) + OSRM (Route). Gespeichert wird nichts in der Reise. */
+const FZ_ALLE=false;const fzOn=()=>FZ_ALLE||isAdm();
+const placeOf=u=>{if(!u||!MAPS.test(u))return '';try{const x=new URL(u);return T_(x.searchParams.get('query')||x.searchParams.get('q')||x.searchParams.get('destination')||'')}catch(e){return ''}};
+const FZG={},FZR={};try{Object.assign(FZG,JSON.parse(localStorage.getItem('rt-fzg')||'{}'))}catch(e){}
+const fzSave=()=>{try{localStorage.setItem('rt-fzg',JSON.stringify(FZG))}catch(e){}};
+const fzGeo=async q=>{if(FZG[q])return FZG[q];
+  let p=null;
+  try{const j=await fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)).then(r=>r.json());const c=j.features&&j.features[0]&&j.features[0].geometry.coordinates;if(c)p={lat:+c[1].toFixed(4),lon:+c[0].toFixed(4)}}catch(e){}
+  if(!p)try{const j=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q)).then(r=>r.json());if(j[0])p={lat:+(+j[0].lat).toFixed(4),lon:+(+j[0].lon).toFixed(4)}}catch(e){}
+  if(p){FZG[q]=p;fzSave()}return p};
+const fzRoute=(a,b)=>{const k=a+'→'+b;if(FZR[k])return FZR[k];
+  FZR[k]=(async()=>{const A=await fzGeo(a),B=await fzGeo(b);if(!A||!B)return {err:1};
+    try{const j=await fetch(`https://router.project-osrm.org/route/v1/driving/${A.lon},${A.lat};${B.lon},${B.lat}?overview=false`).then(r=>r.json());const r=j.routes&&j.routes[0];if(!r)return {err:1};
+      return {min:Math.ceil(r.duration/300)*5,km:Math.round(r.distance/1000)}}catch(e){return {err:1}}})();
+  FZR[k].then(v=>{FZR[k]=v;document.querySelectorAll('[data-fzbox]').forEach(el=>{const c=el.dataset.fzbox,it=getP(ED,c);if(it)el.outerHTML=fzBox(c,it)})});
+  return FZR[k]};
+const isDrive=it=>!!it[5]||/fahr|abfahrt/i.test(it[1]||'');
+/* Orte vor dem Punkt (gleicher Tag zuerst, dann frühere Tage), neuester zuerst */
+const fzFroms=(c,to)=>{const k=parts(c),j=k[3],di=k[1];const order=ED.days.map((d,i)=>[d,i]).filter(([d,i])=>!d.idea&&(d.d||i===di)).sort((a,b)=>(a[0].d||'').localeCompare(b[0].d||''));
+  const out=[];for(const [d,i] of order){if(i!==di&&d.d>(ED.days[di].d||''))continue;d.it.forEach((x,m)=>{if(i===di&&m>=j)return;const p=placeOf(x[3]);if(p&&p!==to)out.push(p)});}
+  return [...new Set(out.reverse())]};
+/* Ankunft-Punkt direkt nach der Fahrt (bis zur nächsten Fahrt), sonst -1 */
+const fzArr=(a,j)=>{for(let i=j+1;i<a.length;i++){if(/^ankunft/i.test(T_(a[i][1])))return i;if(isDrive(a[i]))return -1}return -1};
+const durTxt=m=>m<60?m+' Min.':Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' Std.';
+const fzBox=(c,it)=>{if(!fzOn()||!isDrive(it))return '';const to=placeOf(it[3]);if(!to)return '';
+  const fr=fzFroms(c,to);EDK.fz=EDK.fz||{};const from=fr.includes(EDK.fz[c])?EDK.fz[c]:fr[0];if(!from)return '';
+  const r=FZR[from+'→'+to]||fzRoute(from,to);
+  const sel=`<select data-fzfrom="${c}" aria-label="Start">${fr.map(p=>`<option${p===from?' selected':''}>${esc(p)}</option>`).join('')}</select>`;
+  let body;
+  if(r instanceof Promise)body='<span class="hintx">Fahrzeit wird berechnet …</span>';
+  else if(r.err)body='<span class="hintx">Fahrzeit nicht gefunden. Ort im Link genauer schreiben?</span>';
+  else{const at=/^\d\d:\d\d$/.test(it[0]||'')?addMin(it[0],r.min):'';
+    body=`<b>ca. ${durTxt(r.min)}</b> <span class="hintx" style="font-weight:400">· ${r.km} km, ohne Stau</span>`+(at?(()=>{const k=parts(c),j=k.pop(),a=getP(ED,k.join('.')),m=fzArr(a,j);return `<button type="button" class="addl" data-fzset="${c}" data-at="${at}">Ankunft ${hmT(at)} eintragen</button><span class="hintx fzw" style="font-weight:400">${m>=0?'setzt die Zeit von „'+esc(a[m][1])+'“':'schreibt „an ca. '+hmT(at)+'“ in die Notiz'}</span>`})():'');}
+  return `<div class="fzb" data-fzbox="${c}"><span>Fahrzeit (Test) ab</span>${sel}<div class="fzr">${body}</div></div>`};
 const whoChips=(c,it)=>{
   const sel=whoOf(it).map(x=>x.toLowerCase()),names=tripNames();
   const all=[...names,...whoOf(it).filter(n=>!names.some(m=>m.toLowerCase()===n.toLowerCase()))];
@@ -2088,7 +2124,7 @@ const whoChips=(c,it)=>{
 const itemHTML=(c,it,j)=>{
   if(!EDIT_OPEN.has(c)){const w=whoOf(it);
     return `<button type="button" class="itrow" data-io="${c}"><span class="tm">${esc(it[0]||'–')}</span><span class="wa">${esc(it[1]||'Neuer Programmpunkt')}</span>${w.length?`<span class="wh">${esc(w.join(', '))}</span>`:''}</button>`}
-  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${whoChips(c,it)}${fahrerSel(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
+  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${whoChips(c,it)}${fahrerSel(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}${fzBox(c,it)}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
 /* Links: zugeklappt eine Zeile */
 const linkHTML=(c,l,j)=>{
@@ -2533,6 +2569,7 @@ $('edel').addEventListener('click',async e=>{
 const edInput=e=>{
   const el=e.target;if(!ED)return;
   if(el.dataset.mem!=null){el.checked?EDK.mem.add(el.dataset.mem):EDK.mem.delete(el.dataset.mem);EDK.dirty=1;pvLater();if(e.type==='change'&&EDK.kind==='reise')drawTrip();return}
+  if(el.dataset.fzfrom!=null){if(e.type==='change'){EDK.fz=EDK.fz||{};EDK.fz[el.dataset.fzfrom]=el.value;const b=document.querySelector(`[data-fzbox="${el.dataset.fzfrom}"]`),it=getP(ED,el.dataset.fzfrom);if(b&&it)b.outerHTML=fzBox(el.dataset.fzfrom,it)}return}
   if(el.dataset.wait!=null){const it=getP(ED,el.dataset.wait),n=el.dataset.n,names=tripNames();
     let w=waitOf(it).filter(x=>x.toLowerCase()!==n.toLowerCase());if(el.checked)w.push(n);
     const ix=x=>{const i=names.indexOf(x);return i<0?99:i};
@@ -2567,6 +2604,7 @@ $('eform').addEventListener('change',e=>{
     return}
   edInput(e);
   if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.(d|con)$/.test(e.target.dataset.p||''))drawTrip();
+  if(EDK&&EDK.kind==='reise'&&fzOn()&&/^days\.\d+\.it\.\d+\.[13]$/.test(e.target.dataset.p||''))drawTrip();
   if(EDK&&EDK.kind==='reise'&&e.target.hasAttribute('data-redraw')){if(!e.target.value){const it=getP(ED,e.target.dataset.p.replace(/\.5$/,''));if(it)it[6]=''}drawTrip()}
   if(EDK&&EDK.kind==='reise'&&e.target.dataset.dt==='start'&&e.target.dataset.part==='d'){const nd=(ED.start||'').slice(0,10);
     if(!EDK.shiftBase||!nd){EDK.shiftBase=nd||null;return}
@@ -2577,7 +2615,11 @@ $('eform').addEventListener('change',e=>{
 });
 $('eform').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.s;if(k==='json'&&e.target.open)fillJson();if(k==='vorschau'){PV=e.target.open;if(PV)drawPreview()}},true);
 $('eform').addEventListener('click',e=>{
-  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc],[data-io],[data-delx],[data-dup],[data-addidea],[data-shift]');if(!el)return;
+  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc],[data-io],[data-delx],[data-dup],[data-addidea],[data-shift],[data-fzset]');if(!el)return;
+  if(el.dataset.fzset){const k=parts(el.dataset.fzset),j=+k.pop(),a=getP(ED,k.join('.')),at=el.dataset.at,m=fzArr(a,j);
+    if(m>=0){a[m][0]=at;EDIT_OPEN.add(k.join('.')+'.'+m)}
+    else{const n=T_(a[j][2]),x='an ca. '+hmT(at);a[j][2]=/an ca\. \d{1,2}:\d\d/.test(n)?n.replace(/an ca\. \d{1,2}:\d\d/,x):(n?n+', ':'')+x}
+    EDK.dirty=1;pvLater();EDK.draw();return}
   if(el.dataset.io){const k=el.dataset.io;if(EDIT_OPEN.has(k)){EDIT_OPEN.delete(k);if(/^days\.\d+\.it\.\d+$/.test(k)){const before=JSON.stringify(ED.days);sortIn(k);if(JSON.stringify(ED.days)!==before){EDK.dirty=1;[...EDIT_OPEN].forEach(x=>{if(/\.it\.\d+$/.test(x))EDIT_OPEN.delete(x)})}}}else EDIT_OPEN.add(k);EDK.draw();return}
   if(el.dataset.dup){const k=parts(el.dataset.dup),j=+k.pop(),a=getP(ED,k.join('.'));a.splice(j+1,0,clone(a[j]));EDIT_OPEN.clear();EDIT_OPEN.add('D:'+k.slice(0,2).join('.'));EDIT_OPEN.add(k.join('.')+'.'+(j+1));EDK.dirty=1;pvLater();EDK.draw();return}
   if(el.hasAttribute('data-addidea')){ED.days.push({d:'',k:'Ideen',n:'',w:'Vielleicht noch',tag:'',idea:1,it:[['','','','','']]});EDIT_OPEN.add('days.'+(ED.days.length-1)+'.it.0');EDK.dirty=1;EDK.draw();return}
