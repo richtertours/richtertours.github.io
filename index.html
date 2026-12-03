@@ -1612,8 +1612,8 @@ const apkSteps=()=>dlg(`<h2 id="welh">App installieren</h2><ol>
 document.addEventListener('click',e=>{if(e.target.closest('[data-apk]'))setTimeout(apkSteps,300)});
 /* Easteregg: Fake-Upgrade „RichterTours+“. Kein echter Kauf, keine Zahlungsdaten – endet immer mit „Bei RichterTours sind alle gleich“. */
 const plusOpen=()=>{const d=dlg(`<h2 id="welh">RichterTours<span class="plus">+</span></h2><p>Das Upgrade für echte Coaster-Profis.</p>
-  <ul><li>Fastlane bei jeder Bahn</li><li>Immer erste Reihe</li><li>Wetter nach Wunsch</li><li>Rasthof-Stopp, wann du willst</li></ul>
-  <p class="pr">1 Churro im Monat<small>Zahlbar bar am Churro-Stand.</small></p>
+  <ul><li>Fastlane bei jeder Bahn</li><li>Essenspaket für jeden Parktag</li><li>Exklusives Membershirt</li></ul>
+  <p class="pr">49,99 € im Jahr<small>Jederzeit kündbar.</small></p>
   <button type="button" class="btn" data-plusbuy>Jetzt upgraden</button><button type="button" class="btn ghost" data-wclose>Vielleicht später</button>`);d.classList.add('pl')};
 document.addEventListener('click',e=>{
   if(e.target.closest('#plustog')){menuOpen(false);plusOpen();return}
@@ -1621,7 +1621,7 @@ document.addEventListener('click',e=>{
   b.disabled=true;b.textContent='Wird freigeschaltet …';
   setTimeout(()=>{const d=b.closest('.wel');if(!d)return;d.classList.add('no');
     d.firstElementChild.innerHTML=`<div class="eq" aria-hidden="true">=</div><p class="code">Fehler RT-001</p><h2 id="welh">Upgrade nicht möglich</h2>
-      <p>Bei RichterTours sind alle gleich. Die Fastlane gibt’s nicht, wir warten zusammen.</p>
+      <p>Wir sind hier doch nicht bei den Coasterfriends. Bei RichterTours sind alle gleich, ganz ohne Mitgliedsbeitrag.</p>
       <button type="button" class="btn" data-wclose>Na gut</button>`;
     try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(err){}},1400)});
 const welcome=async()=>{
