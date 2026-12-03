@@ -847,6 +847,7 @@ a.krow:active,button.krow:active{background:var(--sep)}
 </section>
 
 <section class="view" id="v-plan">
+  <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
   <h1>Ablauf</h1>
   <p class="sub" id="ps"></p>
   <div class="seg" id="pseg" role="group" aria-label="Was zeigen" hidden><button type="button" data-all="0">Für mich</button><button type="button" data-all="1">Alle</button></div>
@@ -1918,7 +1919,9 @@ const route=()=>{
   const wasPlan=T===t&&$('v-plan').classList.contains('on');
   openTrip(t);
   if(nv==='plan'&&!wasPlan)showDay(planDay(t));
-  $('nav').classList.remove('hide');
+  /* Leiste unten nur auf den Hauptseiten (Übersicht, Ablauf …); Unterseiten haben oben „‹ Reisename“ (Janek 3.12.2026) */
+  const sub=v!==nv;$('nav').classList.toggle('hide',sub);
+  if(sub)['wback','ichback','hback','kback'].forEach(k=>{const a=$(k);if(a&&a.lastChild)a.lastChild.textContent=t.name||t.title});
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>{a.href='#'+t.id+'-'+a.dataset.v;const on=a.dataset.v===nv;a.classList.toggle('on',on);a.setAttribute('aria-current',on?'page':'false')});
   $('ind').style.transform=`translateX(${views.indexOf(nv)*100}%)`;
