@@ -358,6 +358,11 @@ div.mrow{cursor:default}
 .mrow button.on{background:var(--ink);color:var(--bg)}
 #pwbox{padding:4px 0 14px;border-radius:0;border-bottom:1px solid var(--sep)}
 #pwbox .btn{height:46px}
+#setbox{padding-left:14px;border-bottom:1px solid var(--sep)}
+#setbox #pushrow b{font-weight:500}
+#setbox #pushrow{flex-wrap:wrap;row-gap:8px;padding-bottom:12px}
+#setbox>#pwbox{border-bottom:0}
+#setbox>#pwtog[aria-expanded=false]{border-bottom:0}
 .mgrp+.mgrp{border-top:8px solid var(--bg);margin:0 -16px;padding:0 16px}
 .mgrp>:last-child{border-bottom:0}
 .mrow[aria-expanded=true] svg{transform:rotate(90deg)}
@@ -1012,9 +1017,10 @@ const renderList=()=>{
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
       `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a></div>`:'')+
-    `<div class="mgrp"><div class="mrow" id="pushrow"></div>
+    `<div class="mgrp"><button class="mrow" type="button" id="settog" aria-expanded="false" aria-controls="setbox"><span>Einstellungen<small>Benachrichtigungen, Passwort</small></span>${chev}</button>
+    <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
-    <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
+    <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form></div>
     <button class="mrow" type="button" id="dstog"><span>Datenschutz<small>Was die App speichert</small></span>${chev}</button></div>`+
     (plusOn()?`<div class="mgrp"><button class="mrow" type="button" id="plustog"><span>RichterTours<b class="plus">+</b><small>Mehr Achterbahn, weniger Warten</small></span>${chev}</button></div>`:'')+
     `<div class="mgrp">
@@ -2171,7 +2177,8 @@ document.addEventListener('click',async e=>{
     try{await pushOff()}catch(err){}
     try{sb&&await sb.auth.signOut()}catch(err){}
     pending=false;T=null;setData({});writeCache(null);history.replaceState(null,'','#trips');route();
-  }else if(e.target.closest('#pwtog')){const b=$('pwbox');b.hidden=!b.hidden;$('pwtog').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)$('pwnew').focus()}
+  }else if(e.target.closest('#settog')){const b=$('setbox');b.hidden=!b.hidden;$('settog').setAttribute('aria-expanded',String(!b.hidden))}
+  else if(e.target.closest('#pwtog')){const b=$('pwbox');b.hidden=!b.hidden;$('pwtog').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)$('pwnew').focus()}
   else if(e.target.closest('#dstog')){menuOpen(false);dsOpen()}
 });
 document.addEventListener('submit',async e=>{
