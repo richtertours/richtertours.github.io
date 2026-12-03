@@ -855,7 +855,7 @@ const state=t=>{
   return {k:'past',big:'✓',label:'Vorbei',st:'Vergangen'};
 };
 const isAdm=()=>!!(ME&&ME.is_admin);
-const PLUS_ALLE=false;const plusOn=()=>PLUS_ALLE||isAdm(); // Easteregg RichterTours+, erst nur Janek
+const PLUS_ALLE=true;const plusOn=()=>PLUS_ALLE||isAdm(); // Easteregg RichterTours+, für alle (Janek 3.12.2026)
 const hasPack=t=>!!(t.showPack&&t.pack&&t.pack.length);
 let byStart=[];
 
