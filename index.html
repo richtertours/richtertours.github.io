@@ -482,11 +482,11 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .wsel button.on{background:var(--acc);color:#fff}
 .wsort{flex:none;border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer;padding:8px 2px;white-space:nowrap}
 .wl{display:grid;gap:6px}
-.wr{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:11px 14px}
-.wr .main{flex:1;min-width:0}.wr b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}.wr small{color:var(--mute);font-size:12px}
-.wr .m{font:600 17px Unbounded,sans-serif;white-space:nowrap}.wr .m small{font:500 11px Inter,sans-serif;margin-left:3px}
-.wr.hi .m{color:var(--acc)}
-.wr.off{background:transparent;border:1px solid var(--sep);padding:9px 14px}.wr.off b{font-weight:500;color:var(--mute)}
+.qwr{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:11px 14px}
+.qwr .main{flex:1;min-width:0}.qwr b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}.qwr small{color:var(--mute);font-size:12px}
+.qwr .m{font:600 17px Unbounded,sans-serif;white-space:nowrap}.qwr .m small{font:500 11px Inter,sans-serif;margin-left:3px}
+.qwr.hi .m{color:var(--acc)}
+.qwr.off{background:transparent;border:1px solid var(--sep);padding:9px 14px}.qwr.off b{font-weight:500;color:var(--mute)}
 .wsrc{margin-top:18px;text-align:center}.wsrc a{text-decoration:underline}
 .irow.empty{color:var(--mute);font-size:14px}
 .form textarea{font:16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:14px;min-height:110px;padding:12px 14px;width:100%;resize:vertical}
@@ -1051,7 +1051,7 @@ const renderWarte=()=>{
   if(!o.d)body=`<p class="hintx">${o.err?'Die Wartezeiten sind gerade nicht erreichbar. Gleich nochmal versuchen.':'Lädt …'}</p>`;
   else{
     const op=o.d.rides.filter(r=>r.o).sort((a,b)=>(QASC?a.w-b.w:b.w-a.w)||a.n.localeCompare(b.n)),cl=o.d.rides.filter(r=>!r.o).sort((a,b)=>a.n.localeCompare(b.n));
-    const row=r=>`<div class="wr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small></span>`:''}</div>`;
+    const row=r=>`<div class="qwr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small></span>`:''}</div>`;
     body=(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}${(()=>{const pd=p.d||(T.start||'').slice(0,10);return pd&&dayKey(Date.now())<pd?` Am Reisetag (${shortDay(pd)}) siehst du hier die Wartezeiten live.`:''})()}</div>`)+
       (cl.length&&op.length?`<h2>Geschlossen · ${cl.length}</h2><div class="wl">${cl.map(row).join('')}</div>`:'');
   }
