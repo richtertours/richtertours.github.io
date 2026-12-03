@@ -7,9 +7,14 @@
 <meta name="theme-color" content="#f5f4f0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter-latin-6ab57b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/unbounded-latin-f2b2b2.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Schriften liegen auf richtertours.de selbst (kein Abruf bei Google) */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-latin-ext-b6db4a.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-latin-6ab57b.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/unbounded-latin-ext-770696.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/unbounded-latin-f2b2b2.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 /* VOICE everyday app for a group of coaster friends: minimal, modern, a few playful touches
    IDEA a trip ticket in a wallet app: bento tiles, a flip-able ticket, floating pill tab bar
    PICTURE the ticket card with route, perforation and countdown; flips to convention facts
@@ -315,6 +320,8 @@ div.mrow{cursor:default}
 .mrow button.on{background:var(--ink);color:var(--bg)}
 #pwbox{padding:4px 0 14px;border-radius:0;border-bottom:1px solid var(--sep)}
 #pwbox .btn{height:46px}
+#dsbox{padding:2px 0 12px;border-bottom:1px solid var(--sep);font-size:13.5px;line-height:1.5;color:var(--mute)}
+#dsbox p{margin:0 0 8px}#dsbox b{color:var(--ink);font-weight:600}
 
 /* verwalten */
 .pill:empty{display:none}
@@ -739,7 +746,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
   <a data-v="packen" id="navpack"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M4 12h16"/></svg>Packen</a>
 </nav>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="vendor/supabase-js-2.49.4.js"></script>
 <script>
 {
 
@@ -843,6 +850,14 @@ const renderList=()=>{
     `<div class="mrow" id="pushrow"></div>${wantsApk()?`<a class="mrow" href="RichterTours.apk" download data-apk><span>Android-App installieren</span>${chev}</a>`:''}
     <button class="mrow" type="button" id="pwtog"><span>Passwort ändern</span>${chev}</button>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
+    <button class="mrow" type="button" id="dstog" aria-expanded="false" aria-controls="dsbox"><span>Datenschutz<small>Was die App speichert</small></span>${chev}</button>
+    <div id="dsbox" hidden>
+      <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise) und deine privaten Notizen.</p>
+      <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise.</p>
+      <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer. Janek verwaltet die App und sieht alles außer deinen privaten Notizen.</p>
+      <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr.</p>
+      <p>Du willst etwas wissen, ändern oder löschen lassen? Sag einfach Janek Bescheid.</p>
+    </div>
     <button class="mrow out" type="button" data-out><span>Abmelden</span></button>`;
   menuOpen(false);
   drawPush();
@@ -1519,7 +1534,7 @@ $('iform').addEventListener('submit',async e=>{
     if(r.error){
       if(!/invalid/i.test(r.error.message)){out.textContent='Hat nicht geklappt. Versuch es gleich nochmal.';return}
       const m=INVITE.e;INVITE=null;showLogin();$('lmail').value=m;
-      $('lerr').textContent='Dieser Link ist schon benutzt. Melde dich mit deinem Passwort an.';return}
+      $('lerr').textContent='Dieser Link ist schon benutzt oder abgelaufen. Melde dich mit deinem Passwort an oder frag Janek nach einem neuen Link.';return}
     const u=await sb.auth.updateUser({password:pw});
     if(u.error){out.textContent='Speichern hat nicht geklappt. Versuch es gleich nochmal.';return}
     INVITE=null;$('ipw').value='';$('ipw2').value='';
@@ -1533,6 +1548,7 @@ document.addEventListener('click',async e=>{
     try{sb&&await sb.auth.signOut()}catch(err){}
     pending=false;T=null;setData({});writeCache(null);history.replaceState(null,'','#trips');route();
   }else if(e.target.closest('#pwtog')){const b=$('pwbox');b.hidden=!b.hidden;if(!b.hidden)$('pwnew').focus()}
+  else if(e.target.closest('#dstog')){const b=$('dsbox');b.hidden=!b.hidden;$('dstog').setAttribute('aria-expanded',String(!b.hidden))}
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='pwbox')return;e.preventDefault();
@@ -2151,10 +2167,10 @@ const accInvite=async()=>{
   const out=$('accerr'),em=EDK.orig,has=ACC instanceof Set&&ACC.has(em);out.classList.remove('ok');
   const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';let k='';crypto.getRandomValues(new Uint32Array(24)).forEach(n=>k+=a[n%a.length]);
   out.textContent='Einen Moment …';
-  try{await konten({action:has?'password':'create',email:em,password:k});
+  try{await konten({action:has?'password':'create',email:em,password:k,invite:true});
     if(ACC instanceof Set)ACC.add(em);renderAcc();
     const nm=(ED&&ED.name||'').trim(),link=invLink(em,k);
-    $('invout').innerHTML=`<input type="text" readonly value="${esc(link)}" aria-label="Einladungslink"><button type="button" class="btn sm" data-share>${navigator.share?'Link teilen':'Link kopieren'}</button><p class="hintx">Gilt, bis ${esc(nm||'die Person')} das eigene Passwort festgelegt hat. Ein neuer Link macht den alten ungültig.</p>`;
+    $('invout').innerHTML=`<input type="text" readonly value="${esc(link)}" aria-label="Einladungslink"><button type="button" class="btn sm" data-share>${navigator.share?'Link teilen':'Link kopieren'}</button><p class="hintx">Gilt 7 Tage und nur, bis ${esc(nm||'die Person')} das eigene Passwort festgelegt hat. Ein neuer Link macht den alten ungültig.</p>`;
     $('invout').dataset.msg=`Hallo${nm?' '+nm:''}! Hier ist dein Zugang zur RichterTours-App. Beim ersten Öffnen legst du dein eigenes Passwort fest: ${link}`;
   }catch(e){out.textContent=ACCERR[e.code]||'Hat nicht geklappt. Versuch es gleich nochmal.'}
 };
