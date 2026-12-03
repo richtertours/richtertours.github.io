@@ -120,7 +120,8 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .nextw .navbtn.nsec{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);margin-bottom:10px}
 .eta3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
 .eta3 button{border:0;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);padding:12px 4px;display:grid;gap:2px;cursor:pointer;font:inherit}
-.eta3 b{font:600 16px Inter,sans-serif}.eta3 small{font-size:13px;opacity:.8}
+.eta3 button.on{background:var(--acc);color:#fff}
+.eta3 b{font:600 15px Inter,sans-serif;white-space:nowrap}.eta3 small{font-size:13px;opacity:.8}
 .etaown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .etaown input{height:46px;border-radius:14px;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:500 16px Inter,sans-serif;padding:0 12px;min-width:0}
 .etaown button{height:46px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;padding:0 16px;cursor:pointer}
@@ -1146,9 +1147,13 @@ const rideGo=async(k,eta)=>{
   toast(RIDES_TEST?'Losgefahren. Test-Nachricht geht an dich.':andJoin(r.wait)+' '+(r.wait.length===1?'bekommt':'bekommen')+' Bescheid.');
   renderBento();
 };
+const addMin=(t,n)=>{let [h,m]=t.split(':').map(Number);let x=(h*60+m+n+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+/* Knöpfe beziehen sich auf die geplante Zeit des Punkts (Janek: „Pünktlich, +5, −5“); ohne Uhrzeit ab jetzt */
 const etaDlg=k=>{const r=rideOf(T,nextUp(T));if(!r)return;
-  dlg(`<h2 id="welh">Losgefahren</h2><p>Wann bist du ungefähr bei ${esc(andJoin(r.wait))}?</p>
-  <div class="eta3">${[15,30,45].map(n=>{const t=plusMin(n);return `<button type="button" data-reta="${t}" data-rk="${esc(k)}"><b>+${n} Min</b><small>${hmT(t)}</small></button>`}).join('')}</div>
+  const base=/^\d\d:\d\d$/.test(r.time||'')?r.time:null;
+  const opts=base?[[-5,'−5 Min'],[0,'Pünktlich'],[5,'+5 Min'],[10,'+10 Min']].map(([n,l])=>[addMin(base,n),l]):[15,30,45].map(n=>[plusMin(n),'+'+n+' Min']);
+  dlg(`<h2 id="welh">Losgefahren</h2><p>Wann bist du ungefähr bei ${esc(andJoin(r.wait))}?${base?' Geplant ist '+hmT(base)+'.':''}</p>
+  <div class="eta3" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([t,l])=>`<button type="button" data-reta="${t}" data-rk="${esc(k)}"${l==='Pünktlich'?' class="on"':''}><b>${l}</b><small>${hmT(t)}</small></button>`).join('')}</div>
   <div class="etaown"><input type="time" id="retax" aria-label="Eigene Ankunftszeit"><button type="button" data-reta="own" data-rk="${esc(k)}">Diese Zeit</button></div>
   <button type="button" class="btn ghost" data-reta="" data-rk="${esc(k)}">Ohne Zeit</button>`)};
 document.addEventListener('click',async e=>{
