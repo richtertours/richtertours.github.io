@@ -1471,8 +1471,8 @@ const costPeek=t=>{if(!kostenOn()||!t)return;costLoad(t).then(()=>{if(T===t&&$('
 /* „Ich habe alles eingetragen“: data.kfin[Name]=ISO, gesetzt über push-Aktion „kfin“. Sind alle mit App-Zugang fertig
    (Gäste zählen nicht), geht ein Push an alle. Solange KOSTEN_ALLE=false nur als Test an den Aufrufer. */
 const kfinNames=x=>(x.c||[]).filter(n=>!(x.g||[]).includes(n));
-/* Erst am letzten Tag der Reise, bei Tagestrips in den letzten 3 Stunden; danach bleibt er. Admin sieht ihn immer (Test). */
-const kfinDue=t=>{if(isAdm())return true;const now=Date.now(),sd=t.start.slice(0,10),ed=t.end.slice(0,10);
+/* Erst am letzten Tag der Reise, bei Tagestrips in den letzten 3 Stunden; danach bleibt er. */
+const kfinDue=t=>{const now=Date.now(),sd=t.start.slice(0,10),ed=t.end.slice(0,10);
   return sd===ed?now>=atISO(t.end)-3*36e5:dayKey(now)>=ed};
 const kfinBox=(t,x,me)=>{const k=t.kfin||{},nm=kfinNames(x);if(nm.length<2||!kfinDue(t))return '';
   const done=nm.filter(n=>k[n]),open=nm.filter(n=>!k[n]),mine=!!k[me],all=!open.length;
