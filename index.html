@@ -1061,7 +1061,7 @@ const qtTiles=t=>{
 };
 /* Stoppuhr (Entwurf 3.12.2026, erst nur Admin): Beim Anstellen starten, beim Einsteigen „Fertig“ → echte Wartezeit vs. angezeigte.
    Nur auf diesem Handy (localStorage rt-sw = laufende Messung, rt-sw-log = Ergebnisse). */
-let SW_ALLE=false;const swOn=()=>SW_ALLE||isAdm();
+let SW_ALLE=true;const swOn=()=>SW_ALLE||isAdm();
 const swRd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const swWr=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const swGet=()=>{const x=swRd('rt-sw');return x&&Date.now()-x.at<5*36e5?x:null};
@@ -1251,7 +1251,7 @@ document.addEventListener('click',async e=>{
 });
 /* Kurzstatus im Park (Janek 3.12.2026, erst nur für Janek/Admins): „Stehe bei Kondaa an, ca. 25 Min“. Die anderen sehen es in „Als Nächstes für dich“.
    data.kst={"<Name>":{r:'Kondaa',w:25,at:ISO,bis:ISO}} bzw. {x:'Essen',...}. Läuft von selbst ab (Fahrt: Wartezeit + 15 Min, sonst 30 Min). Speichern über die push-Aktion „kst“, kein Push. */
-let KST_ALLE=false;const kstOn=()=>KST_ALLE||isAdm();
+let KST_ALLE=true;const kstOn=()=>KST_ALLE||isAdm();
 const kstPark=t=>{const ps=qtParks(t);if(!ps.length||!qtDay(t))return null;const p=ps[qtCur(t)],o=qtGet(p.id);return o&&o.d&&o.d.rides.some(r=>r.o)?{p,d:o.d}:null};
 const kstList=t=>{const now=Date.now(),day=dayKey(now);return Object.entries(t.kst||{}).filter(([n,v])=>v&&Date.parse(v.bis)>now&&dayKey(Date.parse(v.at))===day)};
 const kstHTML=t=>{
