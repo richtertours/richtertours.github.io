@@ -696,6 +696,43 @@ body.ptron main{overscroll-behavior-y:contain}
 .wrg span{display:block;font-size:13px;opacity:.75;margin-top:5px}
 .wrs .btn{margin:10px 0 0;background:#fff;color:var(--acc)}
 .wrt{font-size:12px;opacity:.6;text-align:center;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));margin-top:-24px}
+/* Kosten teilen (wie Tricount) */
+.ksum{background:var(--card);border-radius:22px;padding:18px 18px 16px;display:grid;gap:2px}
+.ksum small{font-size:13px;color:var(--mute)}
+.ksum b{font:700 30px/1.15 Unbounded,Inter,sans-serif;letter-spacing:-.02em}
+.ksum b.pos{color:var(--lag)}.ksum b.neg{color:var(--acc)}
+.kadd{width:100%;margin-top:12px}
+.klist{background:var(--card);border-radius:20px;overflow:hidden;display:grid}
+.krow{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;border-top:1px solid var(--sep);color:inherit;text-decoration:none;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;text-align:left;width:100%;cursor:pointer}
+.krow:first-child{border-top:0}
+a.krow:active,button.krow:active{background:var(--sep)}
+.krow>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column}
+.krow b{font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.krow small{font-size:13px;color:var(--mute);line-height:1.3}
+.krow .am{font-weight:600;white-space:nowrap;text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.krow .am small{font-weight:400}
+.krow .pos{color:var(--lag)}.krow .neg{color:var(--acc)}
+.krow.tr b{font-weight:500;color:var(--mute)}
+.kdone{flex:none;border:0;border-radius:99px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font:600 13px Inter,sans-serif;padding:8px 12px;cursor:pointer}
+.kday{font-size:12px;font-weight:600;color:var(--mute);padding:12px 14px 2px;border-top:1px solid var(--sep)}
+.kday:first-child{border-top:0}
+.kday+.krow{border-top:0}
+.kempty{padding:16px 14px;color:var(--mute);font-size:15px}
+.kpick{display:flex;flex-wrap:wrap;gap:8px}
+.kpick button{border:1px solid var(--sep);border-radius:99px;background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;padding:9px 14px;cursor:pointer}
+.kpick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kfor{display:grid;border:1px solid var(--sep);border-radius:14px;overflow:hidden;background:var(--bg)}
+.kfr{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 12px;border-top:1px solid var(--sep);color:var(--ink);font-size:16px;font-weight:400}
+.kfr:first-child{border-top:0}
+.kfr .ck{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid var(--sep);display:grid;place-content:center;cursor:pointer;background:none;padding:0}
+.kfr .ck svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.kfr .ck[aria-checked=true]{background:var(--acc);border-color:var(--acc)}.kfr .ck[aria-checked=true] svg{opacity:1}
+.kfr span{flex:1}
+.kfr em{font-style:normal;color:var(--mute);font-size:15px}
+.form .kfr input{width:96px;height:38px;text-align:right;padding:0 10px;font-size:15px;background:var(--card)}
+.kmode{border:0;background:none;color:var(--acc);font:600 13px Inter,sans-serif;cursor:pointer;padding:4px 0;justify-self:start}
+.krest{font-size:13px;font-weight:600;color:var(--mute)}.krest.bad{color:var(--acc)}
+.form .klbl{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -772,6 +809,20 @@ body.ptron main{overscroll-behavior-y:contain}
 <section class="view" id="v-hotel">
   <div class="top"><a class="backbtn" id="hback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Übersicht</a></div>
   <div id="hbody"></div>
+</section>
+
+<section class="view" id="v-kosten">
+  <div class="top"><a class="backbtn" id="kback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Reise</a><button class="status" id="kre" type="button" style="border:0;background:none;cursor:pointer;font:inherit;font-size:13px;color:var(--mute)">Aktualisieren</button></div>
+  <h1>Kosten</h1>
+  <p class="sub" id="ks"></p>
+  <div id="kbody"></div>
+</section>
+
+<section class="view" id="v-ausgabe">
+  <div class="top"><a class="backbtn" id="aback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Kosten</a></div>
+  <h1 id="ah">Neue Ausgabe</h1>
+  <p class="sub" id="as"></p>
+  <div id="abody"></div>
 </section>
 
 <section class="view" id="v-warte">
@@ -1360,6 +1411,163 @@ const kstPull=async()=>{
     if(JSON.stringify([T.kst,T.los])!==a)renderBento()}catch(e){}
 };
 setInterval(()=>{if(document.visibilityState==='visible')kstPull()},6e4);
+/* ===== Kosten teilen (wie Tricount) =====
+   Tabelle expenses (SQL 9_kosten.sql). Lesen/Schreiben nur über expense_list/_save/_delete,
+   Personen als Namen (die anderen sehen keine E-Mails). Beträge in Cent. Keine Kontodaten.
+   Erst nur Admin (Janek 3.12.2026), später KOSTEN_ALLE=true. */
+const KOSTEN_ALLE=false;const kostenOn=()=>KOSTEN_ALLE||isAdm();
+const COST={}; // tripId → {l:[Ausgaben]|false|'setup', c:[Namen], me:Name}
+const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const eurIn=c=>(c/100).toFixed(2).replace('.',',');
+const parseEur=v=>{v=String(v||'').replace(/[\s€]/g,'');if(!v)return 0;
+  if(/,/.test(v))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');
+  const n=Number(v);return isFinite(n)&&n>0?Math.round(n*100):NaN};
+const costRpc=async(f,a)=>{try{return await sb.rpc(f,a)}catch(e){return {error:e||1}}};
+const costKey=id=>'rt-cost-'+id;
+const costLoad=async t=>{
+  const id=t.id;if(!COST[id]){try{const c=JSON.parse(localStorage.getItem(costKey(id))||'null');if(c)COST[id]=c}catch(e){}}
+  if(!sb)return;
+  try{
+    const [l,c]=await Promise.all([sb.rpc('expense_list',{t:id}),sb.rpc('trip_crew',{t:id})]);
+    const x=COST[id]||{};
+    if(l.error)x.l=/PGRST202|does not exist|Could not find/i.test((l.error.code||'')+' '+(l.error.message||''))?'setup':(x.l&&x.l.length!=null?x.l:false);else x.l=l.data||[];
+    if(!c.error&&c.data){x.c=c.data.map(p=>p.name);const m=c.data.find(p=>p.is_me);x.me=m?m.name:(ME&&ME.name)||''}
+    COST[id]=x;if(Array.isArray(x.l))try{localStorage.setItem(costKey(id),JSON.stringify(x))}catch(e){}
+  }catch(e){if(!COST[id])COST[id]={l:false}}
+};
+/* Salden: + = bekommt Geld, − = muss zahlen */
+const costBal=x=>{const b={};(x.c||[]).forEach(n=>b[n]=0);
+  (Array.isArray(x.l)?x.l:[]).forEach(e=>{b[e.paid_by]=(b[e.paid_by]||0)+e.amount;Object.entries(e.shares||{}).forEach(([n,c])=>b[n]=(b[n]||0)-c)});return b};
+/* Wer zahlt wem: immer größter Schuldner an größten Gläubiger → wenige Überweisungen */
+const costSettle=b=>{const d=Object.entries(b).filter(([,v])=>v<0).map(([n,v])=>({n,v:-v})),c=Object.entries(b).filter(([,v])=>v>0).map(([n,v])=>({n,v})),out=[];
+  while(d.length&&c.length){d.sort((p,q)=>q.v-p.v);c.sort((p,q)=>q.v-p.v);const a=d[0],z=c[0],m=Math.min(a.v,z.v);
+    out.push({from:a.n,to:z.n,amt:m});a.v-=m;z.v-=m;if(!a.v)d.shift();if(!z.v)c.shift()}
+  return out};
+/* Gleich aufteilen auf ganze Cent; Rest-Cent bekommen die Ersten */
+const costSplit=(amt,names)=>{const n=names.length,o={};if(!n)return o;const base=Math.floor(amt/n);let r=amt-base*n;names.forEach(x=>{o[x]=base+(r>0?1:0);r--});return o};
+const costMe=x=>x&&(x.me||(ME&&ME.name)||'');
+const costLine=t=>{const x=COST[t.id];
+  if(!x||!Array.isArray(x.l))return x&&x.l==='setup'?'Noch nicht eingerichtet':'Ausgaben eintragen, wer zahlt wem';
+  if(!x.l.length)return 'Noch keine Ausgaben';
+  const v=costBal(x)[costMe(x)]||0;return v>0?'Du bekommst '+eur(v):v<0?'Du schuldest '+eur(-v):'Du bist ausgeglichen'};
+const costPeek=t=>{if(!kostenOn()||!t)return;costLoad(t).then(()=>{if(T===t&&$('v-reise').classList.contains('on'))renderBento()})};
+const renderKosten=()=>{
+  const t=T,x=COST[t.id];$('kback').href='#'+t.id+'-reise';
+  $('ks').textContent=(t.name||t.title)+(x&&x.c?' · '+x.c.length+' Personen':'');
+  const B=$('kbody');
+  if(!x){B.innerHTML='<p class="hintx">Lädt …</p>';return}
+  if(x.l==='setup'){B.innerHTML='<div class="ksum"><small>Fast fertig</small><p class="hintx">In Supabase muss noch einmal die Datei 9_kosten.sql ausgeführt werden. Danach geht es hier los.</p></div>';return}
+  if(!Array.isArray(x.l)){B.innerHTML='<p class="hintx">Gerade nicht verfügbar. Bist du online?</p>';return}
+  const b=costBal(x),me=costMe(x),mv=b[me]||0,L=x.l,tot=L.filter(e=>e.kind!=='ausgleich').reduce((a,e)=>a+e.amount,0),nA=L.filter(e=>e.kind!=='ausgleich').length;
+  const st=costSettle(b);
+  let h=`<div class="ksum"><small>${mv>0?'Du bekommst':mv<0?'Du schuldest':L.length?'Du bist ausgeglichen':'Noch keine Ausgaben'}</small><b class="${mv>0?'pos':mv<0?'neg':''}">${eur(Math.abs(mv))}</b><small>${nA?'Gesamt '+eur(tot)+' · '+nA+(nA===1?' Ausgabe':' Ausgaben'):'Trag ein, was jemand für die Gruppe bezahlt hat.'}</small></div>
+    <a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>`;
+  if(L.length){
+    h+='<h2>Wer zahlt wem</h2><div class="klist">'+(st.length?st.map((s,i)=>`<div class="krow"><span><b>${esc(s.from===me?'Du':s.from)} → ${esc(s.to===me?'dir':s.to)}</b><small>${eur(s.amt)}</small></span><button type="button" class="kdone" data-kpaid="${i}">Erledigt</button></div>`).join(''):'<div class="kempty">Alles ausgeglichen. Niemand schuldet jemandem etwas.</div>')+'</div>';
+    h+='<h2>Salden</h2><div class="klist">'+Object.entries(b).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0],'de')).map(([n,v])=>`<div class="krow"><span><b>${esc(n===me?n+' (du)':n)}</b></span><span class="am ${v>0?'pos':v<0?'neg':''}">${v>0?'+':v<0?'−':''}${eur(Math.abs(v))}</span></div>`).join('')+'</div>';
+    let day='';h+='<h2>Ausgaben</h2><div class="klist">';
+    L.forEach(e=>{if(e.spent_on!==day){day=e.spent_on;h+=`<div class="kday">${esc(dShort(day))}</div>`}
+      if(e.kind==='ausgleich'){const to=Object.keys(e.shares)[0]||'';h+=`<button type="button" class="krow tr" data-ktr="${e.id}"><span><b>${esc(e.paid_by===me?'Du':e.paid_by)} hat ${esc(to===me?'dir':to)} Geld gegeben</b><small>Ausgleich</small></span><span class="am">${eur(e.amount)}</span></button>`;return}
+      const my=(e.shares||{})[me]||0,ppl=Object.keys(e.shares||{}),cr=x.c||[],miss=cr.filter(n=>!ppl.includes(n)),extra=ppl.filter(n=>!cr.includes(n));
+      const who=!extra.length&&!miss.length?'für alle':!extra.length&&cr.length>=4&&miss.length<=2?'für alle außer '+miss.map(n=>n===me?'dir':n).join(' und '):'für '+ppl.map(n=>n===me?'dich':n).join(', ');
+      h+=`<a class="krow" href="#${esc(t.id)}-ausgabe-${e.id}"><span><b>${esc(e.title||'Ausgabe')}</b><small>${e.paid_by===me?'Du hast':esc(e.paid_by)+' hat'} bezahlt · ${esc(who)}</small></span><span class="am">${eur(e.amount)}${my?`<small>dein Anteil ${eur(my)}</small>`:''}</span></a>`});
+    h+='</div>';
+  }
+  B.innerHTML=h;
+};
+const kostenView=async()=>{const t=T;renderKosten();await costLoad(t);if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()};
+/* Formular: neue Ausgabe / ändern */
+let KF=null; // {id,t,title,amt,payer,on:{Name:bool},own:{Name:Cent}|null,d}
+const renderAusgabe=eid=>{
+  const t=T,x=COST[t.id];$('aback').href='#'+t.id+'-kosten';
+  $('as').textContent=t.name||t.title;
+  if(!x||!x.c||!Array.isArray(x.l)){$('ah').textContent='Ausgabe';$('abody').innerHTML='<p class="hintx">Lädt …</p>';costLoad(t).then(()=>{if(T===t&&$('v-ausgabe').classList.contains('on')&&COST[t.id]&&COST[t.id].c&&Array.isArray(COST[t.id].l))renderAusgabe(eid)});return}
+  const e=eid?x.l.find(y=>y.id===eid&&y.kind!=='ausgleich'):null;
+  if(eid&&!e){location.replace('#'+t.id+'-kosten');return}
+  const me=costMe(x),today=dayKey(Date.now());
+  const ppl=[...new Set([...x.c,...(e?[e.paid_by,...Object.keys(e.shares)]:[])])];
+  const eq=e?Object.values(e.shares).length&&JSON.stringify(costSplit(e.amount,Object.keys(e.shares).sort((a,b)=>ppl.indexOf(a)-ppl.indexOf(b))))===JSON.stringify(Object.fromEntries(Object.entries(e.shares).sort((a,b)=>ppl.indexOf(a[0])-ppl.indexOf(b[0])))):true;
+  KF={id:eid||null,t:t.id,ppl,payer:e?e.paid_by:(ppl.includes(me)?me:ppl[0]),on:Object.fromEntries(ppl.map(n=>[n,e?!!e.shares[n]:x.c.includes(n)])),own:e&&!eq?{...e.shares}:null};
+  $('ah').textContent=e?'Ausgabe ändern':'Neue Ausgabe';
+  $('abody').innerHTML=`<form class="form" id="kform" novalidate>
+    <label for="ktitle">Wofür<input id="ktitle" maxlength="80" autocomplete="off" placeholder="z. B. Parkplatz, Tanken, Pizza" value="${esc(e?e.title:'')}"></label>
+    <label for="kamt">Betrag in €<input id="kamt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e?eurIn(e.amount):''}"></label>
+    <div class="klbl">Bezahlt von<div class="kpick" id="kpayer">${ppl.map(n=>`<button type="button" data-kpay="${esc(n)}" aria-pressed="${n===KF.payer}">${esc(n===me?n+' (du)':n)}</button>`).join('')}</div></div>
+    <div class="klbl">Für wen<div class="kfor" id="kfor"></div><button type="button" class="kmode" id="kmode"></button><span class="krest" id="krest"></span></div>
+    <label for="kdate">Datum<input id="kdate" type="date" value="${esc(e?e.spent_on:today)}"></label>
+    <p class="err" id="kerr" role="status"></p>
+    <button class="btn" type="submit" id="ksave">Speichern</button>
+    ${e?'<button class="btn ghost" type="button" id="kdel">Ausgabe löschen</button>':''}</form>`;
+  kfDraw();
+};
+const kfAmt=()=>parseEur($('kamt')&&$('kamt').value);
+const kfShares=()=>{const on=KF.ppl.filter(n=>KF.on[n]),a=kfAmt();
+  if(KF.own)return Object.fromEntries(on.map(n=>[n,KF.own[n]||0]));
+  return a>0?costSplit(a,on):Object.fromEntries(on.map(n=>[n,0]))};
+const kfDraw=()=>{
+  const me=costMe(COST[KF.t]),sh=kfShares(),a=kfAmt();
+  $('kfor').innerHTML=KF.ppl.map(n=>`<div class="kfr"><button type="button" class="ck" role="checkbox" aria-checked="${!!KF.on[n]}" aria-label="${esc(n)}" data-kon="${esc(n)}"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg></button><span>${esc(n===me?n+' (du)':n)}</span>${KF.own?(KF.on[n]?`<input inputmode="decimal" data-kown="${esc(n)}" value="${KF.own[n]?eurIn(KF.own[n]):''}" placeholder="0,00" aria-label="Anteil ${esc(n)}">`:''):`<em>${KF.on[n]&&a>0?eur(sh[n]):''}</em>`}</div>`).join('');
+  $('kmode').textContent=KF.own?'Gleich aufteilen':'Beträge selbst eingeben';
+  kfRest();
+};
+const kfRest=()=>{const r=$('krest');if(!KF.own){r.textContent='';return}
+  const a=kfAmt()||0,s=Object.entries(kfShares()).reduce((x,[,c])=>x+(c||0),0),d=a-s;
+  r.className='krest'+(d?' bad':'');r.textContent=d>0?'Noch '+eur(d)+' offen':d<0?eur(-d)+' zu viel':'Passt genau'};
+document.addEventListener('click',e=>{
+  if(!KF||!$('v-ausgabe').classList.contains('on'))return;
+  const p=e.target.closest('[data-kpay]');if(p){KF.payer=p.dataset.kpay;document.querySelectorAll('#kpayer button').forEach(b=>b.setAttribute('aria-pressed',b===p));return}
+  const c=e.target.closest('[data-kon]');if(c){const n=c.dataset.kon;KF.on[n]=!KF.on[n];if(KF.own&&!KF.on[n])delete KF.own[n];kfDraw();return}
+  if(e.target.closest('#kmode')){if(KF.own)KF.own=null;else{KF.own=kfShares()}kfDraw();return}
+  if(e.target.closest('#kdel')){const id=KF.id,t=KF.t;
+    dlg(`<h2 id="welh">Ausgabe löschen?</h2><p>Sie verschwindet für alle, und die Salden werden neu berechnet.</p><button type="button" class="btn" data-kdelok>Löschen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`)
+      .querySelector('[data-kdelok]').addEventListener('click',async()=>{document.querySelectorAll('.wel').forEach(x=>x.remove());
+        const r=await costRpc('expense_delete',{t,eid:id});
+        if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
+        await costLoad(T);toast('Gelöscht');location.replace('#'+t+'-kosten')});
+  }
+});
+document.addEventListener('input',e=>{
+  if(!KF)return;
+  if(e.target.id==='kamt'){if(!KF.own)kfDraw();else kfRest();return}
+  const o=e.target.closest('[data-kown]');if(o){const v=parseEur(o.value);KF.own[o.dataset.kown]=v>0?v:0;kfRest()}
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='kform')return;e.preventDefault();
+  const err=$('kerr'),a=kfAmt(),title=$('ktitle').value.trim(),sh=kfShares(),on=Object.keys(sh);
+  err.className='err';
+  if(!title){err.textContent='Wofür war das?';$('ktitle').focus();return}
+  if(!a||isNaN(a)){err.textContent='Bitte einen Betrag eingeben, z. B. 12,50.';$('kamt').focus();return}
+  if(!on.length){err.textContent='Für wen war das? Mindestens eine Person auswählen.';return}
+  const sum=Object.values(sh).reduce((x,c)=>x+c,0);
+  if(sum!==a){err.textContent=sum<a?'Die Anteile ergeben '+eur(a-sum)+' zu wenig.':'Die Anteile ergeben '+eur(sum-a)+' zu viel.';return}
+  const btn=$('ksave');btn.disabled=true;err.textContent='';
+  try{
+    const r=await sb.rpc('expense_save',{t:KF.t,eid:KF.id,k:'ausgabe',ti:title,amt:a,payer:KF.payer,sh:Object.fromEntries(Object.entries(sh).filter(([,c])=>c>0)),d:$('kdate').value||null});
+    if(r.error)throw r.error;
+    const t=KF.t;await costLoad(T);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
+    toast(KF.id?'Gespeichert':'Ausgabe eingetragen');KF=null;location.replace('#'+t+'-kosten');
+  }catch(x){err.textContent='Speichern hat nicht geklappt. Bist du online?'}
+  finally{btn.disabled=false}
+});
+/* „Erledigt“ = Geld wurde gegeben → als Ausgleich eintragen; Ausgleich antippen = rückgängig */
+document.addEventListener('click',async e=>{
+  if(!T||!$('v-kosten').classList.contains('on'))return;
+  if(e.target.closest('#kre')){const b=e.target.closest('#kre');b.disabled=true;await kostenView();b.disabled=false;return}
+  const p=e.target.closest('[data-kpaid]'),tr=e.target.closest('[data-ktr]');
+  const t=T,x=COST[t.id];if(!x||!Array.isArray(x.l))return;const me=costMe(x);
+  if(p){const s=costSettle(costBal(x))[+p.dataset.kpaid];if(!s)return;
+    const d=dlg(`<h2 id="welh">Erledigt?</h2><p>${esc(s.from===me?'Du hast':s.from+' hat')} ${esc(s.to===me?'dir':s.to)} ${eur(s.amt)} gegeben. Wird als Ausgleich eingetragen.</p><button type="button" class="btn" data-kok>Ja, erledigt</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
+    d.querySelector('[data-kok]').addEventListener('click',async ev=>{ev.target.disabled=true;
+      const r=await costRpc('expense_save',{t:t.id,eid:null,k:'ausgleich',ti:'',amt:s.amt,payer:s.from,sh:{[s.to]:s.amt},d:null});
+      d.remove();if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
+      await costLoad(t);if(T===t)renderKosten();toast('Als erledigt eingetragen')});return}
+  if(tr){const en=x.l.find(y=>y.id===+tr.dataset.ktr);if(!en)return;const to=Object.keys(en.shares)[0]||'';
+    const d=dlg(`<h2 id="welh">Ausgleich</h2><p>${esc(en.paid_by===me?'Du hast':en.paid_by+' hat')} ${esc(to===me?'dir':to)} ${eur(en.amount)} gegeben (${esc(dShort(en.spent_on))}).</p><button type="button" class="btn ghost" data-kundo style="color:var(--acc)">Rückgängig machen</button><button type="button" class="btn" data-wclose>Schließen</button>`);
+    d.querySelector('[data-kundo]').addEventListener('click',async ev=>{ev.target.disabled=true;
+      const r=await costRpc('expense_delete',{t:t.id,eid:en.id});d.remove();
+      if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
+      await costLoad(t);if(T===t)renderKosten();toast('Rückgängig gemacht')})}
+});
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
 /* Unterkünfte: data.stays=[{n,in,out,ci,co,u,q,x}] (in/out = An-/Abreisedatum). Keine Buchungsnummern (Janek, 1.12.2026). */
 const stayNav=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(s.q||s.n);
@@ -1402,13 +1610,13 @@ const bentoHTML=(T,n,cn)=>{
   const tc=T.links.flatMap(g=>g.items).find(l=>l.tricount&&(!l.miss||isAdm()));
   const qt=qtTiles(T);
   const live=[wxTile(T),...qt,(T.showCredits&&T.parks&&T.parks.length?btile({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):'')].filter(Boolean);
-  const lk=[tc?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
+  const lk=[kostenOn()?{u:'#'+T.id+'-kosten',ic:'euro',k:'Kosten teilen',v:'',s:costLine(T),keep:1}:null,tc&&!(kostenOn()&&tc.miss)?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
   const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu))+kstHTML(T),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
   const pack=hasPack(T)?btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
-  const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'?x:{...x,k:x.v,s:x.k})].filter(Boolean);
+  const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'||x.keep?x:{...x,k:x.v,s:x.k})].filter(Boolean);
   return next+odd(live)+(rows.length?`<div class="blist">${rows.map(brow).join('')}</div>`:'')+pack;
 };
 /* Für dich */
@@ -1619,7 +1827,7 @@ const viewsOf=t=>['reise','plan',...(t.showCredits&&t.parks&&t.parks.length?['co
 const paint=c=>{document.documentElement.style.setProperty('--acc',c);document.documentElement.style.setProperty('--soft',`color-mix(in srgb,${c} 12%,var(--card))`)};
 const openTrip=t=>{
   paint(t.color);
-  if(T===t){cd();renderBento();return}T=t;loadPack();loadCred();
+  if(T===t){cd();renderBento();return}T=t;loadPack();loadCred();costPeek(t);
   $('crewbox').innerHTML=PERS?'<h2>Wer ist dabei</h2><div class="crew" id="crew"></div>':'';if(PERS){drawCrew();loadCrew(t)}
   renderReise();renderPlan();renderLinks();renderPack();renderCoaster();
 };
@@ -1645,9 +1853,9 @@ const apkSteps=()=>dlg(`<h2 id="welh">App installieren</h2><ol>
 document.addEventListener('click',e=>{if(e.target.closest('[data-apk]'))setTimeout(apkSteps,300)});
 /* Datenschutz-Hinweis als Fenster (statt aufgeklappt im Menü) */
 const dsOpen=()=>dlg(`<h2 id="welh">Datenschutz</h2>
-  <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
+  <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen${kostenOn()?', die Ausgaben, die ihr bei „Kosten teilen“ eintragt (keine Kontodaten),':''} und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
   <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise.</p>
-  <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer. Janek verwaltet die App und sieht alles außer deinen privaten Notizen.</p>
+  <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer${kostenOn()?' und die gemeinsamen Ausgaben der Reise':''}. Janek verwaltet die App und sieht alles außer deinen privaten Notizen.</p>
   <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr. Tageszahlen der Nutzung werden nach 90 Tagen zu Monatssummen zusammengefasst.</p>
   <p>Du willst etwas wissen, ändern oder löschen lassen? Sag einfach Janek Bescheid.</p>
   <button type="button" class="btn" data-wclose>Alles klar</button>`).classList.add('ds');
@@ -1701,10 +1909,10 @@ const route=()=>{
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
     paint('#ff5640');nzView('uebersicht');return}
-  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte|hotel)(?:-(\d+))?$/);
+  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte|hotel|kosten|ausgabe)(?:-(\d+))?$/);
   if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=m[3]!=null?+m[3]:(t?qtCur(t):0);HSEL=+(m[3]||0)}
   if(!t){location.replace('#trips');return}
-  const views=viewsOf(t);if(v==='hotel'?!stayGroups(t)[HSEL]:v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'||v==='hotel'?'reise':v;
+  const views=viewsOf(t);if(v==='kosten'||v==='ausgabe'?!kostenOn():v==='hotel'?!stayGroups(t)[HSEL]:v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'||v==='hotel'||v==='kosten'||v==='ausgabe'?'reise':v;
   $('navpack').style.display=hasPack(t)?'':'none';$('navcoaster').style.display=views.includes('coaster')?'':'none';
   $('nav').style.setProperty('--n',views.length);
   const wasPlan=T===t&&$('v-plan').classList.contains('on');
@@ -1717,6 +1925,7 @@ const route=()=>{
   if(v==='ich')renderIch();
   nzView(v,t.id);
   if(v==='hotel')renderHotel(HSEL);
+  if(v==='kosten')kostenView();if(v==='ausgabe')renderAusgabe(m[3]!=null?+m[3]:null);else KF=null;
   clearInterval(qtTimer);if(v==='warte'){renderWarte();qtTimer=setInterval(()=>{if(document.visibilityState==='visible')renderWarte()},3e4)}
   document.querySelector('main').scrollTop=0;
   if(nv==='plan'&&!wasPlan){const n=document.querySelector('#tl li.now');if(n&&n.previousElementSibling)n.previousElementSibling.scrollIntoView({block:'start'})}
@@ -1781,7 +1990,7 @@ const refresh=async user=>{
 const quietRefresh=async()=>{
   if(!sb||!ME||Date.now()-lastLoad<6e4)return;
   const h=location.hash.slice(1),a=document.activeElement;
-  if(/^(admin|edit-)/.test(h)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  if(/^(admin|edit-)|-ausgabe(-\d+)?$/.test(h)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   lastLoad=Date.now();
   try{const s=(await sb.auth.getSession()).data.session;if(!s)return;
     const d=await fetchData(s.user);if(!d.me)return;
@@ -1814,7 +2023,7 @@ const pullRefresh=async()=>{
     col.style.transform=v?`translateY(${v}px)`:'';el.style.transform=`translateY(${v-H-14}px)`;el.style.opacity=v?Math.min(1,v/GO):0};
   const blocked=t=>{
     if(!ptrOn()||busy||!sb||!ME||m.scrollTop>0)return true;
-    if(/^(admin|edit-)/.test(location.hash.slice(1))||$('v-login').classList.contains('on'))return true;
+    if(/^(admin|edit-)|-ausgabe(-\d+)?$/.test(location.hash.slice(1))||$('v-login').classList.contains('on'))return true;
     if(document.querySelector('.wel,.wr,[aria-modal="true"]'))return true;
     const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
     for(let n=t;n&&n!==m;n=n.parentElement)if(n.scrollTop>0)return true;
@@ -1851,7 +2060,7 @@ let VER=null,verT=0,VERNEW=0,lastAct=Date.now();
 ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
 const appVer=()=>fetch('./?v='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>r.ok?{lm:lmOf(r.headers.get('last-modified')),tag:r.headers.get('etag')||r.headers.get('last-modified')}:null).catch(()=>null);
 const verBusy=()=>{const h=location.hash.slice(1),a=document.activeElement;
-  return /^(admin|edit-)/.test(h)||!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))||!!document.querySelector('[aria-modal="true"]')};
+  return /^(admin|edit-)|-ausgabe(-\d+)?$/.test(h)||!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))||!!document.querySelector('[aria-modal="true"]')};
 const verReload=async lm=>{
   try{if(sessionStorage.getItem('rt-ver-try')===String(lm))return;sessionStorage.setItem('rt-ver-try',String(lm))}catch(e){}
   // Browser-Zwischenspeicher (bis 10 Min) mit dem neuen Stand überschreiben, dann neu laden
