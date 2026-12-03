@@ -549,6 +549,17 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 .wel .btn{margin:0}
 .wel ol{margin:0 0 6px;padding-left:20px;color:var(--mute);font-size:15px;display:grid;gap:6px}.wel ol b{color:var(--ink)}
 .toast.inv{transform:rotate(180deg);animation:fade .3s}
+/* Easteregg RichterTours+ (Fake-Upgrade) */
+.mrow .plus,.wel .plus{color:var(--acc);font-weight:800;margin-left:1px}
+.wel h2 .plus{font-size:1.1em}
+.pl ul{list-style:none;margin:2px 0 4px;padding:0;display:grid;gap:8px;font-size:15px;color:var(--ink)}
+.pl li{display:flex;gap:10px;align-items:baseline}.pl li:before{content:"✓";color:var(--acc);font-weight:700}
+.pl .pr{font:700 15px Inter,sans-serif;color:var(--ink);margin:4px 0 0}.pl .pr small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:2px}
+.pl .btn[disabled]{opacity:.6}
+.pl .eq{width:52px;height:52px;border-radius:50%;background:var(--soft);color:var(--acc);display:grid;place-content:center;font:800 28px/1 Unbounded,Inter,sans-serif}
+.pl .code{font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0}
+.pl.no>div{animation:in .3s,plshake .4s .3s}
+@keyframes plshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:22px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;text-align:center;line-height:1.35;box-sizing:border-box}
 
 /* Statistik (nur Admin) */
@@ -844,6 +855,7 @@ const state=t=>{
   return {k:'past',big:'✓',label:'Vorbei',st:'Vergangen'};
 };
 const isAdm=()=>!!(ME&&ME.is_admin);
+const PLUS_ALLE=false;const plusOn=()=>PLUS_ALLE||isAdm(); // Easteregg RichterTours+, erst nur Janek
 const hasPack=t=>!!(t.showPack&&t.pack&&t.pack.length);
 let byStart=[];
 
@@ -906,6 +918,7 @@ const renderList=()=>{
   $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
     (ME&&ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
     (ME&&(ME.is_admin||STAT_OK)?`<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>`:'')+
+    (plusOn()?`<button class="mrow" type="button" id="plustog"><span>RichterTours<b class="plus">+</b><small>Mehr Achterbahn, weniger Warten</small></span>${chev}</button>`:'')+
     `<div class="mrow" id="pushrow"></div>${wantsApk()?`<a class="mrow" href="RichterTours.apk" download data-apk><span>Android-App installieren</span>${chev}</a>`:''}
     <button class="mrow" type="button" id="pwtog"><span>Passwort ändern</span>${chev}</button>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
@@ -1597,6 +1610,20 @@ const apkSteps=()=>dlg(`<h2 id="welh">App installieren</h2><ol>
   <li>In der App mit deiner E-Mail und deinem Passwort anmelden.</li></ol>
   <button type="button" class="btn" data-wclose>Fertig</button>`);
 document.addEventListener('click',e=>{if(e.target.closest('[data-apk]'))setTimeout(apkSteps,300)});
+/* Easteregg: Fake-Upgrade „RichterTours+“. Kein echter Kauf, keine Zahlungsdaten – endet immer mit „Bei RichterTours sind alle gleich“. */
+const plusOpen=()=>{const d=dlg(`<h2 id="welh">RichterTours<span class="plus">+</span></h2><p>Das Upgrade für echte Coaster-Profis.</p>
+  <ul><li>Fastlane bei jeder Bahn</li><li>Essenspaket für jeden Parktag</li><li>Exklusives Membershirt</li></ul>
+  <p class="pr">49,99 € im Jahr<small>Jederzeit kündbar.</small></p>
+  <button type="button" class="btn" data-plusbuy>Jetzt upgraden</button><button type="button" class="btn ghost" data-wclose>Vielleicht später</button>`);d.classList.add('pl')};
+document.addEventListener('click',e=>{
+  if(e.target.closest('#plustog')){menuOpen(false);plusOpen();return}
+  const b=e.target.closest('[data-plusbuy]');if(!b)return;
+  b.disabled=true;b.textContent='Wird freigeschaltet …';
+  setTimeout(()=>{const d=b.closest('.wel');if(!d)return;d.classList.add('no');
+    d.firstElementChild.innerHTML=`<div class="eq" aria-hidden="true">=</div><p class="code">Fehler RT-001</p><h2 id="welh">Upgrade nicht möglich</h2>
+      <p>Wir sind hier doch nicht bei den Coasterfriends. Bei RichterTours sind alle gleich, ganz ohne Mitgliedsbeitrag.</p>
+      <button type="button" class="btn" data-wclose>Na gut</button>`;
+    try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(err){}},1400)});
 const welcome=async()=>{
   if(!ME||document.querySelector('.wel'))return;
   const k='rt-welcome-'+(MEMAIL||ME.name);let seen=null;try{seen=localStorage.getItem(k)}catch(e){}
