@@ -718,6 +718,7 @@ a.krow:active,button.krow:active{background:var(--sep)}
 .krow .am small{font-weight:400}
 .krow .pos{color:var(--lag)}.krow .neg{color:var(--acc)}
 .krow.tr b{font-weight:500;color:var(--mute)}
+.kamtrow{display:flex;gap:8px;align-items:center}.kamtrow input{flex:1;min-width:0}.kamtrow select{flex:none;width:96px}.kfx{display:grid;gap:6px;margin-top:10px}.kfxe{color:var(--ink);font-size:16px}
 .kdone{flex:none;border:0;border-radius:99px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font:600 13px Inter,sans-serif;padding:8px 12px;cursor:pointer}
 .kday{font-size:12px;font-weight:600;color:var(--mute);padding:12px 14px 2px;border-top:1px solid var(--sep)}
 .kday:first-child{border-top:0}
@@ -1457,6 +1458,7 @@ const costSettle=b=>{const d=Object.entries(b).filter(([,v])=>v<0).map(([n,v])=>
   return out};
 /* Gleich aufteilen auf ganze Cent; Rest-Cent bekommen die Ersten */
 const costSplit=(amt,names)=>{const n=names.length,o={};if(!n)return o;const base=Math.floor(amt/n);let r=amt-base*n;names.forEach(x=>{o[x]=base+(r>0?1:0);r--});return o};
+const kFmt=(c,cur)=>{try{return (c/100).toLocaleString('de-DE',{style:'currency',currency:cur})}catch(x){return (c/100).toFixed(2).replace('.',',')+' '+cur}};
 const costMe=x=>x&&(x.me||(ME&&ME.name)||'');
 const costLine=t=>{const x=COST[t.id];
   if(!x||!Array.isArray(x.l))return x&&x.l==='setup'?'Noch nicht eingerichtet':'Ausgaben eintragen, wer zahlt wem';
@@ -1482,7 +1484,7 @@ const renderKosten=()=>{
       if(e.kind==='ausgleich'){const to=Object.keys(e.shares)[0]||'';h+=`<button type="button" class="krow tr" data-ktr="${e.id}"><span><b>${esc(e.paid_by===me?'Du':e.paid_by)} hat ${esc(to===me?'dir':to)} Geld gegeben</b><small>Ausgleich</small></span><span class="am">${eur(e.amount)}</span></button>`;return}
       const my=(e.shares||{})[me]||0,ppl=Object.keys(e.shares||{}),cr=x.c||[],miss=cr.filter(n=>!ppl.includes(n)),extra=ppl.filter(n=>!cr.includes(n));
       const who=!extra.length&&!miss.length?'für alle':!extra.length&&cr.length>=4&&miss.length<=2?'für alle außer '+miss.map(n=>n===me?'dir':n).join(' und '):'für '+ppl.map(n=>n===me?'dich':n).join(', ');
-      h+=`<a class="krow" href="#${esc(t.id)}-ausgabe-${e.id}"><span><b>${esc(e.title||'Ausgabe')}</b><small>${e.paid_by===me?'Du hast':esc(e.paid_by)+' hat'} bezahlt · ${esc(who)}</small></span><span class="am">${eur(e.amount)}${my?`<small>dein Anteil ${eur(my)}</small>`:''}</span></a>`});
+      h+=`<a class="krow" href="#${esc(t.id)}-ausgabe-${e.id}"><span><b>${esc(e.title||'Ausgabe')}</b><small>${e.paid_by===me?'Du hast':esc(e.paid_by)+' hat'} bezahlt · ${esc(who)}</small></span><span class="am">${eur(e.amount)}${e.orig_cur?`<small>${esc(kFmt(e.orig_amount,e.orig_cur))}</small>`:''}${my?`<small>dein Anteil ${eur(my)}</small>`:''}</span></a>`});
     h+='</div>';
   }
   B.innerHTML=h;
@@ -1522,20 +1524,42 @@ const renderAusgabe=eid=>{
   const me=costMe(x),today=dayKey(Date.now());
   const ppl=[...new Set([...x.c,...(e?[e.paid_by,...Object.keys(e.shares)]:[])])];
   const eq=e?Object.values(e.shares).length&&JSON.stringify(costSplit(e.amount,Object.keys(e.shares).sort((a,b)=>ppl.indexOf(a)-ppl.indexOf(b))))===JSON.stringify(Object.fromEntries(Object.entries(e.shares).sort((a,b)=>ppl.indexOf(a[0])-ppl.indexOf(b[0])))):true;
-  KF={id:eid||null,t:t.id,ppl,payer:e?e.paid_by:(ppl.includes(me)?me:ppl[0]),on:Object.fromEntries(ppl.map(n=>[n,e?!!e.shares[n]:x.c.includes(n)])),own:e&&!eq?{...e.shares}:null};
+  KF={id:eid||null,t:t.id,ppl,payer:e?e.paid_by:(ppl.includes(me)?me:ppl[0]),on:Object.fromEntries(ppl.map(n=>[n,e?!!e.shares[n]:x.c.includes(n)])),own:e&&!eq?{...e.shares}:null,
+    cur:e&&e.orig_cur?e.orig_cur:'EUR',rateTxt:e&&e.rate?kRateTxt(e.rate):'',rateMan:!!(e&&e.rate),fxTok:0};
+  if(!KCUR.includes(KF.cur))KCUR.push(KF.cur);
   $('ah').textContent=e?'Ausgabe ändern':'Neue Ausgabe';
   $('abody').innerHTML=`<form class="form" id="kform" novalidate>
     <label for="ktitle">Wofür<input id="ktitle" maxlength="80" autocomplete="off" placeholder="z. B. Parkplatz, Tanken, Pizza" value="${esc(e?e.title:'')}"></label>
-    <label for="kamt">Betrag in €<input id="kamt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e?eurIn(e.amount):''}"></label>
+    <div class="klbl"><label for="kamt" style="display:block">Betrag</label><div class="kamtrow"><input id="kamt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e?eurIn(e.orig_amount||e.amount):''}" aria-label="Betrag"><select id="kcur" aria-label="Währung">${KCUR.map(c=>`<option${c===KF.cur?' selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="kfx" id="kfx" hidden><label for="krate" style="display:block">Kurs: 1 <span id="kfxc"></span> =</label><div class="kamtrow"><input id="krate" inputmode="decimal" autocomplete="off" placeholder="0,0000" value="${esc(KF.rateTxt)}" aria-label="Wechselkurs in Euro"><span class="kfxe">€</span></div><span class="krest" id="kfxs"></span></div></div>
     <div class="klbl">Bezahlt von<div class="kpick" id="kpayer"></div></div>
     <div class="klbl">Für wen<div class="kfor" id="kfor"></div><button type="button" class="kmode" id="kmode"></button><span class="krest" id="krest"></span></div>
     <label for="kdate">Datum<input id="kdate" type="date" value="${esc(e?e.spent_on:today)}"></label>
     <p class="err" id="kerr" role="status"></p>
     <button class="btn" type="submit" id="ksave">Speichern</button>
     ${e?'<button class="btn ghost" type="button" id="kdel">Ausgabe löschen</button>':''}</form>`;
-  kfDraw();
+  kfDraw();kfFx(false);
 };
-const kfAmt=()=>parseEur($('kamt')&&$('kamt').value);
+/* Fremdwährung: Betrag + Kurs (Euro pro 1 Fremdwährung) → Euro-Betrag. Kursvorschlag EZB über Frankfurter. */
+const KCUR=['EUR','USD','GBP','CHF','DKK','SEK','NOK','PLN','CZK','HUF','TRY','CAD','AUD','JPY'];
+const kRateTxt=r=>String(Number(Number(r).toPrecision(5))).replace('.',',');
+const kRate=()=>{const v=String(($('krate')&&$('krate').value)||'').replace(/\s/g,'').replace(',','.'),n=Number(v);return v&&isFinite(n)&&n>0?n:NaN};
+const KRATES={};
+const kfFx=async refetch=>{
+  if(!KF)return;const box=$('kfx');if(!box)return;
+  if(KF.cur==='EUR'){box.hidden=true;return}
+  box.hidden=false;$('kfxc').textContent=KF.cur;
+  if(KF.rateMan&&!refetch){kfDraw();return}
+  const tok=++KF.fxTok,d=$('kdate').value||dayKey(Date.now()),key=KF.cur+'|'+d,note=$('kfxs');
+  let r=KRATES[key];
+  if(!r){note.className='krest';note.textContent='Kurs wird geladen …';
+    try{const j=await (await fetch('https://api.frankfurter.dev/v1/'+encodeURIComponent(d)+'?base='+encodeURIComponent(KF.cur)+'&symbols=EUR')).json();
+      if(j&&j.rates&&j.rates.EUR>0)r=KRATES[key]={v:j.rates.EUR,d:j.date}}catch(x){}}
+  if(!KF||tok!==KF.fxTok)return;
+  if(!r){note.className='krest bad';note.textContent='Kurs konnte nicht geladen werden. Bitte selbst eintragen.';kfDraw();return}
+  KF.rateTxt=kRateTxt(r.v);$('krate').value=KF.rateTxt;KF.rateMan=false;KF.rateInfo='EZB-Kurs vom '+dShort(r.d);kfDraw();
+};
+const kfAmt=()=>{const o=parseEur($('kamt')&&$('kamt').value);if(!KF||KF.cur==='EUR')return o;const r=kRate();return o>0&&r>0?Math.round(o*r):NaN};
 const kfShares=()=>{const on=KF.ppl.filter(n=>KF.on[n]),a=kfAmt();
   if(KF.own)return Object.fromEntries(on.map(n=>[n,KF.own[n]||0]));
   return a>0?costSplit(a,on):Object.fromEntries(on.map(n=>[n,0]))};
@@ -1547,6 +1571,8 @@ const kfDraw=()=>{
   if(COST[KF.t]&&COST[KF.t].gok)$('kfor').insertAdjacentHTML('beforeend','<button type="button" class="kfr kgadd" data-kgadd>+ Gast hinzufügen</button>');
   $('kmode').textContent=KF.own?'Gleich aufteilen':'Beträge selbst eingeben';
   kfRest();
+  if(KF.cur!=='EUR'&&$('kfxs')&&!/Kurs wird|nicht geladen/.test($('kfxs').textContent)){const o=parseEur($('kamt').value),r=kRate();
+    $('kfxs').className='krest';$('kfxs').textContent=o>0&&r>0?'= '+eur(Math.round(o*r))+(KF.rateMan?' · eigener Kurs':KF.rateInfo?' · '+KF.rateInfo:''):(KF.rateMan?'':KF.rateInfo||'')}
 };
 const kfRest=()=>{const r=$('krest');if(!KF.own){r.textContent='';return}
   const a=kfAmt()||0,s=Object.entries(kfShares()).reduce((x,[,c])=>x+(c||0),0),d=a-s;
@@ -1565,8 +1591,15 @@ document.addEventListener('click',e=>{
         await costLoad(T);toast('Gelöscht');location.replace('#'+t+'-kosten')});
   }
 });
+document.addEventListener('change',e=>{
+  if(!KF)return;
+  if(e.target.id==='kcur'){KF.cur=e.target.value;KF.rateMan=false;KF.rateTxt='';KF.rateInfo='';$('krate').value='';kfFx(true);kfDraw();return}
+  if(e.target.id==='kdate'&&KF.cur!=='EUR'&&!KF.rateMan)kfFx(true);
+  else if(e.target.id==='kdate'&&KF.cur!=='EUR'&&KF.id)return;
+});
 document.addEventListener('input',e=>{
   if(!KF)return;
+  if(e.target.id==='krate'){KF.rateMan=true;KF.rateTxt=e.target.value;kfDraw();return}
   if(e.target.id==='kamt'){if(!KF.own)kfDraw();else kfRest();return}
   const o=e.target.closest('[data-kown]');if(o){const v=parseEur(o.value);KF.own[o.dataset.kown]=v>0?v:0;kfRest()}
 });
@@ -1575,13 +1608,15 @@ document.addEventListener('submit',async e=>{
   const err=$('kerr'),a=kfAmt(),title=$('ktitle').value.trim(),sh=kfShares(),on=Object.keys(sh);
   err.className='err';
   if(!title){err.textContent='Wofür war das?';$('ktitle').focus();return}
+  if(KF.cur!=='EUR'&&!(kRate()>0)){err.textContent='Bitte den Kurs eintragen (Euro pro 1 '+KF.cur+').';$('krate').focus();return}
   if(!a||isNaN(a)){err.textContent='Bitte einen Betrag eingeben, z. B. 12,50.';$('kamt').focus();return}
   if(!on.length){err.textContent='Für wen war das? Mindestens eine Person auswählen.';return}
   const sum=Object.values(sh).reduce((x,c)=>x+c,0);
   if(sum!==a){err.textContent=sum<a?'Die Anteile ergeben '+eur(a-sum)+' zu wenig.':'Die Anteile ergeben '+eur(sum-a)+' zu viel.';return}
   const btn=$('ksave');btn.disabled=true;err.textContent='';
   try{
-    const r=await sb.rpc('expense_save',{t:KF.t,eid:KF.id,k:'ausgabe',ti:title,amt:a,payer:KF.payer,sh:Object.fromEntries(Object.entries(sh).filter(([,c])=>c>0)),d:$('kdate').value||null});
+    const r=await sb.rpc('expense_save',{t:KF.t,eid:KF.id,k:'ausgabe',ti:title,amt:a,payer:KF.payer,sh:Object.fromEntries(Object.entries(sh).filter(([,c])=>c>0)),d:$('kdate').value||null,
+      ...(KF.cur!=='EUR'?{oamt:parseEur($('kamt').value),ocur:KF.cur,orate:kRate()}:{})});
     if(r.error)throw r.error;
     const t=KF.t;await costLoad(T);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
     toast(KF.id?'Gespeichert':'Ausgabe eingetragen');KF=null;location.replace('#'+t+'-kosten');
