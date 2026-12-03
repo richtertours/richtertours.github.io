@@ -1068,8 +1068,8 @@ const isMe=n=>{if(!ME||!ME.name)return false;const me=ME.name.trim().toLowerCase
 const forMe=it=>{const w=whoOf(it);if(!w.length||!ME||!ME.name)return true;return w.some(isMe)};
 /* Etikett im Ablauf: eigener Name wird zu „du“ und steht vorne */
 const whoTxt=w=>{const m=w.filter(isMe),o=w.filter(n=>!isMe(n)),a=(m.length?['du']:[]).concat(o);
-  /* Kurz halten: ab 4 Leuten mit dir „ihr 4“, sonst „du, Janek & Malte“ */
-  if(m.length&&a.length>=4)return 'ihr '+a.length;
+  /* Kurz halten: ab 4 Leuten mit dir „alle“, sonst „du, Janek & Malte“ */
+  if(m.length&&a.length>=4)return 'alle';
   return a.length>2?a.slice(0,-1).join(', ')+' & '+a[a.length-1]:a.join(' & ')};
 /* Google-Maps-Suchlink -> Routenlink (öffnet direkt die Navigation) */
 const MAPS=/google\.[a-z.]+\/maps|maps\.app\.goo|maps\.apple/i;
