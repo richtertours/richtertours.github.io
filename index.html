@@ -505,6 +505,7 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 .swrun .swm b{font:700 40px/1.1 Unbounded,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc)}
 .swrun .swm span{font-size:14px;color:var(--mute)}
 .swrun .btn{height:46px;margin-top:8px;background:var(--acc);color:#fff}
+.mft{margin:14px 0 2px;text-align:center;font-size:11px;color:var(--mute);opacity:.8}.mft span[aria-label]{color:var(--acc)}
 .wsrc{margin-top:18px;text-align:center}.wsrc a{text-decoration:underline}
 .irow.empty{color:var(--mute);font-size:14px}
 .form textarea{font:16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:14px;min-height:110px;padding:12px 14px;width:100%;resize:vertical}
@@ -908,17 +909,25 @@ const renderList=()=>{
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form>
     <button class="mrow" type="button" id="dstog" aria-expanded="false" aria-controls="dsbox"><span>Datenschutz<small>Was die App speichert</small></span>${chev}</button>
     <div id="dsbox" hidden>
-      <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise) und deine privaten Notizen.</p>
+      <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert.</p>
       <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise.</p>
       <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer. Janek verwaltet die App und sieht alles außer deinen privaten Notizen.</p>
       <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr.</p>
       <p>Du willst etwas wissen, ändern oder löschen lassen? Sag einfach Janek Bescheid.</p>
     </div>
-    <button class="mrow out" type="button" data-out><span>Abmelden</span></button>`;
+    <button class="mrow out" type="button" data-out><span>Abmelden</span></button>
+    <p class="mft"><span id="mver">${APPV?esc(APPV)+' · ':''}</span>Made with <span aria-label="Liebe">❤</span> by Janek and Claude</p>`;
   menuOpen(false);
-  drawPush();
+  drawPush();appVerLabel();
 };
 
+/* Versionsnummer im Menü: automatisch aus dem Veröffentlichungszeitpunkt der Seite (Last-Modified von GitHub Pages) */
+let APPV='';
+const appVerLabel=async()=>{if(APPV)return;
+  try{const r=await fetch('./',{method:'HEAD',cache:'no-cache'});const lm=r.ok&&r.headers.get('last-modified');if(!lm)return;
+    const d=new Date(lm);if(isNaN(d))return;
+    APPV='Version '+d.toLocaleDateString('de-DE',{timeZone:TZ,day:'numeric',month:'numeric',year:'2-digit'})+'-'+d.toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).replace(':','');
+    const e=$('mver');if(e)e.textContent=APPV+' · '}catch(e){}};
 /* Reise */
 const cd=()=>{if(!T)return;const s=state(T);$('cd').textContent=s.big;$('cdl').textContent=s.label};
 /* Jede Minute: Countdown, „Als Nächstes“ und Ablauf des heutigen Tags aktuell halten */
@@ -1069,7 +1078,7 @@ const swFmt=ms=>{const s=Math.max(0,Math.floor(ms/1e3)),h=Math.floor(s/3600),m=M
 const swCmp=(real,w)=>{const d=real-w;return Math.abs(d)<=2?'passt':d<0?`${-d} Min kürzer`:`${d} Min länger`};
 /* Wartezeit-Bilanz (Janek 3.12.): aus den eigenen Messungen pro Park lernen, wie genau die Anzeige ist. Ab 3 Messungen (angezeigt ≥ 5 Min), Median von echt/angezeigt. */
 /* Gemeinsame Bilanz (Janek 3.12., erst nur Admin): Messungen anonym in trips.data.swm=[{p,w,real,d}] über die push-Aktion „swm“; Bilanz aus allen sichtbaren Reisen + eigenen, noch nicht geteilten */
-let SWG_ALLE=false;const swgOn=()=>SWG_ALLE||isAdm();
+let SWG_ALLE=true;const swgOn=()=>SWG_ALLE||isAdm();
 const swShare=async e=>{if(!swgOn()||!(e.w>=1))return;
   try{const r=await pushFn({action:'swm',trip_id:e.t,p:e.p,w:e.w,real:e.real});if(!r||!r.ok)return;
     const tt=TRIPS.find(y=>y.id===e.t);if(tt)tt.swm=r.swm;if(T&&T.id===e.t)T.swm=r.swm;
