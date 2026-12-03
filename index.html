@@ -548,7 +548,6 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 .wel p{margin:0 0 6px;color:var(--mute);font-size:15px}
 .wel .btn{margin:0}
 .wel ol{margin:0 0 6px;padding-left:20px;color:var(--mute);font-size:15px;display:grid;gap:6px}.wel ol b{color:var(--ink)}
-.toast.inv{transform:rotate(180deg);animation:fade .3s}
 /* Easteregg RichterTours+ (Fake-Upgrade) */
 .mrow .plus,.wel .plus{color:var(--acc);font-weight:800;margin-left:1px}
 .wel h2 .plus{font-size:1.1em}
@@ -1949,8 +1948,8 @@ const vipGag=()=>{if(VIPG||!ME||!/vip/i.test(ME.rank||''))return;VIPG=true;
 let LTAP=0,LT=0,INV=0;
 /* Kopfstand: Handy überall in der App auf den Kopf drehen. Lagesensor (beta) oder, falls das Handy
    keinen Kreisel hat und beta leer bleibt, die Schwerkraft aus dem Beschleunigungssensor.
-   Der Hinweis steht dabei selbst auf dem Kopf, damit man ihn im umgedrehten Handy lesen kann. */
-const invSet=(down,up)=>{if(down&&!INV){INV=1;if(!ME)return;toast('Inversion erkannt');const t=document.querySelector('.toast');if(t)t.classList.add('inv')}else if(up)INV=0};
+   Löst auch beim Schütteln aus, das ist gewollt (Janek). Hinweis: „SLC erkannt“. */
+const invSet=(down,up)=>{if(down&&!INV){INV=1;if(!ME)return;toast('SLC erkannt')}else if(up)INV=0};
 /* Schon leicht schräg gehalten zählt (wie beim Lesen), nur nicht flach und nicht quer */
 addEventListener('deviceorientation',e=>{if(e.beta!=null)invSet(e.beta<-25&&e.beta>-165&&Math.abs(e.gamma||0)<50,e.beta>25)});
 addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.y==null)return;invSet(g.y<-3.5&&-g.y>1.5*Math.abs(g.x||0),g.y>3.5)});
