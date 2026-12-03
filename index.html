@@ -587,6 +587,16 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 .pl .code{font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0}
 .pl.no>div{animation:in .3s,plshake .4s .3s}
 @keyframes plshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+/* Ziehen zum Aktualisieren */
+#ptr{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);z-index:15;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 24px;pointer-events:none;opacity:0;transform:translateY(-90px)}
+#ptr i{width:34px;height:34px;border-radius:50%;background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.12);display:grid;place-items:center;color:var(--acc)}
+#ptr i svg{width:18px;height:18px;transition:transform .2s}
+#ptr.go i svg{transform:rotate(180deg)}
+#ptr.spin i svg{animation:ptrs .8s linear infinite}
+@keyframes ptrs{to{transform:rotate(360deg)}}
+#ptr span{font-size:13px;line-height:1.35;color:var(--mute);text-align:center;max-width:300px;text-wrap:balance}
+#ptr.anim,main>.col.ptra{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+body.ptron main{overscroll-behavior-y:contain}
 .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:22px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;text-align:center;line-height:1.35;box-sizing:border-box}
 
 /* Statistik (nur Admin) */
@@ -689,6 +699,7 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 </style>
 </head>
 <body>
+<div id="ptr" aria-hidden="true"><i></i><span></span></div>
 <main><div class="col">
 
 <section class="view" id="v-login">
@@ -1780,6 +1791,57 @@ const quietRefresh=async()=>{
     if(id&&T&&T.id===id)document.querySelector('main').scrollTop=sc;
   }catch(e){}
 };
+/* Ziehen zum Aktualisieren (Janek 3.12.2026, erst nur Admin): oben in der Liste nach unten ziehen,
+   dabei ein zufälliger Spruch. Lädt Reisen, Wetter und Wartezeiten neu. Nicht im Editor, in Fenstern oder beim Login. */
+const PTR_ALLE=false;const ptrOn=()=>PTR_ALLE||isAdm();
+const PTR_SPR=['Kettenlift läuft … klack, klack, klack.','Bitte Hände und Füße im Wagen lassen.','Bügel zu, Bügel ruckeln, los geht’s.','Lose Gegenstände bitte ins Schließfach.','Schild sagt 45 Minuten. Echt sind’s zwei Sekunden.','Single Rider Lane für frische Daten.','Fastlane gebucht. Für die Daten, nicht für uns.','Zähle Credits nach …','SLC-Kopfschmerzen werden geladen …','Kurze technische Störung. Ach nee, läuft wieder.','Coasterfriends sind informiert.','Airtime für deine Daten!','Vorne oder hinten? Egal, Hauptsache frisch.','Testsitz bestanden.','Zweiter Zug wird eingesetzt.','Losgefahren! Ankunft in ca. jetzt.','Frage Queue-Times, ob sich das Anstehen lohnt …','Noch eine Runde? Die Daten sagen ja.','On-Ride-Foto kaufen wir nicht. Daten schon.','Pommes-Pause vorbei, weiter geht’s.','Einmal den Reiseleiter fragen …','Erst Kaffee, dann Kondaa.','Bitte nachrücken, es gibt noch Platz in Reihe 1.','Wer hat die Wartezeit gestoppt?'];
+const PTR_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+const PTR_SPIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>';
+const PTR_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let ptrLast=-1;
+const pullRefresh=async()=>{
+  checkVer(true);
+  const s=(await sb.auth.getSession()).data.session;if(!s)throw 0;
+  const d=await fetchData(s.user);if(!d.me)throw 0;lastLoad=Date.now();
+  for(const k in WX)delete WX[k];for(const k in QT)if(!QT[k].loading)QT[k].at=0;
+  setData(d);writeCache(d);T=null;route();
+};
+(()=>{
+  const m=document.querySelector('main'),col=m.firstElementChild,el=$('ptr'),ic=el.firstElementChild,tx=el.lastElementChild;
+  const MAX=160,GO=80;
+  let y0=0,x0=0,on=0,pull=0,p=0,busy=0,H=60,HOLD=80;
+  const set=(v,anim)=>{p=v;el.classList.toggle('anim',!!anim);col.classList.toggle('ptra',!!anim);
+    col.style.transform=v?`translateY(${v}px)`:'';el.style.transform=`translateY(${v-H-14}px)`;el.style.opacity=v?Math.min(1,v/GO):0};
+  const blocked=t=>{
+    if(!ptrOn()||busy||!sb||!ME||m.scrollTop>0)return true;
+    if(/^(admin|edit-)/.test(location.hash.slice(1))||$('v-login').classList.contains('on'))return true;
+    if(document.querySelector('.wel,.wr,[aria-modal="true"]'))return true;
+    const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
+    for(let n=t;n&&n!==m;n=n.parentElement)if(n.scrollTop>0)return true;
+    return false};
+  m.addEventListener('touchstart',e=>{on=0;pull=0;document.body.classList.toggle('ptron',ptrOn());if(e.touches.length!==1||blocked(e.target))return;
+    on=1;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+  m.addEventListener('touchmove',e=>{if(!on)return;
+    const y=e.touches[0].clientY,dy=y-y0,dx=e.touches[0].clientX-x0;
+    if(!pull){
+      if(Math.abs(dx)>10&&Math.abs(dx)>dy||dy<-4||m.scrollTop>0){on=0;return}
+      if(dy<10)return;
+      pull=1;y0=y;let i;do i=Math.floor(Math.random()*PTR_SPR.length);while(i===ptrLast&&PTR_SPR.length>1);ptrLast=i;
+      tx.textContent=PTR_SPR[i];ic.innerHTML=PTR_ICO;el.classList.remove('go','spin');H=el.offsetHeight;HOLD=Math.max(GO,H+22)}
+    if(e.cancelable)e.preventDefault();
+    const v=Math.max(0,MAX*(1-Math.exp(-(y-y0)/(MAX*1.15))));
+    set(v);el.classList.toggle('go',v>=GO)},{passive:false});
+  const end=async()=>{if(!on)return;on=0;if(!pull)return;pull=0;
+    if(p<GO){set(0,1);return}
+    busy=1;el.classList.remove('go');el.classList.add('spin');ic.innerHTML=PTR_SPIN;set(HOLD,1);
+    let ok=1;
+    await Promise.all([pullRefresh().catch(()=>{ok=0}),new Promise(r=>setTimeout(r,1100))]);
+    el.classList.remove('spin');
+    if(ok){ic.innerHTML=PTR_OK;await new Promise(r=>setTimeout(r,450))}
+    set(0,1);busy=0;
+    if(!ok)toast(navigator.onLine?'Gerade nicht erreichbar. Versuch’s gleich nochmal.':'Offline. Du siehst den gespeicherten Stand.')};
+  m.addEventListener('touchend',end);m.addEventListener('touchcancel',end);
+})();
 /* Neue App-Version? Regelmäßig beim Server nachfragen (nur Kopfzeilen, am Zwischenspeicher vorbei)
    und sich still neu laden – nie mitten in einer Eingabe oder im Editor.
    Vergleich mit dem Stand, der wirklich geladen ist (document.lastModified), nicht mit dem ersten Abruf. */
