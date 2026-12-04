@@ -2546,7 +2546,7 @@ const renderAdmin=tab=>{
       const b=x.b,m=ADM.bm.filter(y=>y.block_id===b.id).map(y=>nameOf(y.email)),one=b.date_from===b.date_to;
       return `<a class="arow${p?' past':''}" href="#edit-termin-${b.id}"><span class="dot"></span><span class="main"><b>${esc(one?fmt(b.date_from,{weekday:'short',day:'numeric',month:'long',year:'numeric'}):rangeTxt(b.date_from,b.date_to))}</b><small>${esc(b.note||'Ziel offen')} · ${esc(m.length?m.join(', '):'alle')}</small></span>${CHEV}</a>`};
     h=`<a class="arow" href="#edit-nachricht-neu"><span class="main"><b>Nachricht senden</b><small>An alle, eine Reise oder einzelne Personen</small></span>${CHEV}</a>`+
-      sech('Reisen','Geplant',up.filter(x=>x.t).length)+up.filter(x=>x.t).map(x=>row(x)).join('')+'<a class="newbtn" href="#edit-reise-neu">+ Reise</a>'+
+      sech('Reisen','Geplant',up.filter(x=>x.t).length)+up.filter(x=>x.t).map(x=>row(x)).join('')+'<div class="newrow"><a class="newbtn" href="#edit-reise-neu">+ Reise</a><a class="newbtn" href="#edit-reise-import">Tour importieren</a></div>'+
       sech('Termine','Geblockt, Ziel offen',up.filter(x=>x.b).length)+up.filter(x=>x.b).map(x=>row(x)).join('')+'<a class="newbtn" href="#edit-termin-neu">+ Termin blocken</a>'+
       pollsAdm()+(past.length?sech('Vergangen','',past.length):'')+past.map(x=>row(x,1)).join('');
   }else if(tab==='sicherung'){
@@ -2863,6 +2863,156 @@ const syncMembers=async(tbl,key,id,col,old,want)=>{
   if(add.length){const r=await sb.from(tbl).insert(add.map(v=>({[key]:id,[col]:v})));if(r.error)throw r.error}
 };
 
+/* Import aus Coaster Count (CSV-Export der Tour) oder Excel (als CSV gespeichert) → neue Reise als Entwurf */
+let IM=null;
+const imRows=txt=>{
+  txt=String(txt||'').replace(/^﻿/,'');
+  const first=txt.split(/\r?\n/).find(l=>l.trim())||'';
+  const sep=['\t',';',','].map(s=>[s,first.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"'&&f==='')q=true;
+    else if(c===sep){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows.map(r=>r.map(T_)).filter(r=>r.some(Boolean));
+};
+const imDate=s=>{s=T_(s);let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=s.match(/^(?:[A-Za-zäöüÄÖÜ]{2,10}\.?,?\s*)?(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/);if(m)return(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return ''};
+const imTime=s=>{const m=T_(s).match(/(\d{1,2})[:.](\d{2})/);return m&&+m[1]<24&&+m[2]<60?m[1].padStart(2,'0')+':'+m[2]:''};
+const imMin=s=>{s=T_(s);let m=s.match(/^(\d+):(\d{2})\s*h/);if(m)return +m[1]*60+ +m[2];m=s.match(/^(\d+(?:[.,]\d+)?)\s*(h|std)/i);if(m)return Math.round(parseFloat(m[1].replace(',','.'))*60);m=s.match(/^(\d+)\s*min/i);return m?+m[1]:0};
+const imDur=n=>!n?'':n<60?n+' Min.':(n%60?String(Math.round(n/6)/10).replace('.',','):n/60)+' Std.';
+const imPriv=s=>/code\s*:|\bpin\b|passw|buchungs(nr|nummer|code)|booking|bestätigungs(nr|nummer)|confirmation|str\.\s*\d|stra(ß|ss)e\s*\d|weg\s*\d|\b\d{5}\b|@/i.test(s);
+const IM_LAND={Deutschland:'GER',Polen:'POL',Frankreich:'FRA',Belgien:'BEL',Niederlande:'NED',Spanien:'ESP',Italien:'ITA','Österreich':'AUT',Schweiz:'SUI','Dänemark':'DEN',Schweden:'SWE',Norwegen:'NOR',Finnland:'FIN','Vereinigtes Königreich':'GBR',England:'GBR',Tschechien:'CZE',Ungarn:'HUN',Portugal:'POR',Kroatien:'CRO',Slowenien:'SLO',Luxemburg:'LUX','Vereinigte Arabische Emirate':'UAE','Vereinigte Staaten':'USA',USA:'USA',Japan:'JPN',China:'CHN','Türkei':'TUR',Griechenland:'GRE',Irland:'IRL',Slowakei:'SVK'};
+// Liest die Datei in Stationen: {typ:'tag'|'hotel'|'transfer', d, t, title, city, park, land, lat, lon, km, dur, stay, hours, cost, web, notes[]}
+const imParse=txt=>{
+  const rows=imRows(txt);if(rows.length<2)throw 'In der Datei stehen keine Zeilen.';
+  const TY=/^(neuer tag|gleicher tag|übernachtung|transfer)$/i;
+  const h=rows[0].map(x=>x.toLowerCase());
+  const S=[];
+  if(h.includes('breitengrad')||rows.slice(1,4).some(r=>TY.test(r[0]))){
+    // Coaster Count: Kopfzeile hat vorne eine leere Spalte zu viel
+    const o=h[0]===''&&TY.test(rows[1][0])?0:h[0]===''?1:0,c=i=>i+o;
+    let di=-1;
+    rows.slice(1).forEach(r=>{const g=i=>T_(r[c(i)]);const ty=g(0).toLowerCase();if(ty==='neuer tag'||di<0)di++;const d=imDate(g(1))||'#'+di;
+      S.push({typ:ty==='übernachtung'?'hotel':ty==='transfer'?'transfer':'tag',first:ty==='neuer tag',d,start:imTime(g(11)),t:imTime(g(13)),
+        title:g(5)||g(4),city:g(5)?g(4):'',park:!!g(5),land:g(3),lat:g(7),lon:g(8),km:g(9),dur:g(10),stay:imMin(g(12)),hours:g(14),cost:g(15),web:g(6),notes:[g(16),g(17)].filter(Boolean)})});
+    IM.src='Coaster Count';
+  }else{
+    const col=re=>h.findIndex(x=>re.test(x)),cols=re=>h.map((x,i)=>re.test(x)?i:-1).filter(i=>i>=0);
+    const cD=col(/^(datum|date|tag|day)$/),cT=col(/uhrzeit|^zeit|time|^ab$|^von$|^start$/),cP=col(/station|park|programm|titel|^was$|aktivit|punkt|ziel|^name$/),
+      cO=col(/stadt|^ort$|city|location/),cH=col(/hotel|übernacht|unterkunft|schlafen/),cY=col(/^typ|^art$|kategorie/),
+      cK=col(/entfernung|^km$|strecke/),cF=col(/dauer|fahrzeit/),cA=col(/aufenthalt/),cW=col(/webseite|website|link|url/),cN=cols(/notiz|info|bemerk|hinweis|note|kommentar/);
+    if(cD<0||(cP<0&&cO<0&&cH<0))throw 'Ich finde keine Spalten „Datum“ und „Station“ (oder „Park“/„Ort“).';
+    let last='';const seen=new Set();
+    rows.slice(1).forEach(r=>{const g=i=>i<0?'':T_(r[i]);const dn=g(cD).match(/^(?:tag\s*)?(\d{1,2})\.?$/i),d=imDate(g(cD))||(dn?'#'+(dn[1]-1):'')||last;if(!d)return;last=d;
+      const title=g(cP)||g(cO),ty=g(cY).toLowerCase(),notes=cN.map(g).filter(Boolean);
+      if(title){const hot=/hotel|übernacht|unterkunft|schlafen/.test(ty);
+        S.push({typ:hot?'hotel':/flug|transfer|fähre/.test(ty)?'transfer':'tag',d,t:imTime(g(cT)),title,city:g(cP)?g(cO):'',park:/park/.test(ty)||!ty&&cP>=0&&!!g(cP)&&!/^(abfahrt|ankunft|start|ende|pause|treffen|abhol|rückfahrt|heimfahrt|hinfahrt|fahrt|essen|frühstück|mittag|abend|check|tanken|laden|flug|zug)/i.test(g(cP)),land:'',km:g(cK),dur:g(cF),stay:imMin(g(cA)),hours:'',cost:'',web:g(cW),notes})}
+      if(cH>=0&&g(cH)&&!seen.has(d+'|'+g(cH))){seen.add(d+'|'+g(cH));S.push({typ:'hotel',d,t:'',title:g(cH),city:'',land:'',km:'',dur:'',stay:0,hours:'',cost:'',web:'',notes:[]})}
+    });
+    IM.src='Tabelle';
+  }
+  if(!S.length)throw 'Keine Zeile mit Datum gefunden.';
+  IM.undated=S.some(s=>s.d[0]==='#');
+  S.forEach((s,i)=>{s.notes=s.notes.map((n,j)=>({k:i+'.'+j,v:n,priv:imPriv(n)}))});
+  return S;
+};
+const imRes=d=>d[0]==='#'?plusDays(IM.date,+d.slice(1)):d;
+const imBuild=S=>{
+  S=S.map(s=>({...s,d:imRes(s.d)}));
+  const ED2=fixTrip(newTrip()),dates=[...new Set(S.map(s=>s.d))].sort(),stays=[];
+  const maps=s=>s.lat&&s.lon?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.lat+','+s.lon):s.title?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([s.title,s.city].filter(Boolean).join(' ')):'';
+  const notes=s=>s.notes.filter(n=>!IM.drop.has(n.k)).map(n=>n.v);
+  const drive=s=>{const a=[s.km,s.dur].filter(Boolean).join(', ');return a?'Fahrt '+a:''};
+  ED2.days=dates.map((d,di)=>{
+    const R=S.map((s,i)=>[s,i]).filter(([s])=>s.d===d),it=[];
+    R.forEach(([s,i])=>{const nx=S[i+1],ab=/^\s*ab\s*\d/i.test(s.hours),an=/^\s*an\s*\d/i.test(s.hours),hrs=ab||an?'':s.hours;
+      if(s.typ==='hotel'){
+        const st=stays[stays.length-1];
+        if(st&&st.n===s.title&&st.out===d){st.out=plusDays(d,1);notes(s).forEach(n=>{if(!st.i.includes(n))st.i+=(st.i?'\n':'')+n})}
+        else stays.push({n:s.title,in:d,out:plusDays(d,1),q:s.lat&&s.lon?s.lat+','+s.lon:'',i:notes(s).join('\n'),pr:s.cost||'',u:s.web||''});
+        const sub=[drive(s)].filter(Boolean);
+        if(s.t&&s.t!=='00:00'||sub.length)it.push([s.t&&s.t!=='00:00'?s.t:'','Ankunft '+s.title,sub.join(' · '),maps(s)]);
+        return}
+      let t=(ab||an)?imTime(s.hours):(s.start||(s.t!=='00:00'?s.t:''))||'';
+      let title=s.title;
+      if(s.typ==='transfer')title='Ankunft '+title;else if(ab&&nx&&nx.typ==='transfer')title='Abflug '+title;
+      const sub=[s.city,s.typ==='transfer'?'':drive(s),s.stay?imDur(s.stay)+' Aufenthalt':'',hrs?(/^\d/.test(hrs)?'Offen '+hrs:hrs):'',s.cost?'Preis '+s.cost:'',...notes(s)].filter(Boolean);
+      it.push([t,title,sub.join(' · '),s.typ==='transfer'?'':maps(s)]);
+    });
+    const parks=R.filter(([s])=>s.park).map(([s])=>s.title),pk=[...new Set(parks)];
+    const tr=R.some(([s])=>s.typ==='transfer');
+    return {d,w:pk.length===1?pk[0]:pk.length?pk.length+' Parks':tr?(di?'Heimreise':'Anreise'):di===0?'Anreise':di===dates.length-1?'Heimreise':'',
+      o:pk.length?pk.slice(0,2).join(' · ')+(pk.length>2?' +'+(pk.length-2):''):'',tag:tr?'Flug':'',it};
+  });
+  stays.forEach(s=>Object.keys(s).forEach(k=>{if(!s[k])delete s[k]}));
+  ED2.stays=fixTrip({stays}).stays;
+  const fi=ED2.days[0].it.find(x=>x[0]),la=[...ED2.days[ED2.days.length-1].it].reverse().find(x=>x[0]);
+  ED2.start=dates[0]+'T'+(fi?fi[0]:'08:00');ED2.end=dates[dates.length-1]+'T'+(la?la[0]:'20:00');if(ED2.end<ED2.start)ED2.end=dates[dates.length-1]+'T23:59';
+  const P=S.filter(s=>s.park),pk=[...new Set(P.map(s=>s.title))];
+  ED2.parks=pk;
+  const lc={};S.forEach(s=>{if(s.land&&s.land!=='Deutschland')lc[s.land]=(lc[s.land]||0)+1});
+  const land=Object.keys(lc).sort((a,b)=>lc[b]-lc[a])[0]||'';
+  const main=P[0]||S.find(s=>s.typ==='tag'&&s.city)||S[0];
+  ED2.name=IM.name||'';
+  ED2.from=['NRW',S[0].title||''];
+  ED2.to=[IM_LAND[land]||(main.city||main.title||'').replace(/[^A-Za-zÄÖÜäöü]/g,'').slice(0,3).toUpperCase(),land||main.city||main.title||''];
+  ED2.geo.q=main.city||main.title||'';
+  ED2.veh=S.some(s=>s.typ==='transfer')?'flug':'auto';
+  return ED2;
+};
+const imStats=S=>{const km=S.reduce((a,s)=>a+(parseInt(String(s.km).replace(/\./g,''))||0),0);
+  return {days:new Set(S.map(s=>s.d)).size,stat:S.filter(s=>s.typ==='tag').length,parks:new Set(S.filter(s=>s.park).map(s=>s.title)).size,
+    rides:S.filter(s=>s.km||s.dur).length,km,hotels:new Set(S.filter(s=>s.typ==='hotel').map(s=>s.title)).size,priv:S.reduce((a,s)=>a+s.notes.filter(n=>n.priv).length,0)}};
+const drawImport=()=>{
+  const S=IM.S;
+  const pick=`<div class="box2"><b>Tour importieren</b><p class="hintx">In Coaster Count die Tour als CSV exportieren und hier auswählen. Eine Excel-Planung geht auch: als CSV speichern, mit Spalten wie Datum, Uhrzeit, Station, Ort, Hotel, Notiz.</p>
+    <label class="btn sm" style="display:grid;place-content:center">${S?'Andere Datei wählen':'Datei wählen'}<input type="file" id="imfile" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></label>
+    <details><summary class="hintx" style="cursor:pointer">Oder Text einfügen</summary><label class="f" style="margin-top:8px">Inhalt der Datei<textarea id="imtxt" class="code" style="min-height:120px"></textarea></label><button type="button" class="btn sm ghost" id="imgo">Einlesen</button></details>
+    ${IM.err?`<p class="hintx" style="color:var(--acc)">${esc(IM.err)}</p>`:''}</div>`;
+  if(!S){$('eform').innerHTML=pick;return}
+  const st=imStats(S),days=[...new Set(S.map(s=>imRes(s.d)))].sort();
+  const list=days.map(d=>{const R=S.filter(s=>imRes(s.d)===d);
+    return `<details class="box2" style="display:block"><summary style="cursor:pointer;font-weight:600">${esc(fmt(d,{weekday:'short',day:'numeric',month:'numeric'}))} · ${R.filter(s=>s.typ!=='hotel').length} Stationen${R.some(s=>s.typ==='hotel')?' · Hotel':''}</summary>
+    <div style="display:grid;gap:10px;margin-top:10px">${R.map(s=>`<div style="font-size:14px"><b>${s.typ==='hotel'?'Übernachtung: ':s.typ==='transfer'?'Ankunft ':''}${esc(s.title)}</b>${s.city?` <span class="hintx">${esc(s.city)}</span>`:''}${s.km||s.dur?`<div class="hintx">Fahrt ${esc([s.km,s.dur].filter(Boolean).join(', '))}</div>`:''}
+      ${s.notes.map(n=>`<label class="hintx" style="display:flex;gap:8px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-imnote="${n.k}"${IM.drop.has(n.k)?'':' checked'}><span>${esc(n.v)}${n.priv?' <em style="color:var(--acc);font-style:normal">· evtl. privat</em>':''}</span></label>`).join('')}</div>`).join('')}</div></details>`}).join('');
+  $('eform').innerHTML=pick+`<div class="box2"><b>Gefunden in ${esc(IM.file||IM.src)}</b>
+    <p class="hintx">${st.days} ${st.days===1?'Tag':'Tage'} · ${st.stat} Stationen${st.parks?` (${st.parks} Parks)`:''} · ${st.rides} Fahrten${st.km?` (${st.km.toLocaleString('de-DE')} km)`:''} · ${st.hotels} ${st.hotels===1?'Unterkunft':'Unterkünfte'}</p>
+    ${st.priv?`<p class="hintx">${st.priv} ${st.priv===1?'Notiz sieht':'Notizen sehen'} nach Adresse, Code oder Buchung aus und ${st.priv===1?'bleibt':'bleiben'} draußen. Haken setzen, wenn doch.</p>`:''}
+    ${IM.undated?`<label class="f">Startdatum<input type="date" id="imdate" value="${esc(IM.date)}"></label><p class="hintx">In der Datei steht kein Datum. Die Tage zählen ab hier.</p>`:''}
+    <label class="f">Name der Reise<input type="text" id="imname" value="${esc(IM.name||'')}" placeholder="z. B. Polen 2026"></label>
+    <button type="button" class="btn" id="imok">Reise anlegen</button>
+    <p class="hintx">Danach bist du im normalen Editor und ergänzt den Rest. Gespeichert wird als Entwurf, die Jungs sehen noch nichts.</p></div>`+list;
+};
+const imLoad=(txt,file)=>{
+  IM.err='';IM.file=file||'';
+  try{IM.S=imParse(txt);IM.drop=new Set(IM.S.flatMap(s=>s.notes.filter(n=>n.priv).map(n=>n.k)))}catch(e){IM.S=null;IM.err=typeof e==='string'?e:'Die Datei konnte ich nicht lesen.'}
+  drawImport();
+};
+$('eform').addEventListener('change',e=>{
+  if(!IM||!EDK||EDK.draw!==drawImport)return;
+  const el=e.target;
+  if(el.id==='imfile'&&el.files[0]){const f=el.files[0];const rd=new FileReader();
+    rd.onload=()=>{const t=rd.result;
+      if(t.includes('�')){const r2=new FileReader();r2.onload=()=>imLoad(r2.result,f.name);r2.readAsText(f,'windows-1252');return}imLoad(t,f.name)};
+    rd.readAsText(f,'utf-8')}
+  if(el.id==='imdate'&&el.value){IM.date=el.value;drawImport();return}
+  if(el.dataset.imnote!=null){el.checked?IM.drop.delete(el.dataset.imnote):IM.drop.add(el.dataset.imnote)}
+});
+$('eform').addEventListener('input',e=>{if(IM&&e.target.id==='imname')IM.name=e.target.value});
+$('eform').addEventListener('click',e=>{
+  if(!IM||!EDK||EDK.draw!==drawImport)return;
+  if(e.target.id==='imgo'){imLoad($('imtxt').value,'');return}
+  if(e.target.id==='imok'){
+    ED=imBuild(IM.S);EDK.draw=drawTrip;EDK.save=saveTrip;EDK.dirty=1;EDK.shiftBase=ED.start.slice(0,10);
+    EDIT_OPEN=new Set();if(ED.days.length===1)EDIT_OPEN.add('D:days.0');
+    $('eh').textContent='Neue Reise';$('es').textContent=`Aus ${IM.src} importiert. Prüf Kürzel und Ort fürs Wetter, dann als Entwurf speichern.`;
+    IM=null;drawTrip();window.scrollTo(0,0);toast('Übernommen')}
+});
+
 /* Termin-Editor */
 const drawBlock=()=>{
   $('eform').innerHTML=`<div class="box2"><div class="g2">${inp('Von','from',{type:'date'})}${inp('Bis','to',{type:'date'})}</div>${inp('Notiz','note',{ph:'leer = „Ziel offen“'})}</div>
@@ -3041,13 +3191,14 @@ const savePerson=async()=>{
 
 /* Öffnen, Speichern, Löschen */
 const openEditor=(kind,key)=>{
+  IM=null;
   $('eerr').textContent='';const del=$('edel');del.classList.remove('arm');del.textContent='Löschen';
   $('eform').innerHTML='';
   if(kind==='reise'){
     const t=ADM.trips.find(x=>x.id===key),fp=/^neu-u\d+$/.test(key)&&ADM.polls?ADM.polls.list.find(x=>String(x.id)===key.slice(5)):null;
     const fb=/^neu-\d+$/.test(key)?ADM.blocks.find(x=>String(x.id)===key.slice(4)):fp&&fp.block_id!=null?ADM.blocks.find(x=>x.id===fp.block_id):null;
     const src=/^kopie-/.test(key)?ADM.trips.find(x=>x.id===key.slice(6)):null;
-    if(key!=='neu'&&!t&&!fb&&!src&&!fp){location.replace('#admin-reisen');return}
+    if(key!=='neu'&&key!=='import'&&!t&&!fb&&!src&&!fp){location.replace('#admin-reisen');return}
     ED=fixTrip(t?clone(t.data):src?clone(src.data):newTrip());
     if(src){delete ED.id;delete ED.title;ED.start='';ED.end='';ED.sub='';ED.mode='';
       ED.tc={...ED.tc,u:'',s:''}}
@@ -3059,6 +3210,7 @@ const openEditor=(kind,key)=>{
     EDK={kind,shiftFrom:src?src.data.start.slice(0,10):null,fromBlock:fb?fb.id:null,geoQ:t&&t.data.geo?t.data.geo.q:src&&src.data.geo?src.data.geo.q:null,id:t?t.id:null,mem:new Set(t?ADM.tm.filter(x=>x.trip_id===t.id).map(x=>x.email):src?ADM.tm.filter(x=>x.trip_id===src.id).map(x=>x.email):fbm.length?fbm:ADM.people.map(p=>p.email)),draw:drawTrip,save:saveTrip,pub:t?t.published!==false:false};
     $('eh').textContent=t?'Reise':'Neue Reise';$('es').textContent=t?(ED.name||'')+(ADM.pub&&!EDK.pub?' · Entwurf':''):fp?`Aus der Abstimmung „${fp.title}“.${fb?' Der Termin verschwindet, sobald die Reise veröffentlicht ist.':''}`:fb?(ADM.pub?'Aus dem geblockten Termin. Er verschwindet, sobald die Reise veröffentlicht ist.':'Aus dem geblockten Termin. Er verschwindet, sobald du speicherst.'):src?`Kopie von „${src.data.name||src.data.title}“. Trag das neue Datum ein.`:'Name, Datum und Kürzel reichen für den Anfang.';
     paint(ED.color||'#3b5bdb');
+    if(key==='import'){IM={S:null,drop:new Set(),name:'',err:'',date:plusDays(dayKey(Date.now()),(13-new Date().getDay())%7||7)};EDK.draw=drawImport;EDK.save=async()=>{throw 'Erst eine Datei einlesen und „Reise anlegen“ tippen.'};$('eh').textContent='Tour importieren';$('es').textContent='Aus Coaster Count oder Excel'}
   }else if(kind==='termin'){
     const b=ADM.blocks.find(x=>String(x.id)===key),fp=/^neu-u\d+$/.test(key)&&ADM.polls?ADM.polls.list.find(x=>String(x.id)===key.slice(5)):null;
     const fw=fp&&ADM.polls.opts.find(x=>x.id===fp.winner);
