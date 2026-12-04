@@ -1668,20 +1668,30 @@ document.addEventListener('click',async e=>{
 });
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
 /* Unterkünfte: data.stays=[{n,in,out,ci,co,u,q,x}] (in/out = An-/Abreisedatum). Keine Buchungsnummern (Janek, 1.12.2026). */
-const stayNav=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(s.q||s.n);
+const stayNav=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(s.q||(s.a?s.n+', '+s.a:s.n));
+/* Neue Hotel-Felder (4.12.2026, erst nur Admin): cib Check-in bis, a Adresse, pk Parken, fs Frühstück, zi Zimmer, pr Gesamtpreis, np Personen, cx kostenlos stornierbar bis, pd Zahlung */
+const hNew=()=>isAdm();
+const numIn=v=>{const x=parseFloat(String(v||'').replace(/[^\d,.]/g,'').replace(',','.'));return isFinite(x)&&x>0?x:0};
+const eurH=x=>x.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const stayOn=(t,d)=>(t.stays||[]).find(s=>s.in&&s.out&&s.in<=d&&d<s.out);
 const nightsOf=s=>s.in&&s.out?Math.max(0,Math.round((Date.parse(s.out)-Date.parse(s.in))/864e5)):0;
 const dShort=d=>wdShort(d)+' '+(+d.slice(8))+'.'+(+d.slice(5,7))+'.';
 /* Gleiches Hotel mehrmals (z. B. Do und So) = eine Zeile; Infotext/Zeiten vom ersten Eintrag, der welche hat */
-const stayGroups=t=>{const g=[];(t.stays||[]).filter(s=>s.n).forEach(s=>{const k=(s.n+'|'+(s.x||'')).toLowerCase();let e=g.find(y=>y.k===k);if(!e){e={k,s:{...s},l:[]};g.push(e)}else ['ci','co','u','q','i'].forEach(f=>{if(!e.s[f]&&s[f])e.s[f]=s[f]});e.l.push(s)});return g};
+const stayGroups=t=>{const g=[];(t.stays||[]).filter(s=>s.n).forEach(s=>{const k=(s.n+'|'+(s.x||'')).toLowerCase();let e=g.find(y=>y.k===k);if(!e){e={k,s:{...s},l:[]};g.push(e)}else ['ci','cib','co','u','q','i','a','pk','fs','zi','pr','np','cx','pd'].forEach(f=>{if(!e.s[f]&&s[f])e.s[f]=s[f]});e.l.push(s)});return g};
 const stayWhen=l=>l.map(x=>x.in&&x.out?(nightsOf(x)===1?dShort(x.in):dShort(x.in)+' – '+dShort(x.out)):'').filter(Boolean).join(' & ');
 /* Freitext: Absätze, Zeilenumbrüche, Links klickbar */
 const richTxt=v=>String(v||'').trim().split(/\n\s*\n/).map(p=>'<p>'+esc(p.trim()).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')}</a>`).replace(/\n/g,'<br>')+'</p>').join('');
 const renderHotel=i=>{
-  const g=stayGroups(T)[i];$('hback').href='#'+T.id+'-reise';
+  const g=stayGroups(T)[i],g0T=T;$('hback').href='#'+T.id+'-reise';
   if(!g){location.replace('#'+T.id+'-reise');return}
   const {s,l}=g,n=l.reduce((a,x)=>a+nightsOf(x),0);
-  const rows=[{k:stayWhen(l)||'Datum folgt',s:n?n+(n===1?' Nacht':' Nächte'):''},s.ci?{k:'Check-in',s:'ab '+s.ci}:null,s.co?{k:'Check-out',s:'bis '+s.co}:null].filter(Boolean);
+  const nw=hNew(),pr=nw?numIn(s.pr):0;let pers=nw?numIn(s.np):0;
+  if(nw&&pr&&!pers){const c=CREW[T.id];if(Array.isArray(c)&&c.length)pers=c.length;else if(c===undefined)loadCrew(T).then(()=>{if(T===g0T&&location.hash.includes('-hotel-'))renderHotel(i)})}
+  const ciT=s.ci||(nw&&s.cib)?[s.ci?'ab '+s.ci:'',nw&&s.cib?'bis '+s.cib:''].filter(Boolean).join(' · '):'';
+  const rows=[{k:stayWhen(l)||'Datum folgt',s:n?n+(n===1?' Nacht':' Nächte'):''},ciT?{k:'Check-in',s:ciT}:null,s.co?{k:'Check-out',s:'bis '+s.co}:null,
+    nw&&s.a?{k:'Adresse',s:s.a}:null,nw&&s.pk?{k:'Parken',s:s.pk}:null,nw&&s.fs?{k:'Frühstück',s:s.fs}:null,nw&&s.zi?{k:'Zimmer',s:s.zi}:null,
+    pr?{k:'Gesamtpreis',s:eurH(pr)}:null,pr&&pers&&n?{k:'Pro Person und Nacht',s:eurH(pr/pers/n)+' ('+pers+' Pers., '+n+(n===1?' Nacht':' Nächte')+')'}:null,
+    nw&&s.cx&&/^\d{4}-\d\d-\d\d$/.test(s.cx)?{k:'Kostenlos stornierbar',s:'bis '+dShort(s.cx)+(s.cx<dayKey(Date.now())?' (vorbei)':'')}:null,nw&&s.pd?{k:'Bezahlt',s:s.pd}:null].filter(Boolean);
   $('hbody').innerHTML=`<h1>${esc(s.n)}</h1><p class="sub">${esc(s.x||T.name||T.title)}</p>
     <div class="blist">${rows.map(r=>`<div class="hrow"><b>${esc(r.k)}</b>${r.s?`<span>${esc(r.s)}</span>`:''}</div>`).join('')}</div>
     <div class="hact"><a href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation</a>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a>`:''}</div>
@@ -2578,7 +2588,7 @@ const TPL={
   item:()=>['','','','','','',''],
   tile:()=>({t:'',s:'',u:'',ic:'info'}),
   link:()=>({t:'',s:'',u:''}),
-  stay:arr=>{const l=arr[arr.length-1],a=l&&l.out||(ED.start||'').slice(0,10);return {n:'',x:'',in:a,out:a?addDay(a):'',ci:'',co:'',u:'',q:'',i:''}},
+  stay:arr=>{const l=arr[arr.length-1],a=l&&l.out||(ED.start||'').slice(0,10);return {n:'',x:'',in:a,out:a?addDay(a):'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:''}},
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
   opt:()=>({label:'',date_from:'',date_to:''}),
   day:arr=>{const last=[...arr].filter(d=>d.d).sort((a,b)=>a.d.localeCompare(b.d)).pop();return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','','']]}}
@@ -2594,7 +2604,7 @@ const fixTrip=d=>{
   ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','',''].slice(0,7));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
-  d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',co:'',u:'',q:'',i:'',...s}));
+  d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:'',...s}));
   d.geo=Object.assign({q:''},d.geo||{});
   d.qt=Array.isArray(d.qt)?d.qt:[];
   d.shareCrew=d.shareCrew!==false;
@@ -2691,9 +2701,16 @@ const stayHTML=(c,s,j)=>{
   if(!EDIT_OPEN.has(c)){const n=nightsOf(s);return `<button type="button" class="itrow" data-io="${c}"><span class="tm">${esc(s.in?dShort(s.in):'–')}</span><span class="wa">${esc(s.n||'Neue Unterkunft')}${s.x?`<small> · ${esc(s.x)}</small>`:''}</span><span class="wh">${n} ${n===1?'Nacht':'Nächte'}</span></button>`}
   return `<div class="it">${inp('Name',c+'.n',{ph:'z. B. Premier Inn Berlin City Centre'})}${inp('Notiz',c+'.x',{ph:'z. B. Hütte, Frühstück inklusive'})}
     <div class="g2">${inp('Anreise',c+'.in',{type:'date'})}${inp('Abreise',c+'.out',{type:'date'})}</div>
-    <div class="g2">${inp('Check-in ab',c+'.ci',{type:'time'})}${inp('Check-out bis',c+'.co',{type:'time'})}</div>
-    ${inp('Website',c+'.u',{type:'url',ph:'https://'})}${inp('Für die Navigation',c+'.q',{ph:'leer = Name'})}
-    <label class="f">Infos (beim Antippen des Hotels)<textarea rows="8" data-p="${c}.i" placeholder="z. B. WLAN-Name, Frühstück 7–10 Uhr, Parken im Hof">${esc(s.i||'')}</textarea></label>
+    <div class="g2">${inp('Check-in ab',c+'.ci',{type:'time'})}${inp('Check-in bis',c+'.cib',{type:'time'})}</div>
+    ${inp('Check-out bis',c+'.co',{type:'time'})}
+    ${inp('Adresse',c+'.a',{ph:'Straße, PLZ Ort'})}
+    ${inp('Parken',c+'.pk',{ph:'z. B. Hotelparkplatz, 12 € pro Nacht'})}
+    <div class="g2">${inp('Frühstück',c+'.fs',{ph:'z. B. 7–10 Uhr, 14 €'})}${inp('Zimmer',c+'.zi',{ph:'z. B. Appartement, 2 Betten'})}</div>
+    <div class="g2">${inp('Gesamtpreis (€)',c+'.pr',{ph:'z. B. 480'})}${inp('Personen (leer = alle der Reise)',c+'.np',{ph:'z. B. 4'})}</div>
+    <p class="hintx">Preis pro Person und Nacht rechnet die App selbst aus Gesamtpreis, Nächten und Personen. Bei zwei Terminen im selben Hotel den Gesamtpreis für beide zusammen bei einem Eintrag eintragen.</p>
+    <div class="g2">${inp('Kostenlos stornierbar bis',c+'.cx',{type:'date'})}${inp('Bezahlt / Anzahlung',c+'.pd',{ph:'z. B. Janek hat gezahlt'})}</div>
+    ${inp('Website',c+'.u',{type:'url',ph:'https://'})}${inp('Für die Navigation',c+'.q',{ph:'leer = Adresse oder Name'})}
+    <label class="f">Weitere Infos (beim Antippen des Hotels)<textarea rows="8" data-p="${c}.i" placeholder="z. B. WLAN-Name, Frühstück 7–10 Uhr, Parken im Hof">${esc(s.i||'')}</textarea></label>
     <div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
 /* Tage: zugeklappt eine Zeile, Tagesfelder hinter „Tag bearbeiten“ */
@@ -2807,7 +2824,7 @@ const normTrip=()=>{
   d.qt=(d.qt||[]).filter(q=>+q.id>0).map(q=>{const x=(QTL||[]).find(y=>+y.id===+q.id);const z={id:+q.id,n:x?x.n:q.n||'Park '+q.id};if(q.d)z.d=q.d;return z});
   if(!d.qt.length)delete d.qt;
   d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
-  d.stays=(d.stays||[]).map(s=>{const z={};['n','x','in','out','ci','co','u','q','i'].forEach(k=>{const v=T_(s[k]);if(v)z[k]=v});return z}).filter(s=>s.n);
+  d.stays=(d.stays||[]).map(s=>{const z={};['n','x','in','out','ci','cib','co','u','q','i','a','pk','fs','zi','pr','np','cx','pd'].forEach(k=>{const v=T_(s[k]);if(v)z[k]=v});return z}).filter(s=>s.n);
   d.stays.forEach(s=>{if(s.in&&s.out&&s.out<=s.in)throw `Bei „${s.n}“ muss die Abreise nach der Anreise liegen.`;if(s.u&&!/^https?:\/\//i.test(s.u))s.u='https://'+s.u});
   d.stays.sort((a,b)=>(a.in||'').localeCompare(b.in||''));if(!d.stays.length)delete d.stays;
   d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
