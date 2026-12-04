@@ -740,6 +740,7 @@ a.krow:active,button.krow:active{background:var(--sep)}
 .form .kfr input{width:96px;height:38px;text-align:right;padding:0 10px;font-size:15px;background:var(--card)}
 .kmode{border:0;background:none;color:var(--acc);font:600 13px Inter,sans-serif;cursor:pointer;padding:4px 0;justify-self:start}
 .krest{font-size:13px;font-weight:600;color:var(--mute)}.krest.bad{color:var(--acc)}
+.kadd2{width:100%;margin-top:2px;color:var(--acc);font-weight:600}
 .kgadd{border:0;border-top:1px solid var(--sep);background:none;color:var(--acc);font:600 15px Inter,sans-serif;cursor:pointer;text-align:left}
 .kfr span em{font-size:12px;font-weight:600;color:var(--mute);margin-left:4px}
 .wel .kgf input{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:14px;height:50px;padding:0 14px;width:100%}
@@ -1495,14 +1496,14 @@ const renderKosten=()=>{
   const b=costBal(x),me=costMe(x),mv=b[me]||0,L=x.l,tot=L.filter(e=>e.kind!=='ausgleich').reduce((a,e)=>a+e.amount,0),nA=L.filter(e=>e.kind!=='ausgleich').length;
   const st=costSettle(b);
   let h=`<div class="ksum"><small>${mv>0?'Du bekommst':mv<0?'Du schuldest':L.length?'Du bist ausgeglichen':'Noch keine Ausgaben'}</small><b class="${mv>0?'pos':mv<0?'neg':''}">${eur(Math.abs(mv))}</b><small>${nA?'Gesamt '+eur(tot)+' · '+nA+(nA===1?' Ausgabe':' Ausgaben'):'Trag ein, was jemand für die Gruppe bezahlt hat.'}</small></div>
-    <a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>`;
+    <a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>${(x.c||[]).length>1?`<a class="btn ghost kadd2" href="#${esc(t.id)}-rueckzahlung">Rückzahlung eintragen</a>`:''}`;
   h+=kfinBox(t,x,me);
   if(L.length){
     h+='<h2>Wer zahlt wem</h2><div class="klist">'+(st.length?st.map((s,i)=>`<div class="krow"><span><b>${esc(s.from===me?'Du':s.from)} → ${esc(s.to===me?'dir':s.to)}</b><small>${eur(s.amt)}</small></span><button type="button" class="kdone" data-kpaid="${i}">Erledigt</button></div>`).join(''):'<div class="kempty">Alles ausgeglichen. Niemand schuldet jemandem etwas.</div>')+'</div>';
     h+='<h2>Salden</h2><div class="klist">'+Object.entries(b).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0],'de')).map(([n,v])=>{const g=(x.g||[]).includes(n),tg=g?'button type="button" data-kgast="'+esc(n)+'"':'div';return `<${tg} class="krow"><span><b>${esc(n===me?n+' (du)':n)}</b>${g?'<small>Gast</small>':''}</span><span class="am ${v>0?'pos':v<0?'neg':''}">${v>0?'+':v<0?'−':''}${eur(Math.abs(v))}</span></${g?'button':'div'}>`}).join('')+'</div>';
     let day='';h+='<h2>Ausgaben</h2><div class="klist">';
     L.forEach(e=>{if(e.spent_on!==day){day=e.spent_on;h+=`<div class="kday">${esc(dShort(day))}</div>`}
-      if(e.kind==='ausgleich'){const to=Object.keys(e.shares)[0]||'';h+=`<button type="button" class="krow tr" data-ktr="${e.id}"><span><b>${esc(e.paid_by===me?'Du':e.paid_by)} hat ${esc(to===me?'dir':to)} Geld gegeben</b><small>Ausgleich</small></span><span class="am">${eur(e.amount)}</span></button>`;return}
+      if(e.kind==='ausgleich'){const to=Object.keys(e.shares)[0]||'';h+=`<a class="krow tr" href="#${esc(t.id)}-rueckzahlung-${e.id}"><span><b>${esc(e.paid_by===me?'Du':e.paid_by)} hat ${esc(to===me?'dir':to)} Geld gegeben</b><small>${esc(e.title||'Rückzahlung')}</small></span><span class="am">${eur(e.amount)}</span></a>`;return}
       const my=(e.shares||{})[me]||0,ppl=Object.keys(e.shares||{}),cr=x.c||[],miss=cr.filter(n=>!ppl.includes(n)),extra=ppl.filter(n=>!cr.includes(n));
       const who=!extra.length&&!miss.length?'für alle':!extra.length&&cr.length>=4&&miss.length<=2?'für alle außer '+miss.map(n=>n===me?'dir':n).join(' und '):'für '+ppl.map(n=>n===me?'dich':n).join(', ');
       h+=`<a class="krow" href="#${esc(t.id)}-ausgabe-${e.id}"><span><b>${esc(e.title||'Ausgabe')}</b><small>${e.paid_by===me?'Du hast':esc(e.paid_by)+' hat'} bezahlt · ${esc(who)}</small></span><span class="am">${eur(e.amount)}${e.orig_cur?`<small>${esc(kFmt(e.orig_amount,e.orig_cur))}</small>`:''}${my?`<small>dein Anteil ${eur(my)}</small>`:''}</span></a>`});
@@ -1535,14 +1536,15 @@ document.addEventListener('click',e=>{
     await costLoad(t);if(T===t)renderKosten();toast(n+' entfernt')});
 });
 /* Formular: neue Ausgabe / ändern */
-let KF=null; // {id,t,title,amt,payer,on:{Name:bool},own:{Name:Cent}|null,d}
-const renderAusgabe=eid=>{
+let KF=null,KFK='ausgabe'; // KF: {id,t,k:'ausgabe'|'ausgleich',payer,to,on:{Name:bool},own:{Name:Cent}|null,h:Hash,snap,ok}
+const renderAusgabe=(eid,kind)=>{
   const t=T,x=COST[t.id];$('aback').href='#'+t.id+'-kosten';
   $('as').textContent=t.name||t.title;
-  if(!x||!x.c||!Array.isArray(x.l)){$('ah').textContent='Ausgabe';$('abody').innerHTML='<p class="hintx">Lädt …</p>';costLoad(t).then(()=>{if(T===t&&$('v-ausgabe').classList.contains('on')&&COST[t.id]&&COST[t.id].c&&Array.isArray(COST[t.id].l))renderAusgabe(eid)});return}
-  const e=eid?x.l.find(y=>y.id===eid&&y.kind!=='ausgleich'):null;
+  if(!x||!x.c||!Array.isArray(x.l)){$('ah').textContent=kind==='ausgleich'?'Rückzahlung':'Ausgabe';$('abody').innerHTML='<p class="hintx">Lädt …</p>';costLoad(t).then(()=>{if(T===t&&$('v-ausgabe').classList.contains('on')&&COST[t.id]&&COST[t.id].c&&Array.isArray(COST[t.id].l))renderAusgabe(eid,kind)});return}
+  const e=eid?x.l.find(y=>y.id===eid):null;
   if(eid&&!e){location.replace('#'+t.id+'-kosten');return}
   const me=costMe(x),today=dayKey(Date.now());
+  if(e?e.kind==='ausgleich':kind==='ausgleich'){renderRueck(t,x,e,me,today);return}
   const ppl=[...new Set([...x.c,...(e?[e.paid_by,...Object.keys(e.shares)]:[])])];
   const eq=e?Object.values(e.shares).length&&JSON.stringify(costSplit(e.amount,Object.keys(e.shares).sort((a,b)=>ppl.indexOf(a)-ppl.indexOf(b))))===JSON.stringify(Object.fromEntries(Object.entries(e.shares).sort((a,b)=>ppl.indexOf(a[0])-ppl.indexOf(b[0])))):true;
   KF={id:eid||null,t:t.id,ppl,payer:e?e.paid_by:(ppl.includes(me)?me:ppl[0]),on:Object.fromEntries(ppl.map(n=>[n,e?!!e.shares[n]:x.c.includes(n)])),own:e&&!eq?{...e.shares}:null,
@@ -1559,8 +1561,34 @@ const renderAusgabe=eid=>{
     <p class="err" id="kerr" role="status"></p>
     <button class="btn" type="submit" id="ksave">Speichern</button>
     ${e?'<button class="btn ghost" type="button" id="kdel">Ausgabe löschen</button>':''}</form>`;
-  kfDraw();kfFx(false);
+  kfDraw();kfFx(false);KF.h=location.hash.slice(1);KF.snap=kfSnap();
 };
+/* Rückzahlung (kind „ausgleich“): wer hat wem wie viel gegeben, Datum frei wählbar, optionale Notiz. Erledigt-Einträge landen hier zum Nachbearbeiten. */
+const renderRueck=(t,x,e,me,today)=>{
+  const ppl=[...new Set([...x.c,...(e?[e.paid_by,...Object.keys(e.shares)]:[])])];
+  let payer,to;
+  if(e){payer=e.paid_by;to=Object.keys(e.shares)[0]||ppl.find(n=>n!==payer)}
+  else{const st=costSettle(costBal(x)),sg=st.find(z=>z.from===me||z.to===me)||st[0];
+    payer=sg?sg.from:(ppl.find(n=>n!==me)||ppl[0]);to=sg?sg.to:(ppl.includes(me)&&me!==payer?me:ppl.find(n=>n!==payer)||ppl[0])}
+  KF={id:e?e.id:null,t:t.id,k:'ausgleich',ppl,payer,to,on:{},own:null,cur:'EUR',rateTxt:'',rateMan:false,fxTok:0};
+  $('ah').textContent=e?'Rückzahlung ändern':'Neue Rückzahlung';
+  $('as').textContent=(t.name||t.title)+' · Geld, das schon zurückgegeben wurde';
+  $('abody').innerHTML=`<form class="form" id="kform" novalidate>
+    <div class="klbl">Wer hat gezahlt<div class="kpick" id="kpayer"></div></div>
+    <div class="klbl">An wen<div class="kpick" id="kto"></div></div>
+    <label for="kamt">Betrag in €<input id="kamt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${e?eurIn(e.amount):''}"></label>
+    <label for="kdate">Datum<input id="kdate" type="date" value="${esc(e?e.spent_on:today)}"></label>
+    <label for="ktitle">Notiz (optional)<input id="ktitle" maxlength="80" autocomplete="off" placeholder="z. B. Teilrückzahlung Berlin" value="${esc(e?e.title:'')}"></label>
+    <p class="err" id="kerr" role="status"></p>
+    <button class="btn" type="submit" id="ksave">Speichern</button>
+    ${e?'<button class="btn ghost" type="button" id="kdel">Rückzahlung löschen</button>':''}</form>`;
+  kfDraw();KF.h=location.hash.slice(1);KF.snap=kfSnap();
+};
+/* Ungespeicherte Eingaben: beim Zurückgehen nachfragen */
+const kfSnap=()=>JSON.stringify([$('ktitle')&&$('ktitle').value,$('kamt')&&$('kamt').value,$('kdate')&&$('kdate').value,KF.payer,KF.to||'',KF.on,KF.own,KF.cur,KF.rateTxt]);
+const kfDirty=()=>!!(KF&&KF.snap&&$('kform')&&kfSnap()!==KF.snap);
+const kfLeave=()=>{const d=dlg(`<h2 id="welh">Eingaben verwerfen?</h2><p>Wenn du jetzt zurückgehst, gehen deine Eingaben verloren.</p><button type="button" class="btn" data-wclose>Weiter bearbeiten</button><button type="button" class="btn ghost" data-kleave style="color:var(--acc)">Verwerfen und zurück</button>`);
+  d.querySelector('[data-kleave]').addEventListener('click',()=>{d.remove();if(KF)KF.ok=1;history.back()})};
 /* Fremdwährung: Betrag + Kurs (Euro pro 1 Fremdwährung) → Euro-Betrag. Kursvorschlag EZB über Frankfurter. */
 const KCUR=['EUR','USD','GBP','CHF','DKK','SEK','NOK','PLN','CZK','HUF','TRY','CAD','AUD','JPY'];
 const kRateTxt=r=>String(Number(Number(r).toPrecision(5))).replace('.',',');
@@ -1586,6 +1614,8 @@ const kfShares=()=>{const on=KF.ppl.filter(n=>KF.on[n]),a=kfAmt();
   if(KF.own)return Object.fromEntries(on.map(n=>[n,KF.own[n]||0]));
   return a>0?costSplit(a,on):Object.fromEntries(on.map(n=>[n,0]))};
 const kfDraw=()=>{
+  if(KF.k==='ausgleich'){const me=costMe(COST[KF.t]),pill=(a,n,on)=>`<button type="button" data-${a}="${esc(n)}" aria-pressed="${on}">${esc(n===me?n+' (du)':n)}</button>`;
+    $('kpayer').innerHTML=KF.ppl.map(n=>pill('kpay',n,n===KF.payer)).join('');$('kto').innerHTML=KF.ppl.map(n=>pill('kto',n,n===KF.to)).join('');return}
   const me=costMe(COST[KF.t]),sh=kfShares(),a=kfAmt();
   $('kpayer').innerHTML=KF.ppl.map(n=>`<button type="button" data-kpay="${esc(n)}" aria-pressed="${n===KF.payer}">${esc(n===me?n+' (du)':n)}</button>`).join('');
   const gs=(COST[KF.t]&&COST[KF.t].g)||[];
@@ -1603,16 +1633,17 @@ const kfRest=()=>{const r=$('krest');if(!KF.own){r.textContent='';return}
   r.className='krest'+(d?' bad':'');r.textContent=d>0?'Noch '+eur(d)+' offen':d<0?eur(-d)+' zu viel':'Passt genau'};
 document.addEventListener('click',e=>{
   if(!KF||!$('v-ausgabe').classList.contains('on'))return;
-  const p=e.target.closest('[data-kpay]');if(p){KF.payer=p.dataset.kpay;document.querySelectorAll('#kpayer button').forEach(b=>b.setAttribute('aria-pressed',b===p));return}
+  const p=e.target.closest('[data-kpay]');if(p){const o=KF.payer;KF.payer=p.dataset.kpay;if(KF.k==='ausgleich'){if(KF.to===KF.payer)KF.to=o;kfDraw()}else document.querySelectorAll('#kpayer button').forEach(b=>b.setAttribute('aria-pressed',b===p));return}
+  const q=e.target.closest('[data-kto]');if(q){const o=KF.to;KF.to=q.dataset.kto;if(KF.payer===KF.to)KF.payer=o;kfDraw();return}
   const c=e.target.closest('[data-kon]');if(c){const n=c.dataset.kon;KF.on[n]=!KF.on[n];if(KF.own&&!KF.on[n])delete KF.own[n];kfDraw();return}
   if(e.target.closest('[data-kgadd]')){kGuestDlg();return}
   if(e.target.closest('#kmode')){if(KF.own)KF.own=null;else{KF.own=kfShares()}kfDraw();return}
   if(e.target.closest('#kdel')){const id=KF.id,t=KF.t;
-    dlg(`<h2 id="welh">Ausgabe löschen?</h2><p>Sie verschwindet für alle, und die Salden werden neu berechnet.</p><button type="button" class="btn" data-kdelok>Löschen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`)
+    dlg(`<h2 id="welh">${KF.k==='ausgleich'?'Rückzahlung':'Ausgabe'} löschen?</h2><p>Sie verschwindet für alle, und die Salden werden neu berechnet.</p><button type="button" class="btn" data-kdelok>Löschen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`)
       .querySelector('[data-kdelok]').addEventListener('click',async()=>{document.querySelectorAll('.wel').forEach(x=>x.remove());
         const r=await costRpc('expense_delete',{t,eid:id});
         if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
-        await costLoad(T);toast('Gelöscht');location.replace('#'+t+'-kosten')});
+        await costLoad(T);toast('Gelöscht');KF=null;location.replace('#'+t+'-kosten')});
   }
 });
 document.addEventListener('change',e=>{
@@ -1623,12 +1654,25 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   if(!KF)return;
+  if(e.target.closest('#kform')&&$('kerr'))$('kerr').textContent='';
   if(e.target.id==='krate'){KF.fxTok++;KF.fxBusy=false;KF.rateMan=true;KF.rateTxt=e.target.value;kfDraw();return}
   if(e.target.id==='kamt'){if(!KF.own)kfDraw();else kfRest();return}
   const o=e.target.closest('[data-kown]');if(o){const v=parseEur(o.value);KF.own[o.dataset.kown]=v>0?v:0;kfRest()}
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='kform')return;e.preventDefault();
+  if(KF.k==='ausgleich'){
+    const err=$('kerr'),a=kfAmt(),title=$('ktitle').value.trim();err.className='err';
+    if(!a||isNaN(a)){err.textContent='Bitte einen Betrag eingeben, z. B. 12,50.';$('kamt').focus();return}
+    if(!KF.payer||!KF.to||KF.payer===KF.to){err.textContent='Bitte zwei verschiedene Personen auswählen.';return}
+    const btn=$('ksave');btn.disabled=true;err.textContent='';
+    try{const r=await sb.rpc('expense_save',{t:KF.t,eid:KF.id,k:'ausgleich',ti:title,amt:a,payer:KF.payer,sh:{[KF.to]:a},d:$('kdate').value||null});
+      if(r.error)throw r.error;
+      const t=KF.t;await costLoad(T);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
+      toast(KF.id?'Gespeichert':'Rückzahlung eingetragen');KF=null;location.replace('#'+t+'-kosten');
+    }catch(x){err.textContent='Speichern hat nicht geklappt. Bist du online?'}
+    finally{btn.disabled=false}
+    return}
   const err=$('kerr'),a=kfAmt(),title=$('ktitle').value.trim(),sh=kfShares(),on=Object.keys(sh);
   err.className='err';
   if(!title){err.textContent='Wofür war das?';$('ktitle').focus();return}
@@ -1647,11 +1691,11 @@ document.addEventListener('submit',async e=>{
   }catch(x){err.textContent='Speichern hat nicht geklappt. Bist du online?'}
   finally{btn.disabled=false}
 });
-/* „Erledigt“ = Geld wurde gegeben → als Ausgleich eintragen; Ausgleich antippen = rückgängig */
+/* „Erledigt“ = Geld wurde gegeben → als Rückzahlung eintragen (antippen = Datum/Betrag ändern oder löschen) */
 document.addEventListener('click',async e=>{
   if(!T||!$('v-kosten').classList.contains('on'))return;
   if(e.target.closest('#kre')){const b=e.target.closest('#kre');b.disabled=true;await kostenView();b.disabled=false;return}
-  const p=e.target.closest('[data-kpaid]'),tr=e.target.closest('[data-ktr]');
+  const p=e.target.closest('[data-kpaid]');
   const t=T,x=COST[t.id];if(!x||!Array.isArray(x.l))return;const me=costMe(x);
   if(p){const s=costSettle(costBal(x))[+p.dataset.kpaid];if(!s)return;
     const d=dlg(`<h2 id="welh">Erledigt?</h2><p>${esc(s.from===me?'Du hast':s.from+' hat')} ${esc(s.to===me?'dir':s.to)} ${eur(s.amt)} gegeben. Wird als Ausgleich eingetragen.</p><button type="button" class="btn" data-kok>Ja, erledigt</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
@@ -1659,12 +1703,6 @@ document.addEventListener('click',async e=>{
       const r=await costRpc('expense_save',{t:t.id,eid:null,k:'ausgleich',ti:'',amt:s.amt,payer:s.from,sh:{[s.to]:s.amt},d:null});
       d.remove();if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
       await costLoad(t);if(T===t)renderKosten();toast('Als erledigt eingetragen')});return}
-  if(tr){const en=x.l.find(y=>y.id===+tr.dataset.ktr);if(!en)return;const to=Object.keys(en.shares)[0]||'';
-    const d=dlg(`<h2 id="welh">Ausgleich</h2><p>${esc(en.paid_by===me?'Du hast':en.paid_by+' hat')} ${esc(to===me?'dir':to)} ${eur(en.amount)} gegeben (${esc(dShort(en.spent_on))}).</p><button type="button" class="btn ghost" data-kundo style="color:var(--acc)">Rückgängig machen</button><button type="button" class="btn" data-wclose>Schließen</button>`);
-    d.querySelector('[data-kundo]').addEventListener('click',async ev=>{ev.target.disabled=true;
-      const r=await costRpc('expense_delete',{t:t.id,eid:en.id});d.remove();
-      if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
-      await costLoad(t);if(T===t)renderKosten();toast('Rückgängig gemacht')})}
 });
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
 /* Unterkünfte: data.stays=[{n,in,out,ci,co,u,q,x}] (in/out = An-/Abreisedatum). Keine Buchungsnummern (Janek, 1.12.2026). */
@@ -1999,6 +2037,8 @@ const route=()=>{
   const h=location.hash.slice(1);
   let t=null,v='reise';
   if(!ME){showLogin();return}
+  /* Kosten-Formular mit ungespeicherten Eingaben: erst nachfragen (der Eintrag davor ist das Ziel, history.back() führt dorthin) */
+  if(KF&&KF.h&&h!==KF.h&&!KF.ok&&kfDirty()){history.pushState(null,'','#'+KF.h);kfLeave();return}
   if(EDH&&h!==EDH&&EDK&&EDK.dirty&&!EDK.leave){
     EDK.leave=1;history.pushState(null,'','#'+EDH);toast('Nicht gespeichert. Nochmal tippen zum Verwerfen.');
     clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
@@ -2017,8 +2057,8 @@ const route=()=>{
     document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-trips'));
     $('nav').classList.add('hide');document.querySelector('main').scrollTop=0;
     paint('#ff5640');nzView('uebersicht');return}
-  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte|hotel|kosten|ausgabe)(?:-(\d+))?$/);
-  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];if(v==='warte')QSEL=m[3]!=null?+m[3]:(t?qtCur(t):0);HSEL=+(m[3]||0)}
+  const m=h.match(/^([a-z0-9]+)-(reise|plan|coaster|links|packen|ich|warte|hotel|kosten|ausgabe|rueckzahlung)(?:-(\d+))?$/);
+  if(m){t=TRIPS.find(x=>x.id===m[1]);v=m[2];KFK=v==='rueckzahlung'?'ausgleich':'ausgabe';if(v==='rueckzahlung')v='ausgabe';if(v==='warte')QSEL=m[3]!=null?+m[3]:(t?qtCur(t):0);HSEL=+(m[3]||0)}
   if(!t){location.replace('#trips');return}
   const views=viewsOf(t);if(v==='kosten'||v==='ausgabe'?!kostenOn():v==='hotel'?!stayGroups(t)[HSEL]:v==='ich'?!PERS:v==='warte'?!qtParks(t).length:!views.includes(v))v='reise';const nv=v==='ich'||v==='warte'||v==='hotel'||v==='kosten'||v==='ausgabe'?'reise':v;
   $('navpack').style.display=hasPack(t)?'':'none';$('navcoaster').style.display=views.includes('coaster')?'':'none';
@@ -2035,7 +2075,7 @@ const route=()=>{
   if(v==='ich')renderIch();
   nzView(v,t.id);
   if(v==='hotel')renderHotel(HSEL);
-  if(v==='kosten')kostenView();if(v==='ausgabe')renderAusgabe(m[3]!=null?+m[3]:null);else KF=null;
+  if(v==='kosten')kostenView();if(v==='ausgabe')renderAusgabe(m[3]!=null?+m[3]:null,KFK);else KF=null;
   clearInterval(qtTimer);if(v==='warte'){renderWarte();qtTimer=setInterval(()=>{if(document.visibilityState==='visible')renderWarte()},3e4)}
   document.querySelector('main').scrollTop=0;
   if(nv==='plan'&&!wasPlan){const n=document.querySelector('#tl li.now');if(n&&n.previousElementSibling)n.previousElementSibling.scrollIntoView({block:'start'})}
@@ -2124,7 +2164,7 @@ const refresh=async user=>{
 const quietRefresh=async()=>{
   if(!sb||!ME||Date.now()-lastLoad<6e4)return;
   const h=location.hash.slice(1),a=document.activeElement;
-  if(/^(admin|edit-)|-ausgabe(-\d+)?$/.test(h)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  if(/^(admin|edit-)|-(ausgabe|rueckzahlung)(-\d+)?$/.test(h)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   lastLoad=Date.now();
   try{const s=(await sb.auth.getSession()).data.session;if(!s)return;
     const d=await fetchData(s.user);if(!d.me)return;
@@ -2157,7 +2197,7 @@ const pullRefresh=async()=>{
     col.style.transform=v?`translateY(${v}px)`:'';el.style.transform=`translateY(${v-H-14}px)`;el.style.opacity=v?Math.min(1,v/GO):0};
   const blocked=t=>{
     if(!ptrOn()||busy||!sb||!ME||m.scrollTop>0)return true;
-    if(/^(admin|edit-)|-ausgabe(-\d+)?$/.test(location.hash.slice(1))||$('v-login').classList.contains('on'))return true;
+    if(/^(admin|edit-)|-(ausgabe|rueckzahlung)(-\d+)?$/.test(location.hash.slice(1))||$('v-login').classList.contains('on'))return true;
     if(document.querySelector('.wel,.wr,[aria-modal="true"]'))return true;
     const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
     for(let n=t;n&&n!==m;n=n.parentElement)if(n.scrollTop>0)return true;
@@ -2194,7 +2234,7 @@ let VER=null,verT=0,VERNEW=0,lastAct=Date.now();
 ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
 const appVer=()=>fetch('./?v='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>r.ok?{lm:lmOf(r.headers.get('last-modified')),tag:r.headers.get('etag')||r.headers.get('last-modified')}:null).catch(()=>null);
 const verBusy=()=>{const h=location.hash.slice(1),a=document.activeElement;
-  return /^(admin|edit-)|-ausgabe(-\d+)?$/.test(h)||!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))||!!document.querySelector('[aria-modal="true"]')};
+  return /^(admin|edit-)|-(ausgabe|rueckzahlung)(-\d+)?$/.test(h)||!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))||!!document.querySelector('[aria-modal="true"]')};
 const verReload=async lm=>{
   try{if(sessionStorage.getItem('rt-ver-try')===String(lm))return;sessionStorage.setItem('rt-ver-try',String(lm))}catch(e){}
   // Browser-Zwischenspeicher (bis 10 Min) mit dem neuen Stand überschreiben, dann neu laden
