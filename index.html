@@ -703,7 +703,7 @@ body.ptron main{overscroll-behavior-y:contain}
 .wrg span{display:block;font-size:13px;opacity:.75;margin-top:5px}
 .wrs .btn{margin:10px 0 0;background:#fff;color:var(--acc)}
 .wrt{font-size:12px;opacity:.6;text-align:center;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));margin-top:-24px}
-/* Kosten teilen (wie Tricount) */
+/* RichterSplit (Kosten teilen wie Tricount) */
 .ksum{background:var(--card);border-radius:22px;padding:18px 18px 16px;display:grid;gap:2px}
 .ksum small{font-size:13px;color:var(--mute)}
 .ksum b{font:700 30px/1.15 Unbounded,Inter,sans-serif;letter-spacing:-.02em}
@@ -825,13 +825,13 @@ a.krow:active,button.krow:active{background:var(--sep)}
 
 <section class="view" id="v-kosten">
   <div class="top"><a class="backbtn" id="kback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Reise</a><button class="status" id="kre" type="button" style="border:0;background:none;cursor:pointer;font:inherit;font-size:13px;color:var(--mute)">Aktualisieren</button></div>
-  <h1>Kosten</h1>
+  <h1 id="kh">RichterSplit <span class="sbeta">Beta</span></h1>
   <p class="sub" id="ks"></p>
   <div id="kbody"></div>
 </section>
 
 <section class="view" id="v-ausgabe">
-  <div class="top"><a class="backbtn" id="aback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Kosten</a></div>
+  <div class="top"><a class="backbtn" id="aback" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>RichterSplit</a></div>
   <h1 id="ah">Neue Ausgabe</h1>
   <p class="sub" id="as"></p>
   <div id="abody"></div>
@@ -1007,7 +1007,7 @@ const renderList=()=>{
   const pls=HASPOLL?POLLS.filter(p=>pollOpen(p)||(p.closed_at&&Date.now()-Date.parse(p.closed_at)<14*864e5)):[];
   $('tlist').innerHTML=
     (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
-    (back.length?sech('Gerade zurück',hasTc?'Kosten teilen':'Letzte Reise',back.length)+back.map(t=>miniTicket(t,true)).join(''):'')+
+    (back.length?sech('Gerade zurück',kostenOn()?KOSTEN_NAME:hasTc?'Kosten teilen':'Letzte Reise',back.length)+back.map(t=>miniTicket(t,true)).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
     fold('bl',sech('Geblockt','Termine ohne Ziel',bl.length),bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
     fold('arch',sech('Archiv','Vergangene Reisen',past.length),past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>')+
@@ -1070,7 +1070,7 @@ const card=o=>`<a class="tile${o.wide?' wide':''}" href="${esc(o.u)}"${o.ext?' t
 const tile=x=>card({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s});
 /* Kachel neu: Symbol + Überschrift in einer Zeile, darunter Wert */
 const btile=o=>`<a class="tile${o.wide?' wide':' half'}${o.cls?' '+o.cls:''}" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}><span class="th">${ico(o.ic)}<span class="k">${esc(o.k)}</span>${o.tag?`<span class="tg">${esc(o.tag)}</span>`:''}</span><span class="tb"><span class="v${o.big?' big2':''}">${esc(o.v)}</span>${o.s?`<span class="s${o.warn?' warn':''}">${esc(o.s)}</span>`:''}</span></a>`;
-const brow=o=>`<a class="brow" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}>${ico(o.ic)}<span><b>${esc(o.k)}</b>${o.s?`<small${o.warn?' class="warn"':''}>${esc(o.s)}</small>`:''}</span>${CHEV}</a>`;
+const brow=o=>`<a class="brow" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}>${ico(o.ic)}<span><b>${esc(o.k)}${o.beta?'<span class="sbeta">Beta</span>':''}</b>${o.s?`<small${o.warn?' class="warn"':''}>${esc(o.s)}</small>`:''}</span>${CHEV}</a>`;
 /* Rückseite: Stationen der Reise. Mehrere Tage am selben Ort werden zusammengefasst. */
 const stopsOf=t=>{
   const days=t.days.filter(d=>d.d&&!d.idea);
@@ -1426,11 +1426,13 @@ const kstPull=async()=>{
     if(JSON.stringify([T.kst,T.los])!==a)renderBento()}catch(e){}
 };
 setInterval(()=>{if(document.visibilityState==='visible')kstPull()},6e4);
-/* ===== Kosten teilen (wie Tricount) =====
+/* ===== RichterSplit (Kosten teilen wie Tricount) =====
    Tabelle expenses (SQL 9_kosten.sql). Lesen/Schreiben nur über expense_list/_save/_delete,
    Personen als Namen (die anderen sehen keine E-Mails). Beträge in Cent. Keine Kontodaten.
-   Erst nur Admin (Janek 3.12.2026), später KOSTEN_ALLE=true. */
-const KOSTEN_ALLE=false;const kostenOn=()=>KOSTEN_ALLE||isAdm();
+   Name nur hier ändern (KOSTEN_NAME). Routen (#<reise>-kosten …) bleiben, damit alte Links gehen.
+   Für alle seit 4.12.2026 (Janek), mit „Beta“-Bubble. */
+const KOSTEN_NAME='RichterSplit';
+const KOSTEN_ALLE=true;const kostenOn=()=>KOSTEN_ALLE||isAdm();
 const COST={}; // tripId → {l:[Ausgaben]|false|'setup', c:[Namen], me:Name}
 const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const eurIn=c=>(c/100).toFixed(2).replace('.',',');
@@ -1487,7 +1489,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-kfin
   catch(z){toast('Hat nicht geklappt. Bist du online?')}
   if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()});
 const renderKosten=()=>{
-  const t=T,x=COST[t.id];$('kback').href='#'+t.id+'-reise';
+  const t=T,x=COST[t.id];$('kback').href='#'+t.id+'-reise';$('kh').innerHTML=esc(KOSTEN_NAME)+' <span class="sbeta">Beta</span>';
   $('ks').textContent=(t.name||t.title)+(x&&x.c?' · '+x.c.length+' Personen':'');
   const B=$('kbody');
   if(!x){B.innerHTML='<p class="hintx">Lädt …</p>';return}
@@ -1538,7 +1540,7 @@ document.addEventListener('click',e=>{
 /* Formular: neue Ausgabe / ändern */
 let KF=null,KFK='ausgabe'; // KF: {id,t,k:'ausgabe'|'ausgleich',payer,to,on:{Name:bool},own:{Name:Cent}|null,h:Hash,snap,ok}
 const renderAusgabe=(eid,kind)=>{
-  const t=T,x=COST[t.id];$('aback').href='#'+t.id+'-kosten';
+  const t=T,x=COST[t.id];$('aback').href='#'+t.id+'-kosten';if($('aback').lastChild)$('aback').lastChild.textContent=KOSTEN_NAME;
   $('as').textContent=t.name||t.title;
   if(!x||!x.c||!Array.isArray(x.l)){$('ah').textContent=kind==='ausgleich'?'Rückzahlung':'Ausgabe';$('abody').innerHTML='<p class="hintx">Lädt …</p>';costLoad(t).then(()=>{if(T===t&&$('v-ausgabe').classList.contains('on')&&COST[t.id]&&COST[t.id].c&&Array.isArray(COST[t.id].l))renderAusgabe(eid,kind)});return}
   const e=eid?x.l.find(y=>y.id===eid):null;
@@ -1756,7 +1758,7 @@ const bentoHTML=(T,n,cn)=>{
   const tc=T.links.flatMap(g=>g.items).find(l=>l.tricount&&(!l.miss||isAdm()));
   const qt=qtTiles(T);
   const live=[wxTile(T),...qt,(T.showCredits&&T.parks&&T.parks.length?btile({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):'')].filter(Boolean);
-  const lk=[kostenOn()?{u:'#'+T.id+'-kosten',ic:'euro',k:'Kosten teilen',v:'',s:costLine(T),keep:1}:null,tc&&!(kostenOn()&&tc.miss)?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
+  const lk=[kostenOn()?{u:'#'+T.id+'-kosten',ic:'euro',k:KOSTEN_NAME,beta:1,v:'',s:costLine(T),keep:1}:null,tc&&!(kostenOn()&&tc.miss)?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
   const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu))+kstHTML(T),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
@@ -1999,7 +2001,7 @@ const apkSteps=()=>dlg(`<h2 id="welh">App installieren</h2><ol>
 document.addEventListener('click',e=>{if(e.target.closest('[data-apk]'))setTimeout(apkSteps,300)});
 /* Datenschutz-Hinweis als Fenster (statt aufgeklappt im Menü) */
 const dsOpen=()=>dlg(`<h2 id="welh">Datenschutz</h2>
-  <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen${kostenOn()?', die Ausgaben, die ihr bei „Kosten teilen“ eintragt (keine Kontodaten),':''} und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
+  <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen${kostenOn()?', die Ausgaben, die ihr bei „${KOSTEN_NAME}“ eintragt (keine Kontodaten),':''} und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
   <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise.</p>
   <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer${kostenOn()?' und die gemeinsamen Ausgaben der Reise':''}. Janek verwaltet die App und sieht alles außer deinen privaten Notizen.</p>
   <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr. Tageszahlen der Nutzung werden nach 90 Tagen zu Monatssummen zusammengefasst.</p>
@@ -2133,13 +2135,11 @@ const showLogin=()=>{
 let lastLoad=0;
 /* „Was ist neu“: Neue Einträge oben in NEWS ergänzen (id muss neu und eindeutig sein, neuester zuerst).
    Beim nächsten Start sieht jede Person alle Einträge, die sie noch nicht gesehen hat (lokal gemerkt).
-   Erst nur Admin (Janek 3.12.2026), später NEWS_ALLE=true. */
-const NEWS_ALLE=false;const newsOn=()=>NEWS_ALLE||isAdm();
+   Für alle seit 4.12.2026 (Janek). */
+const NEWS_ALLE=true;const newsOn=()=>NEWS_ALLE||isAdm();
 const NEWS=[
-  {id:'2026-12-kosten',date:'3.12.2026',title:'Kosten teilen',items:[
-    ['Kosten teilen','Trag ein, was du bezahlt hast. Die App rechnet aus, wer wem noch Geld gibt, wie bei Tricount.'],
-    ['Eigener Fertig-Button','Wenn du alles eingetragen hast, tippst du „Ich habe alles eingetragen“. Sind alle fertig, kommt eine Nachricht.'],
-    ['Fremdwährung','Ausgaben in anderer Währung gehen mit Tageskurs, in Euro umgerechnet.']]}
+  {id:'2026-12-richtersplit',date:'4.12.2026',title:KOSTEN_NAME,items:[
+    [KOSTEN_NAME,'Ausgaben der Tour eintragen, die App rechnet aus, wer wem was schuldet.']]}
 ];
 const newsKey=()=>'rt-news-'+(MEMAIL||ME.name);
 const newsDlg=all=>{
