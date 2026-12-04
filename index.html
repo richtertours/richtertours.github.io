@@ -1176,7 +1176,7 @@ const qtTiles=t=>{
       const pd=p.d||(t.start||'').slice(0,10);
       if(pd&&dayKey(Date.now())<pd)return btile({...base,v:shortDay(pd),s:'Live am Reisetag'});
       return btile({...base,v:'Zu',s:'Gerade geschlossen'})}
-    const sw=swOn()&&swGet();if(sw&&sw.t===t.id&&+sw.p===+p.id)return btile({...base,v:swFmt(Date.now()-sw.at),s:`${rideN(sw.r)} · Stoppuhr läuft`}).replace('class="v big2"','class="v big2" data-swt');
+    const sw=swOn()&&swGet();if(sw&&sw.t===t.id&&+sw.p===+p.id)return btile({...base,v:swFmt(Date.now()-sw.at),s:`${rideN(sw.r)} · Stoppuhr läuft${sw.x?' (Test)':''}`}).replace('class="v big2"','class="v big2" data-swt');
     const avg=Math.round(op.reduce((a,r)=>a+r.w,0)/op.length);
     return btile({...base,v:`Ø ${avg} Min`,s:`${op.length} offen · Stand ${hm(o.d.updated)}`});
   });
@@ -1197,14 +1197,16 @@ const swShare=async e=>{if(!swgOn()||!(e.w>=1))return;
     const tt=TRIPS.find(y=>y.id===e.t);if(tt)tt.swm=r.swm;if(T&&T.id===e.t)T.swm=r.swm;
     const L=swRd('rt-sw-log')||[],x=L.find(y=>y.end===e.end&&y.r===e.r);if(x){x.s=1;swWr('rt-sw-log',L)}
     if($('v-warte').classList.contains('on'))renderWarte()}catch(z){}};
-const swBias=pid=>{const own=(swRd('rt-sw-log')||[]).filter(x=>+x.p===+pid&&x.w>=5),sh=swgOn();
+const swBias=pid=>{const own=(swRd('rt-sw-log')||[]).filter(x=>+x.p===+pid&&x.w>=5&&!x.x),sh=swgOn();
   const L=sh?TRIPS.flatMap(t=>Array.isArray(t.swm)?t.swm:[]).filter(x=>+x.p===+pid&&x.w>=5).concat(own.filter(x=>!x.s)):own;if(L.length<3)return null;
   const q=L.map(x=>x.real/x.w).sort((a,b)=>a-b),h=q.length>>1,f=q.length%2?q[h]:(q[h-1]+q[h])/2;return {f,n:L.length,pc:Math.round(Math.abs(1-f)*20)*5,we:sh}};
 const swLast=(t,pid,n)=>{const day=dayKey(Date.now());return (swRd('rt-sw-log')||[]).filter(x=>x.t===t&&+x.p===+pid&&x.r===n&&dayKey(x.end)===day).pop()};
 setInterval(()=>{const x=swGet();if(!x)return;document.querySelectorAll('[data-swt]').forEach(e=>e.textContent=swFmt(Date.now()-x.at))},1e3);
 /* Stoppuhr beenden: mit Ergebnis (log) oder abgebrochen. Gibt den Bahnnamen zurück. */
+/* Stoppuhr gibt es am Reisetag für alle; Admins können sie vorher testen (Messung zählt dann nicht: x:1, wird nicht geteilt) */
+const swAvail=t=>qtDay(t)||isAdm()&&state(t).k!=='past';
 const swStop=log=>{const c=swGet();swWr('rt-sw',null);if(!c)return null;
-  if(log){const real=Math.round((Date.now()-c.at)/6e4),L=swRd('rt-sw-log')||[];const e={...c,real,end:Date.now()};L.push(e);swWr('rt-sw-log',L.slice(-60));swShare(e);toast(`${rideN(c.r)}: echt ${real} statt ${c.w} Min`)}
+  if(log){const real=Math.round((Date.now()-c.at)/6e4),L=swRd('rt-sw-log')||[];const e={...c,real,end:Date.now()};L.push(e);swWr('rt-sw-log',L.slice(-60));if(!e.x)swShare(e);toast(`${rideN(c.r)}: echt ${real} statt ${c.w} Min`)}
   return c};
 const swRedraw=()=>{renderBento();if($('v-warte').classList.contains('on'))renderWarte()};
 /* Kopplung an den Kurzstatus (Janek 3.12.): Stoppuhr starten setzt „steht an bei …“, Fertig/Abbrechen nimmt ihn wieder weg */
@@ -1212,7 +1214,7 @@ const kstMine=t=>(kstList(t).find(([n])=>isMe(n))||[])[1];
 document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-sws]'),d=e.target.closest('[data-swd]'),x=e.target.closest('[data-swx]');
   if(!a&&!d&&!x||!T)return;
-  if(a){const p=qtParks(T)[QSEL],n=a.dataset.sws,w=+a.dataset.w||0;swWr('rt-sw',{t:T.id,p:p.id,r:n,w,at:Date.now()});try{navigator.vibrate&&navigator.vibrate(15)}catch(z){}swRedraw();
+  if(a){const p=qtParks(T)[QSEL],n=a.dataset.sws,w=+a.dataset.w||0;swWr('rt-sw',{t:T.id,p:p.id,r:n,w,at:Date.now(),...(qtDay(T)?{}:{x:1})});try{navigator.vibrate&&navigator.vibrate(15)}catch(z){}swRedraw();
     if(kstOn()&&ME&&ME.name&&kstPark(T)&&+kstPark(T).p.id===+p.id){try{await kstSet({action:'kst',trip_id:T.id,r:rideN(n),w});toast('Stoppuhr läuft · die anderen sehen, wo du bist')}catch(z){}}
     return}
   const c=swStop(!!d);swRedraw();
@@ -1230,11 +1232,11 @@ const renderWarte=()=>{
   else{
     const op=o.d.rides.filter(r=>r.o).sort((a,b)=>(QASC?a.w-b.w:b.w-a.w)||a.n.localeCompare(b.n)),cl=o.d.rides.filter(r=>!r.o).sort((a,b)=>a.n.localeCompare(b.n));
     const bi=swOn()?swBias(p.id):null,bf=bi&&bi.pc>=10?bi.f:0;
-    const sw=swOn()&&qtDay(T)?swGet():null,run=sw&&sw.t===T.id&&+sw.p===+p.id?sw:null,can=swOn()&&qtDay(T)&&!sw;
+    const swA=swOn()&&swAvail(T),sw=swA?swGet():null,run=sw&&sw.t===T.id&&+sw.p===+p.id?sw:null,can=swA&&!sw;
     const row=r=>{const ls=swOn()&&swLast(T.id,p.id,r.n);
       return `<div class="qwr${r.o&&r.w>=45?' hi':''}${r.o?'':' off'}${run&&run.r===r.n?' swon':''}"><span class="main"><b>${esc(rideN(r.n))}</b>${r.l?`<small>${esc(r.l)}</small>`:''}${ls?`<small class="swres">Gemessen ${ls.real} Min · ${swCmp(ls.real,ls.w)}</small>`:''}</span>${r.o?`<span class="m">${r.w}<small>Min</small>${bf&&Math.abs(Math.round(r.w*bf)-r.w)>=2?`<span class="swe">eher ${Math.max(1,Math.round(r.w*bf))}</span>`:''}</span>`:''}${r.o&&can?`<button type="button" class="wst" data-sws="${esc(r.n)}" data-w="${+r.w}" aria-label="Stoppuhr für ${esc(rideN(r.n))} starten"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 3h4M18.5 6.5l1.2-1.2"/></svg></button>`:''}</div>`};
     const bil=bi&&op.length?`<p class="swbi">${bi.we?'Eure':'Deine'} ${bi.n} Messungen: ${bi.pc<10?'<b>passt meistens</b>':`<b>ca. ${bi.pc} % ${bi.f<1?'kürzer':'länger'}</b> als angezeigt`}</p>`:'';
-    body=bil+(run?`<div class="swrun"><div class="swh"><span>Stoppuhr · <b>${esc(rideN(run.r))}</b></span><button type="button" data-swx>Abbrechen</button></div><div class="swm"><b data-swt>${swFmt(Date.now()-run.at)}</b><span>angezeigt ${run.w} Min</span></div><button type="button" class="btn" data-swd>Fertig, bin dran</button></div>`:'')+(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}${(()=>{const pd=p.d||(T.start||'').slice(0,10);return pd&&dayKey(Date.now())<pd?` Am Reisetag (${shortDay(pd)}) siehst du hier die Wartezeiten live.`:''})()}</div>`)+
+    body=bil+(run?`<div class="swrun"><div class="swh"><span>Stoppuhr${run.x?' (Test, zählt nicht)':''} · <b>${esc(rideN(run.r))}</b></span><button type="button" data-swx>Abbrechen</button></div><div class="swm"><b data-swt>${swFmt(Date.now()-run.at)}</b><span>angezeigt ${run.w} Min</span></div><button type="button" class="btn" data-swd>Fertig, bin dran</button></div>`:'')+(op.length?`<div class="wl">${op.map(row).join('')}</div>`:`<div class="irow empty">Gerade ist keine Bahn offen${o.d.rides.length?'. Der Park ist wohl geschlossen.':'.'}${(()=>{const pd=p.d||(T.start||'').slice(0,10);return pd&&dayKey(Date.now())<pd?` Am Reisetag (${shortDay(pd)}) siehst du hier die Wartezeiten live.`:''})()}</div>`)+
       (cl.length&&op.length?`<h2>Geschlossen · ${cl.length}</h2><div class="wl">${cl.map(row).join('')}</div>`:'');
   }
   const sortb=o.d&&o.d.rides.some(r=>r.o)?`<button type="button" class="wsort" data-qsort aria-label="Sortierung umdrehen">${QASC?'Kürzeste zuerst ↑':'Längste zuerst ↓'}</button>`:'';
