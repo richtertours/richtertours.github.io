@@ -374,6 +374,9 @@ div.mrow{cursor:default}
 
 /* verwalten */
 .pill:empty{display:none}
+.ktabs{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:4px;margin:4px 0 14px;border-radius:99px;background:var(--card)}
+.ktabs button{border:0;background:none;color:var(--mute);font:600 14px Inter,sans-serif;height:40px;border-radius:99px;cursor:pointer;transition:background .2s,color .2s}
+.ktabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;background:var(--card);border-radius:99px;padding:4px;margin:4px 0 16px}
 .seg a{height:40px;white-space:nowrap;padding:0 10px;display:grid;place-content:center;border-radius:99px;font-size:14px;font-weight:600;color:var(--mute);transition:background .2s,color .2s}
 .seg a.on{background:var(--ink);color:var(--bg)}
@@ -1488,6 +1491,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-kfin
     toast(undo?'Zurückgenommen':r.all?(KOSTEN_ALLE?'Alle sind fertig. Bescheid ist raus.':'Alle fertig. Test-Nachricht geht an dich.'):'Gespeichert. Die anderen sehen, dass du fertig bist.')}
   catch(z){toast('Hat nicht geklappt. Bist du online?')}
   if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()});
+let KTAB='a';
 const renderKosten=()=>{
   const t=T,x=COST[t.id];$('kback').href='#'+t.id+'-reise';$('kh').innerHTML=esc(KOSTEN_NAME)+' <span class="sbeta">Beta</span>';
   $('ks').textContent=(t.name||t.title)+(x&&x.c?' · '+x.c.length+' Personen':'');
@@ -1497,12 +1501,19 @@ const renderKosten=()=>{
   if(!Array.isArray(x.l)){B.innerHTML='<p class="hintx">Gerade nicht verfügbar. Bist du online?</p>';return}
   const b=costBal(x),me=costMe(x),mv=b[me]||0,L=x.l,tot=L.filter(e=>e.kind!=='ausgleich').reduce((a,e)=>a+e.amount,0),nA=L.filter(e=>e.kind!=='ausgleich').length;
   const st=costSettle(b);
-  let h=`<div class="ksum"><small>${mv>0?'Du bekommst':mv<0?'Du schuldest':L.length?'Du bist ausgeglichen':'Noch keine Ausgaben'}</small><b class="${mv>0?'pos':mv<0?'neg':''}">${eur(Math.abs(mv))}</b><small>${nA?'Gesamt '+eur(tot)+' · '+nA+(nA===1?' Ausgabe':' Ausgaben'):'Trag ein, was jemand für die Gruppe bezahlt hat.'}</small></div>
-    <a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>${(x.c||[]).length>1?`<a class="btn ghost kadd2" href="#${esc(t.id)}-rueckzahlung">Rückzahlung eintragen</a>`:''}`;
-  h+=kfinBox(t,x,me);
+  let h=`<div class="ksum"><small>${mv>0?'Du bekommst':mv<0?'Du schuldest':L.length?'Du bist ausgeglichen':'Noch keine Ausgaben'}</small><b class="${mv>0?'pos':mv<0?'neg':''}">${eur(Math.abs(mv))}</b><small>${nA?'Gesamt '+eur(tot)+' · '+nA+(nA===1?' Ausgabe':' Ausgaben'):'Trag ein, was jemand für die Gruppe bezahlt hat.'}</small></div>`;
+  const tb=isAdm(),tab=!tb?'all':KTAB;
+  if(tb)h+=`<div class="ktabs" role="tablist"><button type="button" data-ktab="a" aria-pressed="${tab==='a'}">Ausgaben</button><button type="button" data-ktab="s" aria-pressed="${tab==='s'}">Salden</button></div>`;
+  if(tab==='all'||tab==='a')h+=`<a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>${(x.c||[]).length>1?`<a class="btn ghost kadd2" href="#${esc(t.id)}-rueckzahlung">Rückzahlung eintragen</a>`:''}`;
+  if(tab==='all'||tab==='s')h+=kfinBox(t,x,me);
+  if(!L.length&&tb&&tab==='s')h+='<p class="hintx">Noch nichts zu verrechnen.</p>';
   if(L.length){
+    const sS=tab==='all'||tab==='s',sA=tab==='all'||tab==='a';
+    if(sS){
     h+='<h2>Wer zahlt wem</h2><div class="klist">'+(st.length?st.map((s,i)=>`<div class="krow"><span><b>${esc(s.from===me?'Du':s.from)} → ${esc(s.to===me?'dir':s.to)}</b><small>${eur(s.amt)}</small></span><button type="button" class="kdone" data-kpaid="${i}">Erledigt</button></div>`).join(''):'<div class="kempty">Alles ausgeglichen. Niemand schuldet jemandem etwas.</div>')+'</div>';
     h+='<h2>Salden</h2><div class="klist">'+Object.entries(b).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0],'de')).map(([n,v])=>{const g=(x.g||[]).includes(n),tg=g?'button type="button" data-kgast="'+esc(n)+'"':'div';return `<${tg} class="krow"><span><b>${esc(n===me?n+' (du)':n)}</b>${g?'<small>Gast</small>':''}</span><span class="am ${v>0?'pos':v<0?'neg':''}">${v>0?'+':v<0?'−':''}${eur(Math.abs(v))}</span></${g?'button':'div'}>`}).join('')+'</div>';
+    }
+    if(sA){
     let day='';h+='<h2>Ausgaben</h2><div class="klist">';
     L.forEach(e=>{if(e.spent_on!==day){day=e.spent_on;h+=`<div class="kday">${esc(dShort(day))}</div>`}
       if(e.kind==='ausgleich'){const to=Object.keys(e.shares)[0]||'';h+=`<a class="krow tr" href="#${esc(t.id)}-rueckzahlung-${e.id}"><span><b>${esc(e.paid_by===me?'Du':e.paid_by)} hat ${esc(to===me?'dir':to)} Geld gegeben</b><small>${esc(e.title||'Rückzahlung')}</small></span><span class="am">${eur(e.amount)}</span></a>`;return}
@@ -1510,6 +1521,7 @@ const renderKosten=()=>{
       const who=!extra.length&&!miss.length?'für alle':!extra.length&&cr.length>=4&&miss.length<=2?'für alle außer '+miss.map(n=>n===me?'dir':n).join(' und '):'für '+ppl.map(n=>n===me?'dich':n).join(', ');
       h+=`<a class="krow" href="#${esc(t.id)}-ausgabe-${e.id}"><span><b>${esc(e.title||'Ausgabe')}</b><small>${e.paid_by===me?'Du hast':esc(e.paid_by)+' hat'} bezahlt · ${esc(who)}</small></span><span class="am">${eur(e.amount)}${e.orig_cur?`<small>${esc(kFmt(e.orig_amount,e.orig_cur))}</small>`:''}${my?`<small>dein Anteil ${eur(my)}</small>`:''}</span></a>`});
     h+='</div>';
+    }
   }
   B.innerHTML=h;
 };
@@ -1696,6 +1708,7 @@ document.addEventListener('submit',async e=>{
 /* „Erledigt“ = Geld wurde gegeben → als Rückzahlung eintragen (antippen = Datum/Betrag ändern oder löschen) */
 document.addEventListener('click',async e=>{
   if(!T||!$('v-kosten').classList.contains('on'))return;
+  const kt=e.target.closest('[data-ktab]');if(kt){KTAB=kt.dataset.ktab;renderKosten();return}
   if(e.target.closest('#kre')){const b=e.target.closest('#kre');b.disabled=true;await kostenView();b.disabled=false;return}
   const p=e.target.closest('[data-kpaid]');
   const t=T,x=COST[t.id];if(!x||!Array.isArray(x.l))return;const me=costMe(x);
