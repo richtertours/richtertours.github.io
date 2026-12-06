@@ -1333,7 +1333,7 @@ const waitsFor=(t,nu)=>{
 const etaTxt=l=>l&&l.eta?', an ca. '+hmT(l.eta):'';
 const losTxt=(who,l)=>l.eta?`${who} unterwegs${etaTxt(l)}`:`${who} seit ${hmT(hmOf(l.at))} unterwegs`;
 /* Losgefahren sofort senden, Ankunftszeit danach optional (Janek 6.12.2026, erst nur Admin) */
-const sofortOn=()=>isAdm();
+const sofortOn=()=>true;
 const etaOpts=r=>{const base=/^\d\d:\d\d$/.test(r.time||'')?r.time:null;return base?[[-5,'−5 Min'],[0,'Pünktlich'],[5,'+5 Min'],[10,'+10 Min']].map(([n,l])=>[addMin(base,n),l]):[15,30,45].map(n=>[plusMin(n),'+'+n+' Min'])};
 const etaChips=(r)=>{const o=etaOpts(r);return `<p class="rhint">Optional: Wann bist du ungefähr da?</p><div class="eta3" style="grid-template-columns:repeat(${o.length},minmax(0,1fr))">${o.map(([t,l])=>`<button type="button" data-reta="${t}" data-rk="${esc(r.k)}"><b>${l}</b><small>${hmT(t)}</small></button>`).join('')}</div>`};
 const rideExtra=(t,r,ws)=>{
@@ -2158,6 +2158,8 @@ let lastLoad=0;
    Für alle seit 4.12.2026 (Janek). */
 const NEWS_ALLE=true;const newsOn=()=>NEWS_ALLE||isAdm();
 const NEWS=[
+  {id:'2026-12-losgefahren',date:'6.12.2026',title:'Losgefahren',items:[
+    ['Losgefahren','sendet jetzt sofort, die Ankunftszeit ist danach optional. Angepasst aufgrund von Nutzer-Feedback.']]},
   {id:'2026-12-richtersplit',date:'4.12.2026',title:KOSTEN_NAME,items:[
     [KOSTEN_NAME,'Ausgaben der Tour eintragen, die App rechnet aus, wer wem was schuldet.']]}
 ];
