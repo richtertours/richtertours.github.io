@@ -2520,7 +2520,9 @@ const NZL={start:'App geöffnet',v_uebersicht:'Übersicht',v_reise:'Reise',v_pla
   v_ich:'Meine Infos',v_warte:'Wartezeiten',v_hotel:'Unterkunft',v_umfrage:'Abstimmung',v_statistik:'Statistik',
   stoppuhr:'Stoppuhr gestartet',kurzstatus:'Kurzstatus gesetzt',losgefahren:'Losgefahren',angekommen:'Angekommen',abstimmen:'Abgestimmt',
   ticket:'Ticket umgedreht',plus:'RichterTours+ geöffnet',push_an:'Benachrichtigungen eingeschaltet',datenschutz:'Datenschutz gelesen',
-  karte:'Karte geöffnet',link:'Link geöffnet',wrapped:'Wrapped'};
+  karte:'Karte geöffnet',link:'Link geöffnet',wrapped:'Wrapped',
+  v_kosten:KOSTEN_NAME,v_ausgabe:KOSTEN_NAME+': Ausgabe',v_rueckzahlung:KOSTEN_NAME+': Rückzahlung'};
+const nzLab=k=>NZL[k]||(k.replace(/^v_/,'').replace(/^./,c=>c.toUpperCase()));
 let NZQ=[],NZT=0,NZH=null,NZHID=0,NZST=0;
 const nzOn=()=>!!(ME&&!ME.is_admin&&sb);
 const nz=ev=>{if(!nzOn()||!/^[a-z][a-z0-9_]{1,30}$/.test(ev))return;if(NZQ.length<40)NZQ.push(ev);clearTimeout(NZT);NZT=setTimeout(nzFlush,8000)};
@@ -2539,7 +2541,7 @@ document.addEventListener('click',e=>{if(!nzOn())return;
   const a=e.target.closest('a[href^="http"]');if(a)nz(/google\.[a-z.]+\/maps|maps\.google|maps\.app\.goo\.gl|maps\.apple/.test(a.href)?'karte':'link')},true);
 
 /* Übersicht unter Verwalten → Nutzung */
-let NZD=null,NZR=30,NZS=-1;
+let NZD=null,NZR=30,NZS=-1,NZM='all';
 const loadNz=()=>Promise.all([sb.from('usage_daily').select('day,ev,n').order('day'),sb.from('usage_monthly').select('month,ev,n').order('month',{ascending:false})])
   .then(([d,m])=>{if(d.error)throw d.error;NZD={d:d.data||[],m:m.error?[]:(m.data||[])}}).catch(e=>{NZD=/PGRST205|42P01|usage_daily/.test((e&&(e.code+' '+e.message))||'')?'neu':false})
   .finally(()=>{if(location.hash==='#admin-nutzung')renderAdmin('nutzung')});
@@ -2550,9 +2552,12 @@ const nzAdm=()=>{
   if(NZD==='neu')return '<p class="bakinfo">Die Zählung ist in der Datenbank noch nicht eingerichtet.</p>';
   const days=[];for(let i=NZR-1;i>=0;i--)days.push(dayKey(Date.now()-i*864e5));
   const from=days[0],rows=NZD.d.filter(r=>r.day>=from),sum={},per={};
-  rows.forEach(r=>{sum[r.ev]=(sum[r.ev]||0)+r.n;if(r.ev==='start')per[r.day]=(per[r.day]||0)+r.n});
+  rows.forEach(r=>{if(r.ev==='start')per[r.day]=(per[r.day]||0)+r.n});
+  const dsum={};const dk=NZM==='day'?days[Math.min(NZS>=0?NZS:days.length-1,days.length-1)]:null;
+  rows.forEach(r=>{if(!dk||r.day===dk)sum[r.ev]=(sum[r.ev]||0)+r.n});
   const act=new Set(rows.map(r=>r.day)).size,st=sum.start||0,mx=Math.max(1,...days.map(d=>per[d]||0));
   const seg=`<div class="nzseg" role="group" aria-label="Zeitraum">${[7,30,90].map(n=>`<button type="button" data-nzr="${n}" aria-pressed="${n===NZR}">${n} Tage</button>`).join('')}</div>`;
+  const mseg=`<div class="nzseg" role="group" aria-label="Ansicht">${[['all','Gesamt'],['day','Pro Tag']].map(([k,t])=>`<button type="button" data-nzm="${k}" aria-pressed="${k===NZM}">${t}</button>`).join('')}</div>`;
   const kpi=`<div class="nzk"><div><b>${nzNum(st)}</b><span>App geöffnet</span></div><div><b>${act}</b><span>Tage genutzt</span></div><div><b>${act?nzNum(Math.round(st/act*10)/10):'–'}</b><span>pro Tag</span></div></div>`;
   const dl=d=>fmt(d,{weekday:'short',day:'numeric',month:'numeric'});
   const sel=NZS>=0&&NZS<days.length?NZS:-1;
@@ -2560,17 +2565,18 @@ const nzAdm=()=>{
     <div class="nzb" role="img" aria-label="App geöffnet pro Tag, letzte ${NZR} Tage">${days.map((d,i)=>{const n=per[d]||0;return `<i data-nzi="${i}" class="${n?'':'z'}${i===sel?' sel':''}" style="--h:${Math.round(n/mx*100)}%" title="${esc(dl(d))}: ${n}×"></i>`}).join('')}</div>
     <div class="nzx"><span>${esc(dl(days[0]))}</span><span>heute</span></div></div>`;
   const list=keys=>{const ks=keys.filter(k=>sum[k]).sort((a,b)=>sum[b]-sum[a]),m=Math.max(1,...ks.map(k=>sum[k]));
-    return ks.length?`<div class="nzl">${ks.map(k=>`<div><span>${esc(NZL[k]||k)}</span><b>${nzNum(sum[k])}</b><em style="--w:${Math.max(2,Math.round(sum[k]/m*100))}%"></em></div>`).join('')}</div>`:'<p class="bakinfo">Noch nichts gezählt.</p>'};
+    return ks.length?`<div class="nzl">${ks.map(k=>`<div><span>${esc(nzLab(k))}</span><b>${nzNum(sum[k])}</b><em style="--w:${Math.max(2,Math.round(sum[k]/m*100))}%"></em></div>`).join('')}</div>`:'<p class="bakinfo">Noch nichts gezählt.</p>'};
   const all=Object.keys(sum).filter(k=>k!=='start'),vs=all.filter(k=>/^v_/.test(k)),fs=all.filter(k=>!/^v_/.test(k));
   const mon={};NZD.m.forEach(r=>{if(r.ev==='start')mon[r.month]=(mon[r.month]||0)+r.n});
   const ms=Object.keys(mon).sort().reverse();
-  return seg+kpi+'<div style="height:8px"></div>'+bars+
-    sech('Bereiche','Wie oft geöffnet',null)+list(vs)+
-    sech('Funktionen','Wie oft benutzt',null)+list(fs)+
+  return seg+mseg+kpi+'<div style="height:8px"></div>'+bars+
+    sech('Bereiche',NZM==='day'?dl(dk)+' · wie oft geöffnet':'Wie oft geöffnet',null)+list(vs)+
+    sech('Funktionen',NZM==='day'?dl(dk)+' · wie oft benutzt':'Wie oft benutzt',null)+list(fs)+
     (ms.length?sech('Frühere Monate','App geöffnet',null)+`<div class="nzl">${ms.map(k=>`<div><span>${esc(fmt(k,{month:'long',year:'numeric'}))}</span><b>${nzNum(mon[k])}</b></div>`).join('')}</div>`:'')+
     `<p class="bakinfo" style="margin-top:16px">Gezählt wird nur, wie oft etwas pro Tag genutzt wird. Ohne Namen, ohne Gerätekennung, ohne IP. Deine eigene Nutzung zählt nicht mit. Tageswerte bleiben 90 Tage, danach nur noch Monatssummen.</p>`;
 };
 $('alist').addEventListener('click',e=>{
+  const m=e.target.closest('[data-nzm]');if(m){NZM=m.dataset.nzm;renderAdmin('nutzung');return}
   const r=e.target.closest('[data-nzr]');if(r){NZR=+r.dataset.nzr;NZS=-1;renderAdmin('nutzung');return}
   const b=e.target.closest('[data-nzi]');if(b){NZS=+b.dataset.nzi===NZS?-1:+b.dataset.nzi;renderAdmin('nutzung')}});
 const nameOf=e=>{const p=ADM.people.find(x=>x.email===e);return p?p.name:e};
