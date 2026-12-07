@@ -1490,9 +1490,16 @@ const kfinDue=t=>{const now=Date.now(),sd=t.start.slice(0,10),ed=t.end.slice(0,1
 const kfinBox=(t,x,me)=>{const k=t.kfin||{},nm=kfinNames(x);if(nm.length<2||!kfinDue(t))return '';
   const done=nm.filter(n=>k[n]),open=nm.filter(n=>!k[n]),mine=!!k[me],all=!open.length;
   const st=all?'Alle sind fertig. Die Abrechnung steht.':open.length===nm.length?'Noch niemand fertig.':'Fertig: '+done.map(n=>n===me?'du':n).join(', ')+'. Noch offen: '+open.map(n=>n===me?'du':n).join(', ')+'.';
-  return `<div class="kfin"><p>${esc(st)}</p>`+(mine?`<button type="button" class="btn ghost" data-kfin="undo">✓ Du bist fertig · Rückgängig</button>`:`<button type="button" class="btn" data-kfin="set">Ich habe alles eingetragen</button>`)+`</div>`};
+  return `<div class="kfin"><p>${esc(st)}</p>`+(mine?`<button type="button" class="btn ghost" data-kfin="undo">✓ Du bist fertig · Rückgängig</button>`:`<button type="button" class="btn" data-kfin="set">Ich habe alles eingetragen</button>`)+(isAdm()&&!all?`<button type="button" class="btn ghost" data-kfin="all">Für alle auf erledigt setzen</button>`:'')+`</div>`};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-kfin]');if(!b||!T)return;
-  const t=T,undo=b.dataset.kfin==='undo';b.disabled=true;
+  const t=T,undo=b.dataset.kfin==='undo',alle=b.dataset.kfin==='all';
+  if(alle&&!isAdm())return;
+  if(alle){const d=dlg(`<h2 id="welh">Für alle erledigt?</h2><p>Alle Mitreisenden werden auf „fertig“ gesetzt, so als hätte jeder „Ich habe alles eingetragen“ gedrückt. Es geht keine Nachricht raus.</p><button type="button" class="btn" data-kok>Ja, für alle</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
+    d.querySelector('[data-kok]').onclick=async()=>{d.querySelector('[data-kok]').disabled=true;
+      try{const r=await pushFn({action:'kfin',trip_id:t.id,all:true});if(!r||!r.ok)throw 0;t.kfin=r.kfin||{};const tt=TRIPS.find(y=>y.id===t.id);if(tt)tt.kfin=t.kfin;d.remove();toast('Für alle auf erledigt gesetzt')}
+      catch(z){toast('Hat nicht geklappt. Bist du online?')}
+      if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()};return}
+  b.disabled=true;
   try{const r=await pushFn({action:'kfin',trip_id:t.id,...(undo?{undo:true}:{}),...(KOSTEN_ALLE?{}:{test:true})});
     if(!r||!r.ok)throw 0;t.kfin=r.kfin||{};const tt=TRIPS.find(y=>y.id===t.id);if(tt)tt.kfin=t.kfin;
     toast(undo?'Zurückgenommen':r.all?(KOSTEN_ALLE?'Alle sind fertig. Bescheid ist raus.':'Alle fertig. Test-Nachricht geht an dich.'):'Gespeichert. Die anderen sehen, dass du fertig bist.')}
