@@ -607,6 +607,8 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 #ptr span{font-size:13px;line-height:1.35;color:var(--mute);text-align:center;max-width:300px;text-wrap:balance}
 #ptr.anim,main>.col.ptra{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
 body.ptron main{overscroll-behavior-y:contain}
+#offb{position:fixed;left:0;right:0;top:0;z-index:29;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;text-align:center}
+#offb[hidden]{display:none}
 .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:22px;font-size:14px;font-weight:600;z-index:30;animation:in .3s;text-align:center;line-height:1.35;box-sizing:border-box}
 
 /* Statistik (nur Admin) */
@@ -752,6 +754,7 @@ a.krow:active,button.krow:active{background:var(--sep)}
 </head>
 <body>
 <div id="ptr" aria-hidden="true"><i></i><span></span></div>
+<div id="offb" role="status" hidden>Du bist offline. Du siehst den gespeicherten Stand.</div>
 <main><div class="col">
 
 <section class="view" id="v-login">
@@ -2483,7 +2486,10 @@ const placeLoad=()=>document.querySelectorAll('.mini .track[data-p]').forEach(tr
     const ds=document.querySelectorAll('#tlist .track[data-b] .ld');if(!ds.length)return;
     const x=(n%4200)/4200,e=x<.8?(1-Math.cos(Math.PI*x/.8))/2:1;ds.forEach(d=>{dotAt(d,e);d.style.opacity=x<.8?1:1-(x-.8)/.2})};
   requestAnimationFrame(f)})();
-const toast=t=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>40?4500:2600)};
+/* Offline-Hinweis oben, verschwindet bei Netz; „Bist du online?“-Meldungen entfallen dann */
+const offUpd=()=>{const b=document.getElementById('offb');if(b)b.hidden=navigator.onLine};
+addEventListener('online',offUpd);addEventListener('offline',offUpd);offUpd();
+const toast=t=>{if(!navigator.onLine&&/Bist du online/.test(t))t='Geht erst wieder mit Netz.';document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>40?4500:2600)};
 const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s.slice(0,5)+'-'+s.slice(5)};
 
 /* Login-Konten laufen über die Supabase-Funktion „konten“ (die App selbst darf keine Konten anlegen) */
