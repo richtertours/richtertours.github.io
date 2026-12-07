@@ -1378,7 +1378,10 @@ document.addEventListener('click',async e=>{
     document.querySelectorAll('.wel').forEach(x=>x.remove());
     try{await rideGo(q.dataset.rk,eta)}catch(err){toast('Hat nicht geklappt. Bist du online?')}return}
   const ab=e.target.closest('[data-rarr]');
-  if(ab&&T&&$('bento').contains(ab)){ab.disabled=true;const un=!!ab.dataset.undo;
+  if(ab&&T&&$('bento').contains(ab)&&!ab.dataset.ok){
+    const un=!!ab.dataset.undo,d=dlg(`<h2 id="welh">${un?'Zurücksetzen?':'Angekommen?'}</h2><p>${un?'Dein Angekommen wird zurückgenommen.':'Die anderen bekommen jetzt Bescheid, dass du da bist.'}</p><button type="button" class="btn" data-kok>${un?'Ja, zurücksetzen':'Ja, angekommen'}</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
+    d.querySelector('[data-kok]').addEventListener('click',()=>{d.remove();ab.dataset.ok='1';ab.click()});return}
+  if(ab&&T&&$('bento').contains(ab)){delete ab.dataset.ok;ab.disabled=true;const un=!!ab.dataset.undo;
     try{await rideSet(ab.dataset.rarr,null,un,true);try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
       toast(un?'Zurückgesetzt':ARRIVE_ALLE?'Angekommen. Bescheid ist raus.':'Angekommen. Test-Nachricht geht an dich.');renderBento()}
     catch(err){ab.disabled=false;toast('Hat nicht geklappt. Bist du online?')}return}
@@ -1386,7 +1389,9 @@ document.addEventListener('click',async e=>{
   if(b.dataset.rlos!=null){
     if(sofortOn()){b.disabled=true;try{await rideGo(b.dataset.rlos,'')}catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}return}
     etaDlg(b.dataset.rlos);return}
-  b.disabled=true;
+  if(!b.dataset.ok){const d=dlg(`<h2 id="welh">Zurücksetzen?</h2><p>Dein „Losgefahren“ wird zurückgenommen.</p><button type="button" class="btn" data-kok>Ja, zurücksetzen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
+    d.querySelector('[data-kok]').addEventListener('click',()=>{d.remove();b.dataset.ok='1';b.click()});return}
+  delete b.dataset.ok;b.disabled=true;
   try{await rideSet(b.dataset.rundo,null,true);toast('Zurückgesetzt');renderBento()}
   catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
 });
@@ -1524,7 +1529,7 @@ const renderKosten=()=>{
   if(L.length){
     const sS=tab==='all'||tab==='s',sA=tab==='all'||tab==='a';
     if(sS){
-    h+='<h2>Wer zahlt wem</h2><div class="klist">'+(st.length?st.map((s,i)=>`<div class="krow"><span><b>${esc(s.from===me?'Du':s.from)} → ${esc(s.to===me?'dir':s.to)}</b><small>${eur(s.amt)}</small></span><button type="button" class="kdone" data-kpaid="${i}">Erledigt</button></div>`).join(''):'<div class="kempty">Alles ausgeglichen. Niemand schuldet jemandem etwas.</div>')+'</div>';
+    h+='<h2>Wer zahlt wem</h2><div class="klist">'+(st.length?st.map((s,i)=>`<div class="krow"><span><b>${esc(s.from===me?'Du':s.from)} → ${esc(s.to===me?'dir':s.to)}</b><small>${eur(s.amt)}</small></span>${isAdm()||s.from===me||s.to===me?`<button type="button" class="kdone" data-kpaid="${i}">Erledigt</button>`:''}</div>`).join(''):'<div class="kempty">Alles ausgeglichen. Niemand schuldet jemandem etwas.</div>')+'</div>';
     h+='<h2>Salden</h2><div class="klist">'+Object.entries(b).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0],'de')).map(([n,v])=>{const g=(x.g||[]).includes(n),tg=g?'button type="button" data-kgast="'+esc(n)+'"':'div';return `<${tg} class="krow"><span><b>${esc(n===me?n+' (du)':n)}</b>${g?'<small>Gast</small>':''}</span><span class="am ${v>0?'pos':v<0?'neg':''}">${v>0?'+':v<0?'−':''}${eur(Math.abs(v))}</span></${g?'button':'div'}>`}).join('')+'</div>';
     }
     if(sA){
