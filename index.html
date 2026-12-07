@@ -1494,7 +1494,7 @@ const kfinBox=(t,x,me)=>{const k=t.kfin||{},nm=kfinNames(x);if(nm.length<2||!kfi
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-kfin]');if(!b||!T)return;
   const t=T,undo=b.dataset.kfin==='undo',alle=b.dataset.kfin==='all';
   if(alle&&!isAdm())return;
-  if(alle){const d=dlg(`<h2 id="welh">Für alle erledigt?</h2><p>Alle Mitreisenden werden auf „fertig“ gesetzt, so als hätte jeder „Ich habe alles eingetragen“ gedrückt. Es geht keine Nachricht raus.</p><button type="button" class="btn" data-kok>Ja, für alle</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
+  if(alle){const d=dlg(`<h2 id="welh">Für alle erledigt?</h2><p>Alle Mitreisenden werden auf „fertig“ gesetzt, so als hätte jeder „Ich habe alles eingetragen“ gedrückt. Alle bekommen die Nachricht, dass alles erfasst ist und geprüft werden soll, wer was überweist.</p><button type="button" class="btn" data-kok>Ja, für alle</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
     d.querySelector('[data-kok]').onclick=async()=>{d.querySelector('[data-kok]').disabled=true;
       try{const r=await pushFn({action:'kfin',trip_id:t.id,all:true});if(!r||!r.ok)throw 0;t.kfin=r.kfin||{};const tt=TRIPS.find(y=>y.id===t.id);if(tt)tt.kfin=t.kfin;d.remove();toast('Für alle auf erledigt gesetzt')}
       catch(z){toast('Hat nicht geklappt. Bist du online?')}
