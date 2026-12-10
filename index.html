@@ -3603,7 +3603,7 @@ const wrGen=n=>/[sßxz]$/i.test(n)?n+'’':n+'s';
 const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein Jahr'}:{a:wrGen(w),s:wrGen(w)+' Jahr'};
 const nf=n=>Math.round(n).toLocaleString('de-DE');
 let WRC=null;
-const wrCost=async()=>{if(WRC)return;const r=await sb.from('expenses').select('trip_id,kind,amount').limit(5000);WRC=r.error?[]:r.data};
+const wrCost=async()=>{if(WRC)return;const ids=[...new Set((STATS||[]).map(t=>t.data&&t.data.trip).filter(Boolean))];const rs=await Promise.all(ids.map(id=>sb.rpc('expense_list',{t:id}).then(r=>r.error?null:(r.data||[]).map(x=>({...x,trip_id:id})),()=>null)));if(rs.some(r=>!r))return;WRC=rs.flat()};
 const wrSlides=(y,who)=>{
   const ok=t=>!(t.data&&t.data.skip)&&(who==='alle'||(t.companions||[]).includes(who));
   const all=(STATS||[]).filter(ok),T=all.filter(t=>t.start_date.startsWith(y)),prev=all.filter(t=>t.start_date<y+'-01-01');
