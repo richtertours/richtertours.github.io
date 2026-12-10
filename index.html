@@ -697,7 +697,8 @@ body.ptron main{overscroll-behavior-y:contain}
 @keyframes wrp{from{width:0}}
 .wrx{border:0;background:none;color:inherit;width:36px;height:36px;display:grid;place-content:center;cursor:pointer;margin-right:-8px}
 .wrx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.wrs{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px 28px calc(36px + env(safe-area-inset-bottom,0px));max-width:520px;width:100%;margin:0 auto;box-sizing:border-box;animation:in .3s;overflow:auto}
+.wrs{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:14px;padding:24px 28px calc(36px + env(safe-area-inset-bottom,0px));max-width:520px;width:100%;margin:0 auto;box-sizing:border-box;animation:in .3s;overflow:auto}
+.wrs>:first-child{margin-top:auto}.wrs>:last-child{margin-bottom:auto}
 .wrs .k{font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
 .wrs .n{font:700 clamp(76px,27vw,128px)/.9 Unbounded,Inter,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .wrs .n.m{font-size:clamp(48px,15vw,76px)}
@@ -3717,7 +3718,7 @@ const wrMix=(y,ts,nm)=>{
   const ps=t=>t.parks||[],pAll=new Set(T.flatMap(ps)),pMy=new Set(Tm.flatMap(ps)),pc=new Map();Tm.forEach(t=>new Set(ps(t)).forEach(q=>pc.set(q,(pc.get(q)||0)+1)));
   const fav=[...pc.entries()].sort((x,z)=>z[1]-x[1]||x[0].localeCompare(z[0]))[0];
   const HLT={'Parc Astérix':'paris26','Mandoria':'polen26','Aquapark Reda':'polen26','Hossoland':'polen26','Dream Labs':'osten26','FKF Convention':'conv26','Freizeitpark Plohn':'osten26','Dresden':'osten26'},HL=y==='2026'?Object.keys(HLT):[],hlMine=x=>Tm.some(t=>t.data&&t.data.trip===HLT[x]),hlSet=new Set(HL),rest=x=>new Set([...x].filter(q=>!hlSet.has(q)));
-  if(pMy.size)S.push({c:'',h:`<span class="n">${pMy.size}</span><span class="l">${pMy.size===1?'Ort':'Orte'}</span>${sm(0,pAll.size,pAll.size===1?'Ort':'Orten')}${HL.length?`<span class="k">Highlights</span><div class="wrl big">${HL.map(x=>`<span class="${hlMine(x)?'on':'dim'}">${esc(x)}</span>`).join('')}</div>${rest(pAll).size?`<span class="k">Weitere Orte</span>${chips(rest(pAll),rest(pMy),12)}`:''}`:chips(pAll,pMy)}${fav&&fav[1]>1?`<p>Lieblingsort: <b>${esc(fav[0])}</b>, ${fav[1]}-mal dabei.</p>`:''}`});
+  if(pMy.size)S.push({c:'',h:`<span class="n">${pMy.size}</span><span class="l">${pMy.size===1?'Ort':'Orte'}</span>${sm(0,pAll.size,pAll.size===1?'Ort':'Orten')}${HL.length?`<span class="k">Highlights</span><div class="wrl big">${HL.map(x=>`<span class="${hlMine(x)?'on':'dim'}">${esc(x)}</span>`).join('')}</div>${rest(pAll).size?`<span class="k">Weitere Orte</span>${chips(rest(pAll),rest(pMy),8)}`:''}`:chips(pAll,pMy)}${fav&&fav[1]>1?`<p>Lieblingsort: <b>${esc(fav[0])}</b>, ${fav[1]}-mal dabei.</p>`:''}`});
   const cs=t=>t.countries||[],cAll=new Set(T.flatMap(cs)),cMy=new Set(Tm.flatMap(cs)),cn=x=>cName(x),mk=set=>new Set([...set].map(cn));
   if(cMy.size)S.push({c:'wd',h:`<span class="n">${cMy.size}</span><span class="l">${cMy.size===1?'Land':'Länder'}</span>${sm(0,cAll.size,cAll.size===1?'Land':'Ländern')}${chips(mk(cAll),mk(cMy))}`});
   const km=Tm.reduce((n,t)=>n+(t.km||0),0),kmT=T.reduce((n,t)=>n+(t.km||0),0),fl=Tm.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0);
