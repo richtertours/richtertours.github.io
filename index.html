@@ -3638,6 +3638,11 @@ const wrSlides=(y,who)=>{
   if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
     const ta=[...an.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],dl=x=>+x.slice(8)+'. '+MON[+x.slice(5,7)-1];
     S.push({c:'',h:`<span class="k">Escape Rooms</span><span class="n">${er.length}</span><span class="l">${er.length===1?'Raum':'Räume'}</span><p>${ed.length===1?`Alle am <b>${dl(ed[0])}</b>`:`An <b>${ed.length} Tagen</b>`}${ta&&(ta[1]>1||an.size===1)?`, ${an.size===1?'alle':'am häufigsten'} bei <b>${esc(ta[0])}</b>`:''}.</p><div class="wrl">${er.slice(0,6).map(x=>`<span>${esc(x.raum||'?')}</span>`).join('')}${er.length>6?`<span>+ ${er.length-6} weitere</span>`:''}</div>`})}
+  /* Hotelnächte */
+  const hm=new Map(),hc=new Set();T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];hs.forEach(x=>hm.set(x.n,(hm.get(x.n)||0)+(+x.nights||0)));if(hs.length)(t.countries||[]).forEach(c=>hc.add(c))});
+  const hn=[...hm.values()].reduce((n,v)=>n+v,0);
+  if(hn){const hr=[...hm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    S.push({c:'wd',h:`<span class="k">Hotels</span><span class="n">${hn}</span><span class="l">${hn===1?'Hotelnacht':'Hotelnächte'}</span><p>In <b>${hr.length} ${hr.length===1?'Hotel':'Hotels'}</b>${hc.size>1?` in <b>${hc.size} Ländern</b>`:''}.</p><div class="wrr">${hr.slice(0,6).map(([n,v])=>`<div><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div>`})}
   /* Mitreisende */
   if(mates.size){const top=[...mates.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,6);
     S.push({c:'wd',h:`<span class="k">${who==='alle'?'Am häufigsten dabei':'Am häufigsten mit dabei'}</span><div class="wrr">${top.map(([n,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div><p>${mates.size>6?`Insgesamt ${mates.size} Leute dabei.`:''}</p>`})}
