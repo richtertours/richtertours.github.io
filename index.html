@@ -3635,20 +3635,28 @@ const wrSlides=(y,who)=>{
     S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m">ca. ${nf(km)}</span><span class="l">Kilometer auf der Straße</span><p><small>Inklusive Anfahrten, grob gerechnet.</small></p>`+
       (fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:'')+
       (nokm?`<p><small>Bei ${nokm===1?'1 Tour':nokm+' Touren'} fehlen die Kilometer, der echte Wert ist höher.</small></p>`:'')+`<p>${e>=1?`Zusammen <b>${e.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Zusammen <b>${Math.round(e*100)} %</b> einmal um die Erde.`}</p>`})}
-  /* Escape Rooms */
-  const er=T.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online));
-  if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
-    const ta=[...an.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],dl=x=>+x.slice(8)+'. '+MON[+x.slice(5,7)-1];
-    S.push({c:'',h:`<span class="k">Escape Rooms</span><span class="n">${er.length}</span><span class="l">${er.length===1?'Raum':'Räume'}</span><p>${ed.length===1?`Alle am <b>${dl(ed[0])}</b>`:`An <b>${ed.length} Tagen</b>`}${ta&&(ta[1]>1||an.size===1)?`, ${an.size===1?'alle':'am häufigsten'} bei <b>${esc(ta[0])}</b>`:''}.</p><div class="wrl">${er.slice(0,6).map(x=>`<span>${esc(x.raum||'?')}</span>`).join('')}${er.length>6?`<span>+ ${er.length-6} weitere</span>`:''}</div>`})}
   /* Hotelnächte */
   const hm=new Map(),hc=new Set();T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];hs.forEach(x=>hm.set(x.n,(hm.get(x.n)||0)+(+x.nights||0)));if(hs.length)(t.countries||[]).forEach(c=>hc.add(c))});
   const hn=[...hm.values()].reduce((n,v)=>n+v,0);
   if(hn){const hr=[...hm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
     S.push({c:'wd',h:`<span class="k">Hotels</span><span class="n">${hn}</span><span class="l">${hn===1?'Hotelnacht':'Hotelnächte'}</span><p>In <b>${hr.length} ${hr.length===1?'Hotel':'Hotels'}</b>${hc.size>1?` in <b>${hc.size} Ländern</b>`:''}.</p><div class="wrl">${hr.map(([n,v])=>`<span>${esc(n)} · ${v} ${v===1?'Nacht':'Nächte'}</span>`).join('')}</div>`})}
-  /* Kosten (RichterSplit), nur gesamt, nie pro Person */
-  if(who==='alle'&&WRC){const ids=new Set(T.map(t=>t.data&&t.data.trip).filter(Boolean)),ex=WRC.filter(x=>x.kind==='ausgabe'&&ids.has(x.trip_id));
-    if(ex.length){const sum=ex.reduce((n,x)=>n+x.amount,0),nt=new Set(ex.map(x=>x.trip_id)).size;
-      S.push({c:'wa',h:`<span class="k">RichterSplit</span><span class="n m">${nf(sum/100)} €</span><span class="l">Ausgaben erfasst</span><p><b>${ex.length} Ausgaben</b> auf <b>${nt} ${nt===1?'Tour':'Touren'}</b>.</p><p><small>Fremdwährung in Euro umgerechnet.</small></p>`})}}
+  /* Kosten (RichterSplit): nur Summen pro Tour/gesamt und Kategorien, nie pro Person */
+  let cs=0,cn=0,cd=0;
+  if(who==='alle'&&WRC){const tc=T.filter(t=>t.data&&t.data.trip).map(t=>({t,ex:WRC.filter(x=>x.kind==='ausgabe'&&x.trip_id===t.data.trip)})).filter(o=>o.ex.length);
+    if(tc.length){const ex=tc.flatMap(o=>o.ex),sum=ex.reduce((n,x)=>n+x.amount,0);cs=sum/100;cn=ex.length;
+      const tour=o=>o.ex.reduce((n,x)=>n+x.amount,0),days0=tc.reduce((n,o)=>n+sDays(o.t),0),top=tc.slice().sort((a,b)=>tour(b)-tour(a))[0],
+        heads=tc.filter(o=>(o.t.companions||[]).length),ph=heads.length?heads.reduce((n,o)=>n+tour(o)/o.t.companions.length,0)/heads.length/100:0;cd=days0;
+      S.push({c:'wa',h:`<span class="k">RichterSplit</span><span class="n m">${nf(cs)} €</span><span class="l">Ausgaben erfasst</span><p><b>${cn} Ausgaben</b> auf <b>${tc.length} ${tc.length===1?'Tour':'Touren'}</b>.</p><p>Im Schnitt <b>${nf(cs/tc.length)} €</b> pro Tour${ph?` und <b>${nf(ph)} €</b> pro Kopf`:''}, <b>${nf(cs/days0)} €</b> pro Tag.</p>${tc.length>1?`<p>Teuerste Tour: <b>${esc(top.t.title)}</b> mit ${nf(tour(top)/100)} €.</p>`:''}<p><small>Fremdwährung in Euro umgerechnet.</small></p>`});
+      /* Wohin das Geld ging, grob nach Titeln */
+      const CAT=[['Laden & Tanken',/tank|lade[nr]|tesla|enbw|electra|volladen|strom|sprit|diesel|benzin/i],['Hotels',/hotel|campanile|b&b|deutscher hof|motel|sleep inn|unterkunft|airbnb/i],['Flug, Bahn & Miete',/ryanair|flug|zug|bahn|rental|miet/i],['Tickets & Eintritt',/ticket|eintritt|fast ?pass|fastpässe|pass\b/i],['Parken & Maut',/park|maut|péage|peage/i],['Essen & Trinken',/essen|pizza|bier|getränk|cola|shake|frühstück|waffel|lidl|penny|biedronka|zabka|einkauf|food|quick|oakberry|cecemel|boisson/i]];
+      const cm=new Map();ex.forEach(x=>{const c=(CAT.find(([,r])=>r.test(x.title||''))||['Sonstiges'])[0];cm.set(c,(cm.get(c)||0)+x.amount)});
+      const cr=[...cm.entries()].filter(([c])=>c!=='Sonstiges').sort((a,b)=>b[1]-a[1]).slice(0,4);
+      if(cr.length>=3)S.push({c:'wd',h:`<span class="k">Wohin das Geld ging</span><div class="wrr">${cr.map(([c,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${c}</span><span class="c">${Math.round(v/sum*100)} %</span></div>`).join('')}</div><p><small>Grob nach den Titeln der Ausgaben sortiert.</small></p>`})}}
+  /* Escape Rooms */
+  const er=T.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online));
+  if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
+    const ta=[...an.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],dl=x=>+x.slice(8)+'. '+MON[+x.slice(5,7)-1];
+    S.push({c:'',h:`<span class="k">Escape Rooms</span><span class="n">${er.length}</span><span class="l">${er.length===1?'Raum':'Räume'}</span><p>${ed.length===1?`Alle am <b>${dl(ed[0])}</b>`:`An <b>${ed.length} Tagen</b>`}${ta&&(ta[1]>1||an.size===1)?`, ${an.size===1?'alle':'am häufigsten'} bei <b>${esc(ta[0])}</b>`:''}.</p><div class="wrl">${er.slice(0,6).map(x=>`<span>${esc(x.raum||'?')}</span>`).join('')}${er.length>6?`<span>+ ${er.length-6} weitere</span>`:''}</div>`})}
   /* Mitreisende */
   if(mates.size){const top=[...mates.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,6);
     S.push({c:'wd',h:`<span class="k">${who==='alle'?'Am häufigsten dabei':'Am häufigsten mit dabei'}</span><div class="wrr">${top.map(([n,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div><p>${mates.size>6?`Insgesamt ${mates.size} Leute dabei.`:''}</p>`})}
@@ -3656,6 +3664,8 @@ const wrSlides=(y,who)=>{
   const hl=[],first=T[0],long=T.slice().sort((a,b)=>sDays(b)-sDays(a))[0],tp=[...parks.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],bm=Math.max(...mon);
   hl.push(['Los ging’s',first.title,sDate(first)]);
   if(sDays(long)>1)hl.push(['Längste Tour',long.title,sDays(long)+' Tage · '+sDate(long)]);
+  const lk=T.slice().sort((a,b)=>(b.km||0)-(a.km||0))[0];if(lk&&lk.km>0&&T.length>1)hl.push(['Weiteste Anfahrt',lk.title,'ca. '+nf(lk.km)+' km']);
+  const mp=T.slice().sort((a,b)=>(b.parks||[]).length-(a.parks||[]).length)[0];if(mp&&(mp.parks||[]).length>2)hl.push(['Meiste Orte an einer Tour',mp.title,mp.parks.length+' Orte']);
   if(tp&&tp[1]>1)hl.push(['Lieblingspark',tp[0],tp[1]+' Touren']);
   if(bm>1)hl.push(['Stärkster Monat',MON[mon.indexOf(bm)],bm+' Touren']);
   S.push({c:'',h:`<span class="k">Highlights</span><div class="wrr">${hl.map(([k,t,s])=>`<div><span class="t"><small style="margin:0 0 2px">${k}</small>${esc(t)}<small>${esc(s)}</small></span></div>`).join('')}</div>`});
@@ -3664,7 +3674,7 @@ const wrSlides=(y,who)=>{
     S.push({c:'wa',h:`<span class="n" style="font-size:clamp(120px,46vw,200px);letter-spacing:0;line-height:1">:(</span><p>2026 war kein einziger registrierter App-Nutzer bei den Toverland Halloween Nights.</p>`});
   /* Zusammenfassung */
   const fp=tp&&tp[1]>1?tp:null;
-  S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div></div>`+
+  S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Hotelnächte</span></div>`:''}${cs?`<div><b>${nf(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}</div>`+
     `${fp?`<p>Lieblingspark <b>${esc(fp[0])}</b></p>`:''}<button type="button" class="btn" data-wrx>Fertig</button>`});
   return S;
 };
