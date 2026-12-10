@@ -3625,7 +3625,7 @@ const wrOn=()=>WRAPPED_AN&&(isAdm()||WRAPPED_ALLE),wrPopOn=()=>wrOn()&&(isAdm()|
 const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const wrGen=n=>/[sßxz]$/i.test(n)?n+'’':n+'s';
 const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein Jahr'}:{a:wrGen(w),s:wrGen(w)+' Jahr'};
-const nf=n=>Math.round(n).toLocaleString('de-DE');
+const nf=n=>Math.round(n).toLocaleString('de-DE'),nfc=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
 let WRC=null;
 const wrCost=async()=>{if(WRC)return;const ids=[...new Set((STATS||[]).map(t=>t.data&&t.data.trip).filter(Boolean))];const rs=await Promise.all(ids.map(id=>sb.rpc('expense_list',{t:id}).then(r=>r.error?null:(r.data||[]).map(x=>({...x,trip_id:id})),()=>null)));if(rs.some(r=>!r))return;WRC=rs.flat()};
 const wrErde=r=>r>=1.05?`Das ist <b>${r.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:r>=.95?'Fast <b>einmal</b> um die Erde.':`Rund <b>${r<.05?'ein kleines Stück':r<.15?'ein Zehntel':r<.23?'ein Fünftel':r<.3?'ein Viertel':r<.36?'ein Drittel':r<.45?'mehr als ein Drittel':r<.55?'die Hälfte':r<.7?'mehr als die Hälfte':'drei Viertel'}</b> der Strecke um die Erde.`;
@@ -3679,7 +3679,7 @@ const wrSlides=(y,who,src,cst)=>{
     if(tc.length){const ex=tc.flatMap(o=>o.ex),sum=ex.reduce((n,x)=>n+x.amount,0);cs=sum/100;cn=ex.length;
       const tour=o=>o.ex.reduce((n,x)=>n+x.amount,0),days0=tc.reduce((n,o)=>n+sDays(o.t),0),top=tc.slice().sort((a,b)=>tour(b)-tour(a))[0],
         heads=tc.filter(o=>(o.t.companions||[]).length),ph=heads.length?heads.reduce((n,o)=>n+tour(o)/o.t.companions.length,0)/heads.length/100:0;cd=days0;
-      const ch=`<span class="k">RichterSplit</span><span class="n m">${nf(cs)} €</span><span class="l">Ausgaben erfasst</span><p><b>${cn} Ausgaben</b> auf <b>${tc.length} ${tc.length===1?'Tour':'Touren'}</b>.</p><p>Im Schnitt <b>${nf(cs/tc.length)} €</b> pro Tour${ph?` und <b>${nf(ph)} €</b> pro Kopf`:''}, <b>${nf(cs/days0)} €</b> pro Tag.</p>${tc.length>1?`<p>Teuerste Tour: <b>${esc(top.t.title)}</b> mit ${nf(tour(top)/100)} €.</p>`:''}<p><small>Fremdwährung in Euro umgerechnet.</small></p>`;
+      const ch=`<span class="k">RichterSplit</span><span class="n m">${nfc(cs)} €</span><span class="l">Ausgaben erfasst</span><p><b>${cn} Ausgaben</b> auf <b>${tc.length} ${tc.length===1?'Tour':'Touren'}</b>.</p><p>Im Schnitt <b>${nf(cs/tc.length)} €</b> pro Tour${ph?` und <b>${nf(ph)} €</b> pro Kopf`:''}, <b>${nf(cs/days0)} €</b> pro Tag.</p>${tc.length>1?`<p>Teuerste Tour: <b>${esc(top.t.title)}</b> mit ${nf(tour(top)/100)} €.</p>`:''}<p><small>Fremdwährung in Euro umgerechnet.</small></p>`;
       /* Wohin das Geld ging, grob nach Titeln */
       const CAT=[['Anreise',/park(en|ing)|maut|péage|peage|ryanair|flug|zug|rental|miet|tank|lade|tesla|enbw|electra|volladen|strom/i],['Hotels',/hotel|campanile|b&b|deutscher hof|motel|sleep inn|unterkunft|airbnb/i],['Essen & Trinken',/essen|pizza|bier|getränk|cola|shake|frühstück|waffel|lidl|penny|biedronka|zabka|einkauf|quick|oakberry|cecemel|boisson|slow food|pfand|food/i],['Eintritte & Parks',/ticket|eintritt|pass|pässe|toverland|duinrell|dreamlabs|plöhn|steffenhagen|bocksberg|winnoland|sandmeer|jardin|hossoland|majaland|aquapark|mandoria|alpin|zipline|maintower|toboggan|luge|paradis|formula|spinning|leuchtturm|infinity|avangers|time mashine|lunapark|rutschen|breakdance|invadr|othal|asterix/i]];
       const cm=new Map();ex.forEach(x=>{const c=(CAT.find(([,r])=>r.test(x.title||''))||['Sonstiges'])[0];cm.set(c,(cm.get(c)||0)+x.amount)});
@@ -3698,7 +3698,7 @@ const wrSlides=(y,who,src,cst)=>{
   S.push({c:'',h:`<span class="k">Alle Touren</span><div class="wrr">${T.map(t=>`<div><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div>`});
   /* Zusammenfassung */
   const fp=tp&&tp[1]>1?tp:null;
-  S.push({c:'wa',h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Hotelnächte</span></div>`:''}${cs?`<div><b>${nf(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}${lcnt>2?`<div><b>${lcnt}</b><span>Ladestopps (ca.)</span></div>`:''}</div>`+
+  S.push({c:'wa',h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Hotelnächte</span></div>`:''}${cs?`<div><b>${nfc(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}${lcnt>2?`<div><b>${lcnt}</b><span>Ladestopps (ca.)</span></div>`:''}</div>`+
     `${fp?`<p>Lieblingspark <b>${esc(fp[0])}</b></p>`:''}`});
   /* Spaßfolie: Toverland Halloween Nights 2026 (nur wenn wirklich niemand dort war) */
   if(y==='2026'&&!(ST||[]).some(t=>t.start_date>='2026-10-01'&&t.start_date<='2026-11-08'&&(t.parks||[]).includes('Toverland')))
@@ -3745,7 +3745,7 @@ const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped
   const P=wrMix(y,ts,nm);let A=wrSlides(y,'alle',ts,d.costs).filter((x,k,arr)=>k===arr.length-1||/^<span class="k">(RichterSplit|RichterTours Wrapped \d)/.test(x.h)||/^<span class="n"[^>]*>:\(/.test(x.h));
   /* eigener Anteil an den Ausgaben (nur der eigene Betrag, Feld „mine“ aus wrapped_data, SQL 14) */
   const trips=new Set(ts.filter(t=>!(t.data&&t.data.skip)&&t.start_date.startsWith(y)&&t.data&&t.data.trip).map(t=>t.data.trip)),cx=(d.costs||[]).filter(c=>c.kind==='ausgabe'&&trips.has(c.trip_id));
-  if(cx.length&&cx.every(c=>c.mine!=null)){const my=cx.reduce((n,c)=>n+(+c.mine||0),0)/100,k=A.findIndex(x=>/^<span class="k">RichterSplit/.test(x.h));if(k>=0&&my>0)A[k]={...A[k],h:A[k].h+`<p>Dein Anteil: <b class="cu">${nf(my)}</b> €</p>`}}
+  if(cx.length&&cx.every(c=>c.mine!=null)){const my=cx.reduce((n,c)=>n+(+c.mine||0),0)/100,k=A.findIndex(x=>/^<span class="k">RichterSplit/.test(x.h));if(k>=0&&my>0)A[k]={...A[k],h:A[k].h+`<p>Dein Anteil: <b class="cu">${nfc(my)}</b> €</p>`}}
   let S;const sm=A.filter(x=>/^<span class="n"[^>]*>:\(/.test(x.h));A=A.filter(x=>!sm.includes(x));
   if(P.sum){const last=A.pop(),rest=A.filter(x=>!/^<span class="k">RichterTours Wrapped \d/.test(x.h));S=P.concat(rest,[P.sum],sm,[last])}else{const last=A.pop();S=P.concat(A,sm,[last])}
   const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
