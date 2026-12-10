@@ -684,13 +684,7 @@ body.ptron main{overscroll-behavior-y:contain}
 .wrp i.on{opacity:1;background:color-mix(in srgb,currentColor 25%,transparent)}
 .wrp i.on b{position:absolute;inset:0 auto 0 0;width:100%;background:currentColor;animation:wrp 6.5s linear forwards}
 .wr.hold .wrp i.on b{animation-play-state:paused}
-.wr.wt::after{content:"";position:absolute;inset:0;background:var(--ink);transform:translateY(100%);animation:wrw 1s cubic-bezier(.7,0,.3,1) forwards;pointer-events:none}
-@keyframes wrw{0%{transform:translateY(100%)}45%{transform:translateY(0)}100%{transform:translateY(-100%)}}
-.wrs .wtn{display:flex;flex-wrap:wrap}.wrs .wtn i{font-style:normal;display:inline-block;opacity:0;transform:translateY(.5em);filter:blur(8px);animation:wrl .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.7s + var(--i)*70ms)}
-.wrs .wtl{opacity:0;animation:wrf .6s ease forwards;animation-delay:1.5s}
-.wrs .wtk{opacity:0;animation:wrf .6s ease forwards;animation-delay:.6s}
-@keyframes wrl{to{opacity:1;transform:none;filter:none}}@keyframes wrf{to{opacity:.9}}
-@media(prefers-reduced-motion:reduce){.wr.wt::after{display:none}.wrs .wtn i,.wrs .wtl,.wrs .wtk{animation:none;opacity:1;transform:none;filter:none}}
+.wrs .wrdu{margin-top:2px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 28%,transparent);font-size:16px;opacity:1}
 @keyframes wrp{from{width:0}}
 .wrx{border:0;background:none;color:inherit;width:36px;height:36px;display:grid;place-content:center;cursor:pointer;margin-right:-8px}
 .wrx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -3622,13 +3616,13 @@ const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein J
 const nf=n=>Math.round(n).toLocaleString('de-DE');
 let WRC=null;
 const wrCost=async()=>{if(WRC)return;const ids=[...new Set((STATS||[]).map(t=>t.data&&t.data.trip).filter(Boolean))];const rs=await Promise.all(ids.map(id=>sb.rpc('expense_list',{t:id}).then(r=>r.error?null:(r.data||[]).map(x=>({...x,trip_id:id})),()=>null)));if(rs.some(r=>!r))return;WRC=rs.flat()};
-const wrSlides=(y,who,src,cst)=>{
+const wrSlides=(y,who,src,cst,me)=>{
   const ST=src||STATS,CO=cst||WRC;
   const ok=t=>!(t.data&&t.data.skip)&&(who==='alle'||(t.companions||[]).includes(who));
   const all=(ST||[]).filter(ok),T=all.filter(t=>t.start_date.startsWith(y)),prev=all.filter(t=>t.start_date<y+'-01-01');
   const W=wrWho(who),S=[];
   const now=new Date(),cur=+y===now.getFullYear();
-  S.push({c:'wa',h:`<span class="k">RichterTours Wrapped</span><span class="n">${y}</span><span class="l">${W.s} unterwegs.</span>${cur?`<p>Stand: ${now.getDate()}. ${MON[now.getMonth()]}</p>`:''}`});
+  S.push({c:'wa',h:`<span class="k">RichterTours Wrapped</span><span class="n">${y}</span><span class="l">${W.s} unterwegs.</span>${cur?`<p>Stand: ${now.getDate()}. ${MON[now.getMonth()]}</p>`:''}${me?`<p>Hallo ${esc(me)}, deine Zahlen stehen jeweils darunter.</p>`:''}`});
   if(!T.length){S.push({c:'',h:`<span class="l">${y} gab es keine Touren${who==='alle'?'':' mit '+esc(who)}.</span>`});return S}
   const pv=new Set(prev.flatMap(t=>t.parks||[])),cv=new Set(prev.flatMap(t=>t.countries||[]));
   const parks=new Map(),lands=new Map(),mates=new Map(),mon=Array(12).fill(0);let days=0,km=0;
@@ -3636,12 +3630,16 @@ const wrSlides=(y,who,src,cst)=>{
     new Set(t.parks||[]).forEach(p=>parks.set(p,(parks.get(p)||0)+1));
     new Set(t.countries||[]).forEach(c=>lands.set(c,(lands.get(c)||0)+1));
     (t.companions||[]).forEach(n=>{if(n!==who&&!(isMe(n)&&(who==='alle'||isMe(who))))mates.set(n,(mates.get(n)||0)+1)})});
+  /* „Davon du“: persönliche Zeile unter den Gesamtzahlen (nur wenn me gesetzt) */
+  const Tm=me?T.filter(t=>(t.companions||[]).includes(me)):[],add=x=>{if(me&&x&&S.length)S[S.length-1].h+=`<p class="wrdu">${x}</p>`};
+  const mDays=Tm.reduce((n,t)=>n+sDays(t),0),mKm=Tm.reduce((n,t)=>n+(t.km||0),0),mP=new Set(Tm.flatMap(t=>t.parks||[])),mL=new Set(Tm.flatMap(t=>t.countries||[]));
   /* Touren */
   const per=new Map();all.forEach(t=>{const k=t.start_date.slice(0,4);per.set(k,(per.get(k)||0)+1)});
   const ly=per.get(String(+y-1))||0,best=Math.max(...per.values()),d=T.length-ly;
   const cmp=per.size>1&&T.length===best&&[...per.values()].filter(v=>v===best).length===1?'<b>Rekordjahr.</b> So viele Touren gab es noch nie.'
     :ly?(d>0?`${d} mehr als ${+y-1}.`:d<0?`${-d} weniger als ${+y-1}.`:`Genauso viele wie ${+y-1}.`):'';
   S.push({c:'',h:`<span class="n">${T.length}</span><span class="l">${T.length===1?'Tour':'Touren'}</span><p><b>${nf(days)} ${days===1?'Tag':'Tage'}</b> unterwegs. ${cmp}</p>`});
+  add(`<b>Davon du:</b> ${Tm.length} von ${T.length} ${T.length===1?'Tour':'Touren'}, ${nf(mDays)} von ${nf(days)} Tagen.`);
   /* Orte + Länder */
   const ls=[...lands.entries()].sort((a,b)=>b[1]-a[1]||cName(a[0]).localeCompare(cName(b[0]))),lnw=ls.filter(([c])=>!cv.has(c)).length,
     lh=ls.length?`<p>In <b>${ls.length} ${ls.length===1?'Land':'Ländern'}</b>${lnw&&prev.length?`, <b>${lnw}</b> ${lnw===1?'davon neu':'davon neu'}`:''}:</p><div class="wrl">${ls.map(([c])=>`<span>${esc(cName(c))}${!cv.has(c)&&prev.length?'<em>neu</em>':''}</span>`).join('')}</div>`:'';
@@ -3649,12 +3647,14 @@ const wrSlides=(y,who,src,cst)=>{
     S.push({c:'wd',h:`<span class="n">${parks.size}</span><span class="l">${parks.size===1?'Ort':'Orte'}</span><p>Parks, Kirmessen und Bäder.</p>`+
       (y==='2026'&&who==='alle'?`<p>Highlights:</p><div class="wrl">${['Parc Astérix','Mandoria','Aquapark Reda','Hossoland','Dream Labs','FKF Convention','Freizeitpark Plohn','Dresden'].map(p=>`<span>${p}</span>`).join('')}</div>`:nw.length?`<p><b>${nw.length===parks.size&&!pv.size?'Alle':nw.length}</b> davon zum ersten Mal:</p><div class="wrl">${sh.map(p=>`<span>${esc(p)}</span>`).join('')}${nw.length>sh.length?`<span>+ ${nw.length-sh.length} weitere</span>`:''}</div>`:'<p>Alles alte Bekannte, kein Park war neu.</p>')+lh})}
   else if(ls.length)S.push({c:'',h:`<span class="n">${ls.length}</span><span class="l">${ls.length===1?'Land':'Länder'}</span><div class="wrl">${ls.map(([c])=>`<span>${esc(cName(c))}</span>`).join('')}</div>`});
+  if(parks.size||ls.length)add(`<b>Davon du:</b> ${mP.size} ${mP.size===1?'Ort':'Orte'} in ${mL.size} ${mL.size===1?'Land':'Ländern'}.`);
   /* Strecke */
   const nokm=T.filter(t=>!t.km&&(t.parks||[]).length).length,fl=T.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0),tot=km+fkm;
   if(tot){const e=tot/40075;
     S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m">ca. ${nf(km)}</span><span class="l">Kilometer auf der Straße</span><p><small>Inklusive Anfahrten, grob gerechnet.</small></p>`+
       (fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:'')+
       (nokm?`<p><small>Bei ${nokm===1?'1 Tour':nokm+' Touren'} fehlen die Kilometer, der echte Wert ist höher.</small></p>`:'')+`<p>${e>=1?`Zusammen <b>${e.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Zusammen <b>${Math.round(e*100)} %</b> einmal um die Erde.`}</p>`})}
+  if(tot)add(`<b>Davon du:</b> ca. ${nf(mKm)} km Straße${fl.length?`, ${Tm.flatMap(t=>(t.data&&t.data.flights)||[]).length} von ${fl.length} Flügen`:''}.`);
   /* CO2: E-Auto (70 g/km) bzw. Hybrid (120 g/km) gegen Durchschnitts-Verbrenner (165 g/km), nur 2026 */
   let lcnt=0;
   if(y==='2026'){const hy=T.filter(t=>t.km&&t.data&&t.data.antrieb==='hybrid'),ev=T.filter(t=>t.km&&!(t.data&&t.data.antrieb==='hybrid')),
@@ -3666,6 +3666,7 @@ const wrSlides=(y,who,src,cst)=>{
   const hn=[...hm.values()].reduce((n,v)=>n+v,0);
   if(hn){const hr=[...hm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
     S.push({c:'wd',h:`<span class="k">Hotels</span><span class="n">${hn}</span><span class="l">${hn===1?'Hotelnacht':'Hotelnächte'}</span><p>In <b>${hr.length} ${hr.length===1?'Hotel':'Hotels'}</b>${hc.size>1?` in <b>${hc.size} Ländern</b>`:''}.</p><div class="wrl">${hr.map(([n,v])=>`<span>${esc(n)} · ${v} ${v===1?'Nacht':'Nächte'}</span>`).join('')}</div>`})}
+  if(hn)add(`<b>Davon du:</b> ${Tm.reduce((n,t)=>n+((t.data&&t.data.hotels)||[]).reduce((m,x)=>m+(+x.nights||0),0),0)} von ${hn} ${hn===1?'Nacht':'Nächten'}.`);
   /* Kosten (RichterSplit): nur Summen pro Tour/gesamt und Kategorien, nie pro Person */
   let cs=0,cn=0,cd=0;
   if(who==='alle'&&CO){const tc=T.filter(t=>t.data&&t.data.trip).map(t=>({t,ex:CO.filter(x=>x.kind==='ausgabe'&&x.trip_id===t.data.trip)})).filter(o=>o.ex.length);
@@ -3686,6 +3687,7 @@ const wrSlides=(y,who,src,cst)=>{
   if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
     const ta=[...an.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],dl=x=>+x.slice(8)+'. '+MON[+x.slice(5,7)-1];
     S.push({c:'',h:`<span class="k">Escape Rooms</span><span class="n">${er.length}</span><span class="l">${er.length===1?'Raum':'Räume'}</span><p>${ed.length===1?`Alle am <b>${dl(ed[0])}</b>`:`An <b>${ed.length} Tagen</b>`}${ta&&(ta[1]>1||an.size===1)?`, ${an.size===1?'alle':'am häufigsten'} bei <b>${esc(ta[0])}</b>`:''}.</p><div class="wrl">${er.slice(0,6).map(x=>`<span>${esc(x.raum||'?')}</span>`).join('')}${er.length>6?`<span>+ ${er.length-6} weitere</span>`:''}</div>`})}
+  if(er.length)add(`<b>Davon du:</b> ${Tm.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online)).length} von ${er.length} ${er.length===1?'Raum':'Räumen'}.`);
   /* Alle Touren */
   const tp=[...parks.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
   S.push({c:'',h:`<span class="k">Alle Touren</span><div class="wrr">${T.map(t=>`<div><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div>`});
@@ -3704,8 +3706,7 @@ const wrSlides=(y,who,src,cst)=>{
 const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped_data');if(r.error)throw r.error;d=r.data}catch(e){toast('Wrapped-Daten nicht verfügbar (SQL 13 fehlt?)');return}
   if(!d||!d.tours){toast('Keine Daten');return}
   const ts=d.tours,nm=(ts.flatMap(t=>t.companions||[]).find(isMe))||(ME&&ME.name)||'';
-  const A=wrSlides(y,'alle',ts,d.costs),B=nm?wrSlides(y,nm,ts,d.costs):[];
-  let S=A;if(B.length){const ha=new Set(A.map(s=>s.h));const tr={c:'wa wt',h:`<span class="k wtk">Teil 2</span><span class="n m wtn" aria-label="${esc(nm)}">${[...nm].map((c,k)=>`<i style="--i:${k}" aria-hidden="true">${esc(c)}</i>`).join('')}</span><span class="l wtl">Dein Jahr ${y}</span>`};S=A.slice(0,-1).concat([tr],B.slice(1).filter(s=>!ha.has(s.h)))}
+  const S=wrSlides(y,'alle',ts,d.costs,nm||null);
   const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
   wrStart(el,S)};
 const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
