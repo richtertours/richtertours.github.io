@@ -3708,6 +3708,7 @@ const wrPersonal=(y,ts,nm)=>{
   const days=Tm.reduce((n,t)=>n+sDays(t),0),km=Tm.reduce((n,t)=>n+(t.km||0),0),pc=new Map(),lands=[...new Set(Tm.flatMap(t=>t.countries||[]))];
   Tm.forEach(t=>new Set(t.parks||[]).forEach(q=>pc.set(q,(pc.get(q)||0)+1)));
   S.push({c:'',h:`<span class="n">${Tm.length}</span><span class="l">${Tm.length===1?'Tour':'Touren'}</span><p><b>${nf(days)} ${days===1?'Tag':'Tage'}</b> warst du unterwegs.</p>`});
+  S.push({c:'wd',h:`<span class="k">Deine Touren</span><div class="wrr">${Tm.map(t=>`<div><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div>`});
   const fav=[...pc.entries()].sort((x,z)=>z[1]-x[1]||x[0].localeCompare(z[0]))[0];
   if(pc.size)S.push({c:'wd',h:`<span class="n">${pc.size}</span><span class="l">${pc.size===1?'Ort':'Orte'}</span>${fav&&fav[1]>1?`<p>Dein Lieblingsort: <b>${esc(fav[0])}</b>, ${fav[1]}-mal dabei.</p>`:''}`});
   if(lands.length)S.push({c:'',h:`<span class="n">${lands.length}</span><span class="l">${lands.length===1?'Land':'Länder'}</span><div class="wrl">${lands.map(c=>`<span>${esc(cName(c))}</span>`).join('')}</div>`});
@@ -3728,7 +3729,7 @@ const wrPersonal=(y,ts,nm)=>{
 const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped_data');if(r.error)throw r.error;d=r.data}catch(e){toast('Wrapped-Daten nicht verfügbar (SQL 13 fehlt?)');return}
   if(!d||!d.tours){toast('Keine Daten');return}
   const ts=d.tours,nm=(ts.flatMap(t=>t.companions||[]).find(isMe))||(ME&&ME.name)||'';
-  const P=wrPersonal(y,ts,nm),A=wrSlides(y,'alle',ts,d.costs).filter((x,k)=>k>0&&!/^<span class="k">(Strecke|CO₂|Hotels)</.test(x.h)&&!/^<span class="n">\d+<\/span><span class="l">Tour(en)?<\/span>/.test(x.h));
+  const P=wrPersonal(y,ts,nm),allMine=ts.filter(t=>!(t.data&&t.data.skip)&&t.start_date.startsWith(y)).every(t=>(t.companions||[]).includes(nm)),A=wrSlides(y,'alle',ts,d.costs).filter((x,k)=>k>0&&!/^<span class="k">(Strecke|CO₂|Hotels)</.test(x.h)&&!/^<span class="n">\d+<\/span><span class="l">Tour(en)?<\/span>/.test(x.h)&&!(allMine&&/^<span class="k">Alle Touren</.test(x.h)));
   const S=P.concat([{c:'wd',h:`<span class="k">Und jetzt</span><span class="l">Unser Jahr.</span>`}],A);
   const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
   wrStart(el,S)};
