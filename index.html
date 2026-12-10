@@ -684,6 +684,13 @@ body.ptron main{overscroll-behavior-y:contain}
 .wrp i.on{opacity:1;background:color-mix(in srgb,currentColor 25%,transparent)}
 .wrp i.on b{position:absolute;inset:0 auto 0 0;width:100%;background:currentColor;animation:wrp 6.5s linear forwards}
 .wr.hold .wrp i.on b{animation-play-state:paused}
+.wr.wt::after{content:"";position:absolute;inset:0;background:var(--ink);transform:translateY(100%);animation:wrw 1s cubic-bezier(.7,0,.3,1) forwards;pointer-events:none}
+@keyframes wrw{0%{transform:translateY(100%)}45%{transform:translateY(0)}100%{transform:translateY(-100%)}}
+.wrs .wtn{display:flex;flex-wrap:wrap}.wrs .wtn i{font-style:normal;display:inline-block;opacity:0;transform:translateY(.5em);filter:blur(8px);animation:wrl .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.7s + var(--i)*70ms)}
+.wrs .wtl{opacity:0;animation:wrf .6s ease forwards;animation-delay:1.5s}
+.wrs .wtk{opacity:0;animation:wrf .6s ease forwards;animation-delay:.6s}
+@keyframes wrl{to{opacity:1;transform:none;filter:none}}@keyframes wrf{to{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.wr.wt::after{display:none}.wrs .wtn i,.wrs .wtl,.wrs .wtk{animation:none;opacity:1;transform:none;filter:none}}
 @keyframes wrp{from{width:0}}
 .wrx{border:0;background:none;color:inherit;width:36px;height:36px;display:grid;place-content:center;cursor:pointer;margin-right:-8px}
 .wrx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -3679,9 +3686,6 @@ const wrSlides=(y,who,src,cst)=>{
   if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
     const ta=[...an.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],dl=x=>+x.slice(8)+'. '+MON[+x.slice(5,7)-1];
     S.push({c:'',h:`<span class="k">Escape Rooms</span><span class="n">${er.length}</span><span class="l">${er.length===1?'Raum':'Räume'}</span><p>${ed.length===1?`Alle am <b>${dl(ed[0])}</b>`:`An <b>${ed.length} Tagen</b>`}${ta&&(ta[1]>1||an.size===1)?`, ${an.size===1?'alle':'am häufigsten'} bei <b>${esc(ta[0])}</b>`:''}.</p><div class="wrl">${er.slice(0,6).map(x=>`<span>${esc(x.raum||'?')}</span>`).join('')}${er.length>6?`<span>+ ${er.length-6} weitere</span>`:''}</div>`})}
-  /* Mitreisende */
-  if(mates.size){const top=[...mates.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,6);
-    S.push({c:'wd',h:`<span class="k">${who==='alle'?'Am häufigsten dabei':'Am häufigsten mit dabei'}</span><div class="wrr">${top.map(([n,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div><p>${mates.size>6?`Insgesamt ${mates.size} Leute dabei.`:''}</p>`})}
   /* Alle Touren */
   const tp=[...parks.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
   S.push({c:'',h:`<span class="k">Alle Touren</span><div class="wrr">${T.map(t=>`<div><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div>`});
@@ -3701,7 +3705,7 @@ const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped
   if(!d||!d.tours){toast('Keine Daten');return}
   const ts=d.tours,nm=(ts.flatMap(t=>t.companions||[]).find(isMe))||(ME&&ME.name)||'';
   const A=wrSlides(y,'alle',ts,d.costs),B=nm?wrSlides(y,nm,ts,d.costs):[];
-  let S=A;if(B.length){const ha=new Set(A.map(s=>s.h));S=A.slice(0,-1).concat(B.filter(s=>!ha.has(s.h)))}
+  let S=A;if(B.length){const ha=new Set(A.map(s=>s.h));const tr={c:'wa wt',h:`<span class="k wtk">Teil 2</span><span class="n m wtn" aria-label="${esc(nm)}">${[...nm].map((c,k)=>`<i style="--i:${k}" aria-hidden="true">${esc(c)}</i>`).join('')}</span><span class="l wtl">Dein Jahr ${y}</span>`};S=A.slice(0,-1).concat([tr],B.slice(1).filter(s=>!ha.has(s.h)))}
   const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
   wrStart(el,S)};
 const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
