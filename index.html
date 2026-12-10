@@ -3608,7 +3608,7 @@ $('sbody').addEventListener('click',async e=>{
   catch(x){b.disabled=false;toast('Speichern hat nicht geklappt')}
 });
 /* ===== RichterTours Wrapped: Jahresrückblick als Story (Daten aus stat_tours) ===== */
-let WR=null;const WRAPPED_AN=true,WR_YEAR='2026',WRAPPED_ALLE=false,WRAPPED_POP_ALLE=false;
+let WR=null;const WRAPPED_AN=true,WR_YEAR='2026',WRAPPED_ALLE=true,WRAPPED_POP_ALLE=true;
 const wrOn=()=>WRAPPED_AN&&(isAdm()||WRAPPED_ALLE),wrPopOn=()=>wrOn()&&(isAdm()||WRAPPED_POP_ALLE);
 const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const wrGen=n=>/[sßxz]$/i.test(n)?n+'’':n+'s';
