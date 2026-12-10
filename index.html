@@ -1408,6 +1408,40 @@ document.addEventListener('click',async e=>{
   try{await rideSet(b.dataset.rundo,null,true);toast('Zurückgesetzt');renderBento()}
   catch(err){b.disabled=false;toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
 });
+/* „Ich sitze im Zug“ (Janek 10.12.2026, erst nur Admin): Zug-Punkt im Ablauf (RE9 ab …, ICE 643 ab …). Tippen = die Gruppe sieht es, Mitreisende bekommen einen Hinweis.
+   data.zug={"<datum>|<zeit>|<Titel>":{"<Name>":{at:ISO}}}. Speichern + Push über die push-Aktion „zug“. */
+const ZUG_ALLE=false;const zugOn=()=>ZUG_ALLE||isAdm();
+const isZugIt=it=>/^(?:ICE|IC|EC|RE|RB|IRE|RJX?|FEX|S)\s?\d*\s+ab\s/i.test(String(it&&it[1]||''));
+const zugKey=(d,it)=>d.d+'|'+(it[0]||'')+'|'+it[1];
+const zugDay=t=>{if(!zugOn()||!t||!t.days)return null;const dk=dayKey(Date.now());return t.days.find(d=>d.d===dk&&d.it.some(isZugIt))||null};
+const zugHTML=(t,nu)=>{
+  if(!zugOn()||!ME||!ME.name||!t)return '';
+  const dd=zugDay(t);if(!dd)return '';
+  const now=Date.now();let h='';
+  dd.it.filter(isZugIt).forEach(it=>{
+    const z=(t.zug||{})[zugKey(dd,it)]||{},te=at(dd.d,/^\d\d:\d\d$/.test(it[0]||'')?it[0]:'00:00').getTime();
+    const ents=Object.entries(z).filter(([n,v])=>v&&now-Date.parse(v.at)<6*36e5);
+    const mine=ents.find(([n])=>isMe(n));
+    ents.filter(([n])=>!isMe(n)).forEach(([n,v])=>{h+=`<div class="rlos"><i></i>${esc(n)} sitzt im Zug · ${esc(it[1])} seit ${hmT(hmOf(v.at))}</div>`});
+    if(mine)h+=`<div class="rlos"><i></i>Du sitzt im Zug · ${esc(it[1])} seit ${hmT(hmOf(mine[1].at))}<button type="button" class="rundo" data-zundo="${esc(zugKey(dd,it))}">Zurücksetzen</button></div>`;
+    else if(forMe(it)&&nu&&nu.it===it&&now>=te-45*6e4){const o=zugOthers(t,it);
+      h+=`<button type="button" class="navbtn rbtn" data-zug="${esc(zugKey(dd,it))}"><svg viewBox="0 0 24 24"><path d="M6 17V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v9M6 12h12M8 20l1.5-3M16 20l-1.5-3M6 17h12"/></svg>Ich sitze im Zug</button><p class="rhint">${o.length?esc(andJoin(o))+' '+(o.length===1?'bekommt':'bekommen')+' Bescheid':'Die Gruppe sieht es'}</p>`}
+  });
+  return h;
+};
+const zugOthers=(t,it)=>String(it[4]||'').split(/\s*,\s*/).map(x=>x.trim()).filter(x=>x&&!isMe(x));
+const zugSet=async(k,undo)=>{
+  const r=await pushFn({action:'zug',trip_id:T.id,k,...(undo?{undo:true}:{})});
+  if(!r||!r.ok)throw 0;
+  T.zug=r.zug||{};const tt=TRIPS.find(y=>y.id===T.id);if(tt)tt.zug=T.zug;return r;
+};
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-zug],[data-zundo]');if(!b||!T||!$('bento').contains(b))return;
+  const un=b.dataset.zundo!=null;b.disabled=true;
+  try{await zugSet(un?b.dataset.zundo:b.dataset.zug,un);try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
+    toast(un?'Zurückgesetzt':'Die Gruppe sieht jetzt, dass du im Zug sitzt.');renderBento()}
+  catch(err){b.disabled=false;toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
+});
 /* Kurzstatus im Park (Janek 3.12.2026, erst nur für Janek/Admins): „Stehe bei Kondaa an, ca. 25 Min“. Die anderen sehen es in „Als Nächstes für dich“.
    data.kst={"<Name>":{r:'Kondaa',w:25,at:ISO,bis:ISO}} bzw. {x:'Essen',...}. Läuft von selbst ab (Fahrt: Wartezeit + 15 Min, sonst 30 Min). Speichern über die push-Aktion „kst“, kein Push. */
 let KST_ALLE=true;const kstOn=()=>KST_ALLE||isAdm();
@@ -1447,11 +1481,11 @@ document.addEventListener('click',async e=>{
 });
 /* Im Park: Status der anderen jede Minute frisch holen (nur Reise-Daten, nur solange der Abschnitt zu sehen ist) */
 const kstPull=async()=>{
-  if(!sb||!T||!kstOn()||!$('v-reise').classList.contains('on')||!kstPark(T))return;
+  if(!sb||!T||!$('v-reise').classList.contains('on')||!((kstOn()&&kstPark(T))||zugDay(T)))return;
   try{const r=await sb.from('trips').select('data').eq('id',T.id).maybeSingle();if(r.error||!r.data)return;
-    const x=r.data.data||{},a=JSON.stringify([T.kst||{},T.los||{}]);T.kst=x.kst||{};T.los=x.los||{};
-    const tt=TRIPS.find(y=>y.id===T.id);if(tt){tt.kst=T.kst;tt.los=T.los}
-    if(JSON.stringify([T.kst,T.los])!==a)renderBento()}catch(e){}
+    const x=r.data.data||{},a=JSON.stringify([T.kst||{},T.los||{},T.zug||{}]);T.kst=x.kst||{};T.los=x.los||{};T.zug=x.zug||{};
+    const tt=TRIPS.find(y=>y.id===T.id);if(tt){tt.kst=T.kst;tt.los=T.los;tt.zug=T.zug}
+    if(JSON.stringify([T.kst,T.los,T.zug])!==a)renderBento()}catch(e){}
 };
 setInterval(()=>{if(document.visibilityState==='visible')kstPull()},6e4);
 /* ===== RichterSplit (Kosten teilen wie Tricount) =====
@@ -1806,7 +1840,7 @@ const bentoHTML=(T,n,cn)=>{
   const lk=[kostenOn()?{u:'#'+T.id+'-kosten',ic:'euro',k:KOSTEN_NAME,beta:1,v:'',s:costLine(T),keep:1}:null,tc&&!(kostenOn()&&tc.miss)?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
-  const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu))+kstHTML(T),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
+  const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu))+zugHTML(T,nu)+kstHTML(T),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
   const pack=hasPack(T)?btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
   const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'||x.keep?x:{...x,k:x.v,s:x.k})].filter(Boolean);
