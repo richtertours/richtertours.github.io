@@ -3533,7 +3533,8 @@ const renderStats=()=>{
   {const wy=SYEAR!=='alle'?SYEAR:years.find(y=>all.some(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)));
    /* Wrapped vorerst nur für Admin (Janek 2.12.2026), auch wenn die Statistik für alle freigeschaltet wird.
       Zurückgestellt (Janek 2.12.2026): WRAPPED_AN auf true setzen, um die Karte wieder zu zeigen. */
-   if(WRAPPED_AN&&isAdm()&&wy&&use.length+(SYEAR==='alle'?1:0)>0)h+=`<button type="button" class="swr" data-wr="${wy}"><span><b>Wrapped ${wy}</b><small>${wrWho(SWHO).s} als Story</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`}
+   if(WRAPPED_AN&&isAdm()&&wy&&use.length+(SYEAR==='alle'?1:0)>0)h+=`<button type="button" class="swr" data-wr="${wy}"><span><b>Wrapped ${wy}</b><small>${wrWho(SWHO).s} als Story</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`
+   if(WRAPPED_AN&&isAdm()&&wy)h+=`<button type="button" class="swr" data-wrm="${wy}"><span><b>Wrapped ${wy} für alle (Test)</b><small>Unser Jahr, dann Dein Jahr</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`}
   h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
   if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
     h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
@@ -3572,6 +3573,7 @@ const renderStats=()=>{
   const ow=document.querySelector('.sy.swho [aria-pressed=true]');if(ow&&SWHO!=='alle')ow.parentNode.scrollLeft=ow.offsetLeft-16;
 };
 $('sbody').addEventListener('click',async e=>{
+  {const wm=e.target.closest('[data-wrm]');if(wm&&isAdm()){wrMine(wm.dataset.wrm);return}}
   const wb=e.target.closest('[data-wr]');if(wb&&isAdm()){wrOpen(wb.dataset.wr,SWHO);return}
   const y=e.target.closest('[data-sy]');if(y){SYEAR=y.dataset.sy;SMISS=false;renderStats();return}
   const w=e.target.closest('[data-sw]');if(w){SWHO=w.dataset.sw;SMISS=false;renderStats();return}
@@ -3613,9 +3615,10 @@ const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein J
 const nf=n=>Math.round(n).toLocaleString('de-DE');
 let WRC=null;
 const wrCost=async()=>{if(WRC)return;const ids=[...new Set((STATS||[]).map(t=>t.data&&t.data.trip).filter(Boolean))];const rs=await Promise.all(ids.map(id=>sb.rpc('expense_list',{t:id}).then(r=>r.error?null:(r.data||[]).map(x=>({...x,trip_id:id})),()=>null)));if(rs.some(r=>!r))return;WRC=rs.flat()};
-const wrSlides=(y,who)=>{
+const wrSlides=(y,who,src,cst)=>{
+  const ST=src||STATS,CO=cst||WRC;
   const ok=t=>!(t.data&&t.data.skip)&&(who==='alle'||(t.companions||[]).includes(who));
-  const all=(STATS||[]).filter(ok),T=all.filter(t=>t.start_date.startsWith(y)),prev=all.filter(t=>t.start_date<y+'-01-01');
+  const all=(ST||[]).filter(ok),T=all.filter(t=>t.start_date.startsWith(y)),prev=all.filter(t=>t.start_date<y+'-01-01');
   const W=wrWho(who),S=[];
   const now=new Date(),cur=+y===now.getFullYear();
   S.push({c:'wa',h:`<span class="k">RichterTours Wrapped</span><span class="n">${y}</span><span class="l">${W.s} unterwegs.</span>${cur?`<p>Stand: ${now.getDate()}. ${MON[now.getMonth()]}</p>`:''}`});
@@ -3649,7 +3652,7 @@ const wrSlides=(y,who)=>{
   let lcnt=0;
   if(y==='2026'){const hy=T.filter(t=>t.km&&t.data&&t.data.antrieb==='hybrid'),ev=T.filter(t=>t.km&&!(t.data&&t.data.antrieb==='hybrid')),
       kh=hy.reduce((n,t)=>n+t.km,0),ke=ev.reduce((n,t)=>n+t.km,0),sv=(ke*(165-70)+kh*(165-120))/1000;
-    const lids=new Set(ev.map(t=>t.data&&t.data.trip).filter(Boolean)),lx=(who==='alle'&&WRC)?WRC.filter(x=>x.kind==='ausgabe'&&lids.has(x.trip_id)&&/lade|tesla|enbw|electra|volladen/i.test(x.title||'')):[],lsum=lx.reduce((n,x)=>n+x.amount,0)/100;lcnt=lx.length;
+    const lids=new Set(ev.map(t=>t.data&&t.data.trip).filter(Boolean)),lx=(who==='alle'&&CO)?CO.filter(x=>x.kind==='ausgabe'&&lids.has(x.trip_id)&&/lade|tesla|enbw|electra|volladen/i.test(x.title||'')):[],lsum=lx.reduce((n,x)=>n+x.amount,0)/100;lcnt=lx.length;
     if(sv>0)S.push({c:'wd',h:`<span class="k">CO₂</span><span class="n m">ca. ${nf(Math.round(sv/10)*10)} kg</span><span class="l">CO₂ gespart</span><p>Gegenüber einem durchschnittlichen Verbrenner auf <b>${nf(ke+kh)} km</b> Straße.</p>${lx.length>2?`<p><b>${lx.length} Ladestopps</b> mit E-Auto, zusammen ca. <b>${nf(lsum)} €</b>.</p>`:''}<p><small>${ev.length} ${ev.length===1?'Tour':'Touren'} mit E-Auto (70 g/km), ${hy.length?hy.length+' mit Hybrid (120 g/km)':''}. Verbrenner-Durchschnitt 165 g/km. Mit Stromerzeugung, laut Umweltbundesamt (Strommix 2024); Hybrid nach Herstellerangabe. Grobe Schätzung.${lx.length>2?' Ladestopps nach den Titeln der Ausgaben gezählt.':''}</small></p>`})}
   /* Hotelnächte */
   const hm=new Map(),hc=new Set();T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];hs.forEach(x=>hm.set(x.n,(hm.get(x.n)||0)+(+x.nights||0)));if(hs.length)(t.countries||[]).forEach(c=>hc.add(c))});
@@ -3658,7 +3661,7 @@ const wrSlides=(y,who)=>{
     S.push({c:'wd',h:`<span class="k">Hotels</span><span class="n">${hn}</span><span class="l">${hn===1?'Hotelnacht':'Hotelnächte'}</span><p>In <b>${hr.length} ${hr.length===1?'Hotel':'Hotels'}</b>${hc.size>1?` in <b>${hc.size} Ländern</b>`:''}.</p><div class="wrl">${hr.map(([n,v])=>`<span>${esc(n)} · ${v} ${v===1?'Nacht':'Nächte'}</span>`).join('')}</div>`})}
   /* Kosten (RichterSplit): nur Summen pro Tour/gesamt und Kategorien, nie pro Person */
   let cs=0,cn=0,cd=0;
-  if(who==='alle'&&WRC){const tc=T.filter(t=>t.data&&t.data.trip).map(t=>({t,ex:WRC.filter(x=>x.kind==='ausgabe'&&x.trip_id===t.data.trip)})).filter(o=>o.ex.length);
+  if(who==='alle'&&CO){const tc=T.filter(t=>t.data&&t.data.trip).map(t=>({t,ex:CO.filter(x=>x.kind==='ausgabe'&&x.trip_id===t.data.trip)})).filter(o=>o.ex.length);
     if(tc.length){const ex=tc.flatMap(o=>o.ex),sum=ex.reduce((n,x)=>n+x.amount,0);cs=sum/100;cn=ex.length;
       const tour=o=>o.ex.reduce((n,x)=>n+x.amount,0),days0=tc.reduce((n,o)=>n+sDays(o.t),0),top=tc.slice().sort((a,b)=>tour(b)-tour(a))[0],
         heads=tc.filter(o=>(o.t.companions||[]).length),ph=heads.length?heads.reduce((n,o)=>n+tour(o)/o.t.companions.length,0)/heads.length/100:0;cd=days0;
@@ -3683,7 +3686,7 @@ const wrSlides=(y,who)=>{
   const tp=[...parks.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
   S.push({c:'',h:`<span class="k">Alle Touren</span><div class="wrr">${T.map(t=>`<div><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div>`});
   /* Spaßfolie: Toverland Halloween Nights 2026 (nur wenn wirklich niemand dort war) */
-  if(y==='2026'&&!(STATS||[]).some(t=>t.start_date>='2026-10-01'&&t.start_date<='2026-11-08'&&(t.parks||[]).includes('Toverland')))
+  if(y==='2026'&&!(ST||[]).some(t=>t.start_date>='2026-10-01'&&t.start_date<='2026-11-08'&&(t.parks||[]).includes('Toverland')))
     S.push({c:'wa',h:`<span class="n" style="font-size:clamp(120px,46vw,200px);letter-spacing:0;line-height:1">:(</span><p>2026 war kein einziger registrierter App-Nutzer bei den Toverland Halloween Nights.</p>`});
   /* Zusammenfassung */
   const fp=tp&&tp[1]>1?tp:null;
@@ -3693,6 +3696,14 @@ const wrSlides=(y,who)=>{
   S.push({c:'wa',last:1,h:`<span class="k">RichterTours</span><span class="l">RichterTours bedankt sich für die Treue und wünscht schöne Weihnachten und ein achterbahnreiches 2027.</span><p>RichterTours freut sich auf 2027.</p><button type="button" class="btn" data-wrx>Fertig</button>`});
   return S;
 };
+/* Wrapped für alle (Test, nur Admin): Teil 1 „Unser Jahr“, Teil 2 „Dein Jahr“; Daten über RPC wrapped_data (SQL 13) */
+const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped_data');if(r.error)throw r.error;d=r.data}catch(e){toast('Wrapped-Daten nicht verfügbar (SQL 13 fehlt?)');return}
+  if(!d||!d.tours){toast('Keine Daten');return}
+  const ts=d.tours,nm=(ts.flatMap(t=>t.companions||[]).find(isMe))||(ME&&ME.name)||'';
+  const A=wrSlides(y,'alle',ts,d.costs),B=nm?wrSlides(y,nm,ts,d.costs):[];
+  let S=A;if(B.length){const ha=new Set(A.map(s=>s.h));S=A.slice(0,-1).concat(B.filter(s=>!ha.has(s.h)))}
+  const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
+  wrStart(el,S)};
 const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
   d.className='wr '+s.c;
   d.innerHTML=`<div class="wrh"><div class="wrp">${WR.S.map((_,j)=>`<i class="${j<WR.i?'done':j===WR.i?'on':''}">${j===WR.i&&!s.last?'<b></b>':''}</i>`).join('')}</div><button type="button" class="wrx" data-wrx aria-label="Schließen"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div><div class="wrs" aria-live="polite">${s.h}</div>${WR.i===0?'<div class="wrt">Tippen zum Weiterblättern</div>':''}`;
@@ -3701,7 +3712,9 @@ const wrGo=n=>{if(!WR)return;const i=WR.i+n;if(i<0)return;if(i>=WR.S.length){wrC
 const wrClose=(fromPop)=>{if(!WR)return;WR.el.remove();WR=null;document.removeEventListener('keydown',wrKey);if(!fromPop)history.back()};
 const wrKey=e=>{if(e.key==='Escape')wrClose();else if(e.key==='ArrowRight'||e.key===' ')wrGo(1);else if(e.key==='ArrowLeft')wrGo(-1)};
 const wrOpen=async(y,who)=>{if(WR)return;try{await wrCost()}catch(e){}if(WR)return;const d=document.createElement('div');d.setAttribute('role','dialog');d.setAttribute('aria-label','RichterTours Wrapped '+y);
-  WR={S:wrSlides(y,who),i:0,el:d};document.body.appendChild(d);history.pushState({wr:1},'',location.hash||'#statistik');wrDraw();document.addEventListener('keydown',wrKey);
+  wrStart(d,wrSlides(y,who))};
+const wrStart=(d,S)=>{
+  WR={S,i:0,el:d};document.body.appendChild(d);history.pushState({wr:1},'',location.hash||'#statistik');wrDraw();document.addEventListener('keydown',wrKey);
   let hold=0,ht=null;
   d.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;ht=setTimeout(()=>{hold=1;d.classList.add('hold')},250)});
   d.addEventListener('pointerup',()=>{clearTimeout(ht);setTimeout(()=>{d.classList.remove('hold')},0)});
