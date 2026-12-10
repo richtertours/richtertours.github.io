@@ -3601,6 +3601,8 @@ const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','Sept
 const wrGen=n=>/[sßxz]$/i.test(n)?n+'’':n+'s';
 const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein Jahr'}:{a:wrGen(w),s:wrGen(w)+' Jahr'};
 const nf=n=>Math.round(n).toLocaleString('de-DE');
+let WRC=null;
+const wrCost=async()=>{if(WRC)return;const r=await sb.from('expenses').select('trip_id,kind,amount').limit(5000);WRC=r.error?[]:r.data};
 const wrSlides=(y,who)=>{
   const ok=t=>!(t.data&&t.data.skip)&&(who==='alle'||(t.companions||[]).includes(who));
   const all=(STATS||[]).filter(ok),T=all.filter(t=>t.start_date.startsWith(y)),prev=all.filter(t=>t.start_date<y+'-01-01');
@@ -3643,6 +3645,10 @@ const wrSlides=(y,who)=>{
   const hn=[...hm.values()].reduce((n,v)=>n+v,0);
   if(hn){const hr=[...hm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
     S.push({c:'wd',h:`<span class="k">Hotels</span><span class="n">${hn}</span><span class="l">${hn===1?'Hotelnacht':'Hotelnächte'}</span><p>In <b>${hr.length} ${hr.length===1?'Hotel':'Hotels'}</b>${hc.size>1?` in <b>${hc.size} Ländern</b>`:''}.</p><div class="wrl">${hr.map(([n,v])=>`<span>${esc(n)} · ${v} ${v===1?'Nacht':'Nächte'}</span>`).join('')}</div>`})}
+  /* Kosten (RichterSplit), nur gesamt, nie pro Person */
+  if(who==='alle'&&WRC){const ids=new Set(T.map(t=>t.data&&t.data.trip).filter(Boolean)),ex=WRC.filter(x=>x.kind==='ausgabe'&&ids.has(x.trip_id));
+    if(ex.length){const sum=ex.reduce((n,x)=>n+x.amount,0),nt=new Set(ex.map(x=>x.trip_id)).size;
+      S.push({c:'wa',h:`<span class="k">RichterSplit</span><span class="n m">${nf(sum/100)} €</span><span class="l">Ausgaben erfasst</span><p><b>${ex.length} Ausgaben</b> auf <b>${nt} ${nt===1?'Tour':'Touren'}</b>.</p><p><small>Fremdwährung in Euro umgerechnet.</small></p>`})}}
   /* Mitreisende */
   if(mates.size){const top=[...mates.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,6);
     S.push({c:'wd',h:`<span class="k">${who==='alle'?'Am häufigsten dabei':'Am häufigsten mit dabei'}</span><div class="wrr">${top.map(([n,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div><p>${mates.size>6?`Insgesamt ${mates.size} Leute dabei.`:''}</p>`})}
@@ -3669,7 +3675,7 @@ const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
 const wrGo=n=>{if(!WR)return;const i=WR.i+n;if(i<0)return;if(i>=WR.S.length){wrClose();return}WR.i=i;wrDraw()};
 const wrClose=(fromPop)=>{if(!WR)return;WR.el.remove();WR=null;document.removeEventListener('keydown',wrKey);if(!fromPop)history.back()};
 const wrKey=e=>{if(e.key==='Escape')wrClose();else if(e.key==='ArrowRight'||e.key===' ')wrGo(1);else if(e.key==='ArrowLeft')wrGo(-1)};
-const wrOpen=(y,who)=>{if(WR)return;const d=document.createElement('div');d.setAttribute('role','dialog');d.setAttribute('aria-label','RichterTours Wrapped '+y);
+const wrOpen=async(y,who)=>{if(WR)return;try{await wrCost()}catch(e){}if(WR)return;const d=document.createElement('div');d.setAttribute('role','dialog');d.setAttribute('aria-label','RichterTours Wrapped '+y);
   WR={S:wrSlides(y,who),i:0,el:d};document.body.appendChild(d);history.pushState({wr:1},'',location.hash||'#statistik');wrDraw();document.addEventListener('keydown',wrKey);
   let hold=0,ht=null;
   d.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;ht=setTimeout(()=>{hold=1;d.classList.add('hold')},250)});
