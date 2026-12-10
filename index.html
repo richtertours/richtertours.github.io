@@ -3652,6 +3652,10 @@ const wrSlides=(y,who)=>{
       const cm=new Map();ex.forEach(x=>{const c=(CAT.find(([,r])=>r.test(x.title||''))||['Sonstiges'])[0];cm.set(c,(cm.get(c)||0)+x.amount)});
       const cr=[...cm.entries()].filter(([c])=>c!=='Sonstiges').sort((a,b)=>b[1]-a[1]).slice(0,4);
       if(cr.length>=3)S.push({c:'wd',h:`<span class="k">Wohin das Geld ging</span><div class="wrr">${cr.map(([c,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${c}</span><span class="c">${Math.round(v/sum*100)} %</span></div>`).join('')}</div><p><small>Grob nach den Titeln der Ausgaben sortiert.</small></p>`})}}
+  /* CO2: E-Auto (70 g/km) bzw. Hybrid (120 g/km) gegen Durchschnitts-Verbrenner (165 g/km), nur 2026 */
+  if(y==='2026'){const hy=T.filter(t=>t.km&&t.data&&t.data.antrieb==='hybrid'),ev=T.filter(t=>t.km&&!(t.data&&t.data.antrieb==='hybrid')),
+      kh=hy.reduce((n,t)=>n+t.km,0),ke=ev.reduce((n,t)=>n+t.km,0),sv=(ke*(165-70)+kh*(165-120))/1000;
+    if(sv>0)S.push({c:'wd',h:`<span class="k">CO₂</span><span class="n m">ca. ${nf(Math.round(sv/10)*10)} kg</span><span class="l">CO₂ gespart</span><p>Gegenüber einem durchschnittlichen Verbrenner auf <b>${nf(ke+kh)} km</b> Straße.</p><p><small>${ev.length} ${ev.length===1?'Tour':'Touren'} mit E-Auto (70 g/km), ${hy.length?hy.length+' mit Hybrid (120 g/km)':''}. Verbrenner-Durchschnitt 165 g/km. Mit Stromerzeugung, laut Umweltbundesamt (Strommix 2024); Hybrid nach Herstellerangabe. Grobe Schätzung.</small></p>`})}
   /* Escape Rooms */
   const er=T.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online));
   if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
