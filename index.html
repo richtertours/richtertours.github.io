@@ -3690,7 +3690,7 @@ const wrSlides=(y,who)=>{
   S.push({c:'wa',h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Hotelnächte</span></div>`:''}${cs?`<div><b>${nf(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}${lcnt>2?`<div><b>${lcnt}</b><span>Ladestopps (ca.)</span></div>`:''}</div>`+
     `${fp?`<p>Lieblingspark <b>${esc(fp[0])}</b></p>`:''}`});
   /* Abschluss */
-  S.push({c:'wa',last:1,h:`<span class="k">RichterTours</span><span class="l">Danke fürs Mitfahren.</span><p>Schöne Weihnachten und einen guten Rutsch.</p>${y==='2026'?'<p>2027 darf gern achterbahnreich werden. Der Anfang steht schon: die Tropische Convention ab dem 18. Februar.</p>':'<p>Auf die nächsten Touren.</p>'}<button type="button" class="btn" data-wrx>Fertig</button>`});
+  S.push({c:'wa',last:1,h:`<span class="k">RichterTours</span><span class="l">RichterTours bedankt sich für die Treue und wünscht schöne Weihnachten und ein achterbahnreiches 2027.</span><p>RichterTours freut sich auf 2027.</p><button type="button" class="btn" data-wrx>Fertig</button>`});
   return S;
 };
 const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
