@@ -3654,9 +3654,9 @@ const wrSlides=(y,who)=>{
   if(bm>1)hl.push(['Stärkster Monat',MON[mon.indexOf(bm)],bm+' Touren']);
   S.push({c:'',h:`<span class="k">Highlights</span><div class="wrr">${hl.map(([k,t,s])=>`<div><span class="t"><small style="margin:0 0 2px">${k}</small>${esc(t)}<small>${esc(s)}</small></span></div>`).join('')}</div>`});
   /* Zusammenfassung */
-  const tmx=[...mates.values()].reduce((m,v)=>Math.max(m,v),0),tms=[...mates.entries()].filter(x=>x[1]===tmx).map(x=>x[0]).sort((a,b)=>a.localeCompare(b)),tm=tms.length?[tms.length>2?tms.length+' Leuten':tms.join(' und ')]:null,fp=tp&&tp[1]>1?tp:null;
+  const fp=tp&&tp[1]>1?tp:null;
   S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div></div>`+
-    `<p>${fp?`Lieblingspark <b>${esc(fp[0])}</b>`:''}${fp&&tm?' · ':''}${tm?`${fp?'meist':'Meist'} mit <b>${esc(tm[0])}</b>`:''}</p><button type="button" class="btn" data-wrx>Fertig</button>`});
+    `${fp?`<p>Lieblingspark <b>${esc(fp[0])}</b></p>`:''}<button type="button" class="btn" data-wrx>Fertig</button>`});
   return S;
 };
 const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
