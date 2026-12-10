@@ -3700,12 +3700,25 @@ const wrSlides=(y,who,src,cst)=>{
   S.push({c:'wa',last:1,h:`<span class="k">RichterTours</span><span class="l">RichterTours bedankt sich für die Treue und wünscht schöne Weihnachten und ein achterbahnreiches 2027.</span><p>RichterTours freut sich auf 2027.</p><button type="button" class="btn" data-wrx>Fertig</button>`});
   return S;
 };
+/* Teil 1 „Dein Jahr“: kompakt, nur eigene Touren (Name über companions) */
+const wrPersonal=(y,ts,nm)=>{
+  const Tm=ts.filter(t=>!(t.data&&t.data.skip)&&t.start_date.startsWith(y)&&(t.companions||[]).includes(nm)),S=[];
+  S.push({c:'wa wt',h:`<span class="k wtk">Dein Jahr ${y}</span><span class="n m wtn" aria-label="${esc(nm)}">${[...nm].map((c,k)=>`<i style="--i:${k}" aria-hidden="true">${esc(c)}</i>`).join('')}</span><span class="l wtl">unterwegs.</span>`});
+  if(!Tm.length){S.push({c:'',h:`<span class="l">${y} warst du leider bei keiner Tour dabei.</span>`});return S}
+  const days=Tm.reduce((n,t)=>n+sDays(t),0),km=Tm.reduce((n,t)=>n+(t.km||0),0),parks=new Set(Tm.flatMap(t=>t.parks||[])),lands=[...new Set(Tm.flatMap(t=>t.countries||[]))];
+  S.push({c:'',h:`<span class="n">${Tm.length}</span><span class="l">${Tm.length===1?'Tour':'Touren'}</span><p><b>${nf(days)} ${days===1?'Tag':'Tage'}</b> warst du unterwegs.</p>`});
+  if(parks.size||lands.length)S.push({c:'wd',h:`${parks.size?`<span class="n">${parks.size}</span><span class="l">${parks.size===1?'Ort':'Orte'}</span>`:''}${lands.length?`<p>In <b>${lands.length} ${lands.length===1?'Land':'Ländern'}</b>:</p><div class="wrl">${lands.map(c=>`<span>${esc(cName(c))}</span>`).join('')}</div>`:''}`});
+  const fl=Tm.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0);
+  if(km||fkm)S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m">ca. ${nf(km)}</span><span class="l">Kilometer auf der Straße</span>${fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b>.</p>`:''}`});
+  const hn=Tm.reduce((n,t)=>n+((t.data&&t.data.hotels)||[]).reduce((m,x)=>m+(+x.nights||0),0),0),er=Tm.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online)).length;
+  if(hn||er)S.push({c:'',h:`${hn?`<span class="k">Hotels</span><span class="n m">${hn}</span><span class="l">${hn===1?'Hotelnacht':'Hotelnächte'}</span>`:''}${er?`<p><b>${er} Escape ${er===1?'Room':'Rooms'}</b> geknackt.</p>`:''}`});
+  return S};
 /* Wrapped für alle (Test, nur Admin): Teil 1 „Unser Jahr“, Teil 2 „Dein Jahr“; Daten über RPC wrapped_data (SQL 13) */
 const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped_data');if(r.error)throw r.error;d=r.data}catch(e){toast('Wrapped-Daten nicht verfügbar (SQL 13 fehlt?)');return}
   if(!d||!d.tours){toast('Keine Daten');return}
   const ts=d.tours,nm=(ts.flatMap(t=>t.companions||[]).find(isMe))||(ME&&ME.name)||'';
-  const A=wrSlides(y,'alle',ts,d.costs),B=nm?wrSlides(y,nm,ts,d.costs):[];
-  let S=A;if(B.length){const ha=new Set(A.map(s=>s.h));const tr={c:'wa wt',h:`<span class="k wtk">Teil 2</span><span class="n m wtn" aria-label="${esc(nm)}">${[...nm].map((c,k)=>`<i style="--i:${k}" aria-hidden="true">${esc(c)}</i>`).join('')}</span><span class="l wtl">Dein Jahr ${y}</span>`};S=A.slice(0,-1).concat([tr],B.slice(1).filter(s=>!ha.has(s.h)))}
+  const P=wrPersonal(y,ts,nm),A=wrSlides(y,'alle',ts,d.costs).slice(1);
+  const S=P.concat([{c:'wd',h:`<span class="k">Und jetzt</span><span class="l">Unser Jahr.</span>`}],A);
   const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
   wrStart(el,S)};
 const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
