@@ -3625,6 +3625,7 @@ const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein J
 const nf=n=>Math.round(n).toLocaleString('de-DE');
 let WRC=null;
 const wrCost=async()=>{if(WRC)return;const ids=[...new Set((STATS||[]).map(t=>t.data&&t.data.trip).filter(Boolean))];const rs=await Promise.all(ids.map(id=>sb.rpc('expense_list',{t:id}).then(r=>r.error?null:(r.data||[]).map(x=>({...x,trip_id:id})),()=>null)));if(rs.some(r=>!r))return;WRC=rs.flat()};
+const wrErde=r=>r>=1.05?`Das ist <b>${r.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:r>=.95?'Fast <b>einmal</b> um die Erde.':`Rund <b>${r<.05?'ein kleines Stück':r<.15?'ein Zehntel':r<.23?'ein Fünftel':r<.3?'ein Viertel':r<.36?'ein Drittel':r<.45?'mehr als ein Drittel':r<.55?'die Hälfte':r<.7?'mehr als die Hälfte':'drei Viertel'}</b> der Strecke um die Erde.`;
 const wrSlides=(y,who,src,cst)=>{
   const ST=src||STATS,CO=cst||WRC;
   const ok=t=>!(t.data&&t.data.skip)&&(who==='alle'||(t.companions||[]).includes(who));
@@ -3657,7 +3658,7 @@ const wrSlides=(y,who,src,cst)=>{
   if(tot){const e=tot/40075;
     S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m">ca. ${nf(km)}</span><span class="l">Kilometer auf der Straße</span><p><small>Inklusive Anfahrten, grob gerechnet.</small></p>`+
       (fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:'')+
-      (nokm?`<p><small>Bei ${nokm===1?'1 Tour':nokm+' Touren'} fehlen die Kilometer, der echte Wert ist höher.</small></p>`:'')+`<p>${e>=1?`Zusammen <b>${e.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Zusammen <b>${Math.round(e*100)} %</b> einmal um die Erde.`}</p>`})}
+      (nokm?`<p><small>Bei ${nokm===1?'1 Tour':nokm+' Touren'} fehlen die Kilometer, der echte Wert ist höher.</small></p>`:'')+`<p>${wrErde(e)}</p>`})}
   /* CO2: E-Auto (70 g/km) bzw. Hybrid (120 g/km) gegen Durchschnitts-Verbrenner (165 g/km), nur 2026 */
   let lcnt=0;
   if(y==='2026'){const hy=T.filter(t=>t.km&&t.data&&t.data.antrieb==='hybrid'),ev=T.filter(t=>t.km&&!(t.data&&t.data.antrieb==='hybrid')),
@@ -3720,7 +3721,7 @@ const wrMix=(y,ts,nm)=>{
   const cs=t=>t.countries||[],cAll=new Set(T.flatMap(cs)),cMy=new Set(Tm.flatMap(cs)),cn=x=>cName(x),mk=set=>new Set([...set].map(cn));
   if(cMy.size)S.push({c:'wd',h:`<span class="n">${cMy.size}</span><span class="l">${cMy.size===1?'Land':'Länder'}</span>${sm(0,cAll.size,cAll.size===1?'Land':'Ländern')}${chips(mk(cAll),mk(cMy))}`});
   const km=Tm.reduce((n,t)=>n+(t.km||0),0),kmT=T.reduce((n,t)=>n+(t.km||0),0),fl=Tm.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0);
-  if(km||fkm)S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m" data-cu="${km}" data-pre="ca. ">ca. ${nf(km)}</span><span class="l">Kilometer auf der Straße</span><span class="of">von ca. ${nf(kmT)} km gesamt</span>${fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:''}<p>${(km+fkm)/40075>=1?`Das ist <b>${((km+fkm)/40075).toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Das sind <b>${Math.round((km+fkm)/400.75)} %</b> einmal um die Erde.`}</p><p>Oder <b>${nf(((km+fkm)*1000/105)>=100?Math.round((km+fkm)*1000/1050)*10:(km+fkm)*1000/105)} Fußballfelder</b> hintereinander.</p>`});
+  if(km||fkm)S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m" data-cu="${km}" data-pre="ca. ">ca. ${nf(km)}</span><span class="l">Kilometer auf der Straße</span><span class="of">von ca. ${nf(kmT)} km gesamt</span>${fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:''}<p>${wrErde((km+fkm)/40075)}</p><p>Oder <b>${nf(((km+fkm)*1000/105)>=100?Math.round((km+fkm)*1000/1050)*10:(km+fkm)*1000/105)} Fußballfelder</b> hintereinander.</p>`});
   if(y==='2026'){const hy=Tm.filter(t=>t.km&&t.data&&t.data.antrieb==='hybrid'),ev=Tm.filter(t=>t.km&&!(t.data&&t.data.antrieb==='hybrid')),
       kh=hy.reduce((n,t)=>n+t.km,0),ke=ev.reduce((n,t)=>n+t.km,0),sv=(ke*(165-70)+kh*(165-120))/1000;
     if(sv>0)S.push({c:'wd',h:`<span class="k">CO₂</span><span class="n m" data-cu="${Math.round(sv/10)*10}" data-pre="ca. " data-suf=" kg">ca. ${nf(Math.round(sv/10)*10)} kg</span><span class="l">CO₂ gespart</span><p>Gegenüber einem durchschnittlichen Verbrenner auf deinen <b>${nf(ke+kh)} km</b> Straße.</p><p><small>E-Auto 70 g/km, Hybrid 120 g/km, Verbrenner-Durchschnitt 165 g/km (inkl. Stromerzeugung, laut Umweltbundesamt).</small></p>`})}
