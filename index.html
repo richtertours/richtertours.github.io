@@ -668,13 +668,14 @@ body.ptron main{overscroll-behavior-y:contain}
 .slab .sact{display:flex;gap:14px}
 @media (max-width:380px){.sed{padding-left:0}}
 /* RichterTours Wrapped (Jahresrückblick als Story) */
-.swr{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:22px;background:var(--acc);color:#fff;padding:16px 18px;margin:0 0 12px;text-align:left;cursor:pointer;font:inherit}
+.swr{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:22px;background:color-mix(in srgb,var(--acc) 78%,#000);color:#fff;padding:16px 18px;margin:0 0 12px;text-align:left;cursor:pointer;font:inherit}
 .swr b{display:block;font:700 17px/1.2 Unbounded,Inter,sans-serif;letter-spacing:-.02em}
-.swr small{display:block;font-size:13px;opacity:.85;margin-top:3px}
+.swr small{display:block;font-size:13px;opacity:.92;margin-top:3px}
 .swr span{flex:1;min-width:0}
 .swr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wr{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;animation:fade .2s;touch-action:manipulation}
-.wr.wa{background:var(--acc);color:#fff}
+.wr.wa{--wra:color-mix(in srgb,var(--acc) 78%,#000);background:var(--wra);color:#fff}
+.wr.wa .wrs .k{opacity:.85}.wr.wa .wrs p,.wr.wa .wrg span{opacity:.92}.wr.wa .wrt{opacity:.8}
 .wr.wd{background:var(--ink);color:var(--bg)}
 .wrh{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box}
 .wrp{flex:1;display:flex;gap:4px}
@@ -706,7 +707,7 @@ body.ptron main{overscroll-behavior-y:contain}
 .wrg{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin:6px 0 4px}
 .wrg b{display:block;font:700 30px/1 Unbounded,Inter,sans-serif;letter-spacing:-.03em}
 .wrg span{display:block;font-size:13px;opacity:.75;margin-top:5px}
-.wrs .btn{margin:10px 0 0;background:#fff;color:var(--acc)}
+.wrs .btn{margin:10px 0 0;background:#fff;color:color-mix(in srgb,var(--acc) 78%,#000)}
 .wrt{font-size:12px;opacity:.6;text-align:center;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));margin-top:-24px}
 /* RichterSplit (Kosten teilen wie Tricount) */
 .ksum{background:var(--card);border-radius:22px;padding:18px 18px 16px;display:grid;gap:2px}
