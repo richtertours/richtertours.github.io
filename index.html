@@ -718,6 +718,7 @@ body.ptron main{overscroll-behavior-y:contain}
 .wrg{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin:6px 0 4px}
 .wrg b{display:block;font:700 30px/1 Unbounded,Inter,sans-serif;letter-spacing:-.03em}
 .wrg span{display:block;font-size:13px;opacity:.75;margin-top:5px}
+.wrg em{display:block;font-style:normal;font-size:12px;opacity:.7;margin-top:2px}
 .wrs .btn{margin:10px 0 0;background:#fff;color:color-mix(in srgb,var(--acc) 78%,#000)}
 .wrt{font-size:12px;opacity:.6;text-align:center;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));margin-top:-24px}
 /* RichterSplit (Kosten teilen wie Tricount) */
@@ -3725,6 +3726,7 @@ const wrMix=(y,ts,nm)=>{
   if(km||fkm)S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m" data-cu="${km}" data-pre="ca. ">ca. ${nf(km)}</span><span class="l">Kilometer auf der Straße</span><span class="of">von ca. ${nf(kmT)} km gesamt</span>${fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:''}<p>${wrErde((km+fkm)/40075)}</p><p>Oder <b>${nf(((km+fkm)*1000/105)>=100?Math.round((km+fkm)*1000/1050)*10:(km+fkm)*1000/105)} Fußballfelder</b> hintereinander.</p>`});
   if(y==='2026'){const hy=Tm.filter(t=>t.km&&t.data&&t.data.antrieb==='hybrid'),ev=Tm.filter(t=>t.km&&!(t.data&&t.data.antrieb==='hybrid')),
       kh=hy.reduce((n,t)=>n+t.km,0),ke=ev.reduce((n,t)=>n+t.km,0),sv=(ke*(165-70)+kh*(165-120))/1000;
+    S.svv=sv;
     if(sv>0)S.push({c:'wd',h:`<span class="k">CO₂</span><span class="n m" data-cu="${Math.round(sv/10)*10}" data-pre="ca. " data-suf=" kg">ca. ${nf(Math.round(sv/10)*10)} kg</span><span class="l">CO₂ gespart</span><p>Gegenüber einem durchschnittlichen Verbrenner auf deinen <b>${nf(ke+kh)} km</b> Straße.</p><p>Das wiegt so viel wie <b class="cu">${Math.max(1,Math.round(sv/50))}</b> ${Math.max(1,Math.round(sv/50))===1?'Capybara':'Capybaras'}.</p><p><small>E-Auto 70 g/km, Hybrid 120 g/km, Verbrenner-Durchschnitt 165 g/km (inkl. Stromerzeugung, laut Umweltbundesamt).</small></p>`})}
   const hot=ts2=>{const m=new Map();ts2.forEach(t=>((t.data&&t.data.hotels)||[]).forEach(x=>m.set(x.n,(m.get(x.n)||0)+(+x.nights||0))));return m},hA=hot(T),hM=hot(Tm),sum=m=>[...m.values()].reduce((n,v)=>n+v,0);
   if(sum(hM))S.push({c:'',h:`<span class="k">Hotels</span><span class="n">${sum(hM)}</span><span class="l">${sum(hM)===1?'Hotelnacht':'Hotelnächte'}</span><span class="of">von ${sum(hA)} ${sum(hA)===1?'Nacht':'Nächten'} gesamt</span>${chips(new Set(hA.keys()),new Set(hM.keys()))}`});
@@ -3732,13 +3734,18 @@ const wrMix=(y,ts,nm)=>{
   if(eM.length)S.push({c:'wa',h:`<span class="k">Escape Rooms</span><span class="n">${eM.length}</span><span class="l">${eM.length===1?'Raum':'Räume'} geknackt</span><span class="of">von ${eA.length} ${eA.length===1?'Raum':'Räumen'} gesamt</span>${(()=>{const mine0=eM.map(x=>x.raum||'?'),rest=eA.filter(x=>!eM.includes(x)).map(x=>x.raum||'?'),a=mine0.map(x=>[x,1]).concat(rest.map(x=>[x,0])).slice(0,10);return `<div class="wrl">${a.map(([x,m])=>`<span${m?'':' class="dim"'}>${esc(x)}</span>`).join('')}${eA.length>a.length?`<span class="dim">+ ${eA.length-a.length}</span>`:''}</div>`})()}`});
   const mates=new Set(Tm.flatMap(t=>t.companions||[]).filter(n=>n!==nm));
   if(mates.size)S.push({c:'wd',h:`<span class="n">${mates.size}</span><span class="l">${mates.size===1?'Mitreisender':'Mitreisende'}</span><p>So viele verschiedene Leute waren mit dir unterwegs.</p>`})}
+  const sumKg=Math.round((S.svv||0)/10)*10,grid=[[Tm.length,'Touren','von '+T.length],[nf(days),'Tage','von '+nf(dayT)],[pMy.size,'Orte','von '+pAll.size],[cMy.size,'Länder','von '+cAll.size],[km?nf(km):'','km Straße (ca.)','von '+nf(kmT)],[sum(hM)||'','Hotelnächte','von '+sum(hA)],[eM.length||'','Escape Rooms','von '+eA.length],[sumKg||'','kg CO₂ gespart','']].filter(g=>g[0]!=='');
+  S.sum={c:'wa',h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${esc(nm)}s Jahr</span><div class="wrg">${grid.map(g=>`<div><b>${g[0]}</b><span>${g[1]}</span>${g[2]?`<em>${g[2]}</em>`:''}</div>`).join('')}</div>`};
   return S};
 /* Wrapped für alle (Test, nur Admin): Teil 1 „Unser Jahr“, Teil 2 „Dein Jahr“; Daten über RPC wrapped_data (SQL 13) */
 const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped_data');if(r.error)throw r.error;d=r.data}catch(e){toast('Wrapped-Daten nicht verfügbar (SQL 13 fehlt?)');return}
   if(!d||!d.tours){toast('Keine Daten');return}
   const ts=d.tours,nm=(ts.flatMap(t=>t.companions||[]).find(isMe))||(ME&&ME.name)||'';
   const P=wrMix(y,ts,nm),A=wrSlides(y,'alle',ts,d.costs).filter((x,k,arr)=>k===arr.length-1||/^<span class="k">(RichterSplit|RichterTours Wrapped \d)/.test(x.h)||/^<span class="n"[^>]*>:\(/.test(x.h));
-  const S=P.concat(A);
+  /* eigener Anteil an den Ausgaben (nur der eigene Betrag, Feld „mine“ aus wrapped_data, SQL 14) */
+  const trips=new Set(ts.filter(t=>!(t.data&&t.data.skip)&&t.start_date.startsWith(y)&&t.data&&t.data.trip).map(t=>t.data.trip)),cx=(d.costs||[]).filter(c=>c.kind==='ausgabe'&&trips.has(c.trip_id));
+  if(cx.length&&cx.every(c=>c.mine!=null)){const my=cx.reduce((n,c)=>n+(+c.mine||0),0)/100,k=A.findIndex(x=>/^<span class="k">RichterSplit/.test(x.h));if(k>=0&&my>0)A[k]={...A[k],h:A[k].h+`<p>Dein Anteil: <b class="cu">${nf(my)}</b> €</p>`}}
+  let S;if(P.sum){const last=A.pop(),rest=A.filter(x=>!/^<span class="k">RichterTours Wrapped \d/.test(x.h));S=P.concat(rest,[P.sum,last])}else S=P.concat(A);
   const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
   wrStart(el,S)};
 /* Hochzählen: zentral für alle großen Zahlen (.n und die Zusammenfassungs-Kacheln), Jahreszahlen und Text bleiben unberührt */
