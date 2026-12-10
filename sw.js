@@ -1,7 +1,7 @@
 // RichterTours: Benachrichtigungen + Offline-Zwischenspeicher für die App selbst.
 // Die Seite wird immer zuerst frisch geladen; nur wenn das Netz fehlt oder zu langsam ist,
 // kommt der zuletzt gespeicherte Stand. Reisedaten speichert die App selbst (localStorage).
-const SHELL = 'rt-shell-v4';
+const SHELL = 'rt-shell-v5';
 // Bibliothek und Schriften liegen auf der eigenen Seite (keine fremden Server)
 const STATIC = [
   'vendor/supabase-js-2.49.4.js',
