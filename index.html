@@ -1026,7 +1026,7 @@ const renderList=()=>{
     (back.length?sech('Gerade zurück',kostenOn()?KOSTEN_NAME:hasTc?'Kosten teilen':'Letzte Reise',back.length)+back.map(t=>miniTicket(t,true)).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
     fold('bl',sech('Geblockt','Termine ohne Ziel',bl.length),bl.length?bl.map(blockCard).join(''):'<div class="add">Noch keine Termine geblockt.</div>')+
-    fold('arch',sech('Archiv','Vergangene Reisen',past.length),past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>')+
+    fold('arch',sech('Archiv','Vergangene Reisen',past.length),(past.length?past.map(miniTicket).join(''):'<div class="add">Noch keine vergangenen Reisen.</div>')+'<p class="hintx" style="margin:10px 0 0;text-align:center">Hier stehen nur Reisen ab 2026.</p>')+
     (!up.length&&!past.length&&!back.length?`<div class="add" style="margin-top:12px">Du bist gerade bei keiner Reise eingetragen.</div>`:'')+
     '';
   placeLoad();
