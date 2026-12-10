@@ -3655,7 +3655,7 @@ const wrSlides=(y,who)=>{
   S.push({c:'',h:`<span class="k">Highlights</span><div class="wrr">${hl.map(([k,t,s])=>`<div><span class="t"><small style="margin:0 0 2px">${k}</small>${esc(t)}<small>${esc(s)}</small></span></div>`).join('')}</div>`});
   /* Spaßfolie: Toverland Halloween Nights 2026 (nur wenn wirklich niemand dort war) */
   if(y==='2026'&&!(STATS||[]).some(t=>t.start_date>='2026-10-01'&&t.start_date<='2026-11-08'&&(t.parks||[]).includes('Toverland')))
-    S.push({c:'wa',h:`<span class="n" style="font-size:clamp(120px,46vw,200px);letter-spacing:0;line-height:1">:(</span><p>Die Toverland Halloween Nights hat dieses Jahr kein einziger registrierter App-Nutzer besucht.</p>`});
+    S.push({c:'wa',h:`<span class="n" style="font-size:clamp(120px,46vw,200px);letter-spacing:0;line-height:1">:(</span><p>2026 war kein einziger registrierter App-Nutzer bei den Toverland Halloween Nights.</p>`});
   /* Zusammenfassung */
   const fp=tp&&tp[1]>1?tp:null;
   S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div></div>`+
