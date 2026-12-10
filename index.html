@@ -750,6 +750,16 @@ a.krow:active,button.krow:active{background:var(--sep)}
 .kfr span em{font-size:12px;font-weight:600;color:var(--mute);margin-left:4px}
 .wel .kgf input{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:14px;height:50px;padding:0 14px;width:100%}
 .form .klbl{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+/* Usability-Audit 10.12.: Tippflächen ≥44 px, besser lesbarer Akzent für kleine Schrift */
+:root{--acct:color-mix(in srgb,var(--acc) 70%,#000)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--acct:var(--acc)}}
+:root[data-theme=dark]{--acct:var(--acc)}
+.status,#kre,#wre{min-height:44px;padding:0 6px}
+.kmode{min-height:44px;padding:0}
+.stay .sa a,a.sh{min-height:44px}
+.kdone{min-height:44px}
+.err,.ev .who,.stay .tg,.kdone,.kmode{color:var(--acct)}
+.ev .who,.stay .tg,.ev .tg2,.badge,.nzx,.mft,.sbars b,.sbars em,.sbeta,.wrl span em{font-size:12px}
 </style>
 </head>
 <body>
@@ -1368,35 +1378,27 @@ const rideGo=async(k,eta)=>{
 };
 const addMin=(t,n)=>{let [h,m]=t.split(':').map(Number);let x=(h*60+m+n+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
 /* Knöpfe beziehen sich auf die geplante Zeit des Punkts (Janek: „Pünktlich, +5, −5“); ohne Uhrzeit ab jetzt */
-const etaDlg=k=>{const r=rideOf(T,nextUp(T));if(!r)return;
-  const base=/^\d\d:\d\d$/.test(r.time||'')?r.time:null;
-  const opts=base?[[-5,'−5 Min'],[0,'Pünktlich'],[5,'+5 Min'],[10,'+10 Min']].map(([n,l])=>[addMin(base,n),l]):[15,30,45].map(n=>[plusMin(n),'+'+n+' Min']);
-  dlg(`<h2 id="welh">Losgefahren</h2><p>Wann bist du ungefähr bei ${esc(andJoin(r.wait))}?${base?' Geplant ist '+hmT(base)+'.':''}</p>
-  <div class="eta3" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([t,l])=>`<button type="button" data-reta="${t}" data-rk="${esc(k)}"${l==='Pünktlich'?' class="on"':''}><b>${l}</b><small>${hmT(t)}</small></button>`).join('')}</div>
-  <div class="etaown"><input type="time" id="retax" aria-label="Eigene Ankunftszeit"><button type="button" data-reta="own" data-rk="${esc(k)}">Diese Zeit</button></div>
-  <button type="button" class="btn ghost" data-reta="" data-rk="${esc(k)}">Ohne Zeit</button>`)};
 document.addEventListener('click',async e=>{
   const q=e.target.closest('[data-reta]');
   if(q){let eta=q.dataset.reta;if(eta==='own'){eta=($('retax')&&$('retax').value)||'';if(!eta){$('retax').focus();return}}
     document.querySelectorAll('.wel').forEach(x=>x.remove());
-    try{await rideGo(q.dataset.rk,eta)}catch(err){toast('Hat nicht geklappt. Bist du online?')}return}
+    try{await rideGo(q.dataset.rk,eta)}catch(err){toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}return}
   const ab=e.target.closest('[data-rarr]');
   if(ab&&T&&$('bento').contains(ab)&&!ab.dataset.ok){
     const un=!!ab.dataset.undo,d=dlg(`<h2 id="welh">${un?'Zurücksetzen?':'Angekommen?'}</h2><p>${un?'Dein Angekommen wird zurückgenommen.':'Die anderen bekommen jetzt Bescheid, dass du da bist.'}</p><button type="button" class="btn" data-kok>${un?'Ja, zurücksetzen':'Ja, angekommen'}</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
     d.querySelector('[data-kok]').addEventListener('click',()=>{d.remove();ab.dataset.ok='1';ab.click()});return}
   if(ab&&T&&$('bento').contains(ab)){delete ab.dataset.ok;ab.disabled=true;const un=!!ab.dataset.undo;
     try{await rideSet(ab.dataset.rarr,null,un,true);try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
-      toast(un?'Zurückgesetzt':ARRIVE_ALLE?'Angekommen. Bescheid ist raus.':'Angekommen. Test-Nachricht geht an dich.');renderBento()}
-    catch(err){ab.disabled=false;toast('Hat nicht geklappt. Bist du online?')}return}
+      toast(un?'Zurückgesetzt':'Angekommen. Bescheid ist raus.');renderBento()}
+    catch(err){ab.disabled=false;toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}return}
   const b=e.target.closest('[data-rlos],[data-rundo]');if(!b||!T||!$('bento').contains(b))return;
   if(b.dataset.rlos!=null){
-    if(sofortOn()){b.disabled=true;try{await rideGo(b.dataset.rlos,'')}catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}return}
-    etaDlg(b.dataset.rlos);return}
+    b.disabled=true;try{await rideGo(b.dataset.rlos,'')}catch(err){b.disabled=false;toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}return}
   if(!b.dataset.ok){const d=dlg(`<h2 id="welh">Zurücksetzen?</h2><p>Dein „Losgefahren“ wird zurückgenommen.</p><button type="button" class="btn" data-kok>Ja, zurücksetzen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
     d.querySelector('[data-kok]').addEventListener('click',()=>{d.remove();b.dataset.ok='1';b.click()});return}
   delete b.dataset.ok;b.disabled=true;
   try{await rideSet(b.dataset.rundo,null,true);toast('Zurückgesetzt');renderBento()}
-  catch(err){b.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
+  catch(err){b.disabled=false;toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
 });
 /* Kurzstatus im Park (Janek 3.12.2026, erst nur für Janek/Admins): „Stehe bei Kondaa an, ca. 25 Min“. Die anderen sehen es in „Als Nächstes für dich“.
    data.kst={"<Name>":{r:'Kondaa',w:25,at:ISO,bis:ISO}} bzw. {x:'Essen',...}. Läuft von selbst ab (Fahrt: Wartezeit + 15 Min, sonst 30 Min). Speichern über die push-Aktion „kst“, kein Push. */
@@ -1433,7 +1435,7 @@ document.addEventListener('click',async e=>{
       if(d){const c=swGet();if(c&&c.t===T.id)sw=swStop(true)}
       else{swWr('rt-sw',null);if(a.dataset.kride&&k){const rd=k.d.rides.find(x=>rideN(x.n)===a.dataset.kride);if(rd){swWr('rt-sw',{t:T.id,p:k.p.id,r:rd.n,w:+a.dataset.kw||0,at:Date.now()});sw=1}}}}
     if(!sw||sw===1)toast(d?'Status entfernt':sw?'Die anderen sehen jetzt, wo du bist · Stoppuhr läuft':'Die anderen sehen jetzt, wo du bist');swRedraw()}
-  catch(err){if(d)d.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
+  catch(err){if(d)d.disabled=false;toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
 });
 /* Im Park: Status der anderen jede Minute frisch holen (nur Reise-Daten, nur solange der Abschnitt zu sehen ist) */
 const kstPull=async()=>{
@@ -1505,13 +1507,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-kfin
   if(alle){const d=dlg(`<h2 id="welh">Für alle erledigt?</h2><p>Alle Mitreisenden werden auf „fertig“ gesetzt, so als hätte jeder „Ich habe alles eingetragen“ gedrückt. Alle bekommen die Nachricht, dass alles erfasst ist und geprüft werden soll, wer was überweist.</p><button type="button" class="btn" data-kok>Ja, für alle</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
     d.querySelector('[data-kok]').onclick=async()=>{d.querySelector('[data-kok]').disabled=true;
       try{const r=await pushFn({action:'kfin',trip_id:t.id,all:true});if(!r||!r.ok)throw 0;t.kfin=r.kfin||{};const tt=TRIPS.find(y=>y.id===t.id);if(tt)tt.kfin=t.kfin;d.remove();toast('Für alle auf erledigt gesetzt')}
-      catch(z){toast('Hat nicht geklappt. Bist du online?')}
+      catch(z){toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
       if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()};return}
   b.disabled=true;
   try{const r=await pushFn({action:'kfin',trip_id:t.id,...(undo?{undo:true}:{}),...(KOSTEN_ALLE?{}:{test:true})});
     if(!r||!r.ok)throw 0;t.kfin=r.kfin||{};const tt=TRIPS.find(y=>y.id===t.id);if(tt)tt.kfin=t.kfin;
-    toast(undo?'Zurückgenommen':r.all?(KOSTEN_ALLE?'Alle sind fertig. Bescheid ist raus.':'Alle fertig. Test-Nachricht geht an dich.'):'Gespeichert. Die anderen sehen, dass du fertig bist.')}
-  catch(z){toast('Hat nicht geklappt. Bist du online?')}
+    toast(undo?'Zurückgenommen':r.all?'Alle sind fertig. Bescheid ist raus.':'Gespeichert. Die anderen sehen, dass du fertig bist.')}
+  catch(z){toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
   if(T===t&&$('v-kosten').classList.contains('on'))renderKosten()});
 let KTAB='a';
 const renderKosten=()=>{
@@ -1519,12 +1521,12 @@ const renderKosten=()=>{
   $('ks').textContent=(t.name||t.title)+(x&&x.c?' · '+x.c.length+' Personen':'');
   const B=$('kbody');
   if(!x){B.innerHTML='<p class="hintx">Lädt …</p>';return}
-  if(x.l==='setup'){B.innerHTML='<div class="ksum"><small>Fast fertig</small><p class="hintx">In Supabase muss noch einmal die Datei 9_kosten.sql ausgeführt werden. Danach geht es hier los.</p></div>';return}
-  if(!Array.isArray(x.l)){B.innerHTML='<p class="hintx">Gerade nicht verfügbar. Bist du online?</p>';return}
+  if(x.l==='setup'){B.innerHTML='<p class="hintx">Gerade nicht verfügbar. Versuch’s gleich nochmal.</p>';return}
+  if(!Array.isArray(x.l)){B.innerHTML='<p class="hintx">Gerade nicht verfügbar. Versuch’s gleich nochmal.</p>';return}
   const b=costBal(x),me=costMe(x),mv=b[me]||0,L=x.l,tot=L.filter(e=>e.kind!=='ausgleich').reduce((a,e)=>a+e.amount,0),nA=L.filter(e=>e.kind!=='ausgleich').length;
   const st=costSettle(b);
   let h=`<div class="ksum"><small>${mv>0?'Du bekommst':mv<0?'Du schuldest':L.length?'Du bist ausgeglichen':'Noch keine Ausgaben'}</small><b class="${mv>0?'pos':mv<0?'neg':''}">${eur(Math.abs(mv))}</b><small>${nA?'Gesamt '+eur(tot)+' · '+nA+(nA===1?' Ausgabe':' Ausgaben'):'Trag ein, was jemand für die Gruppe bezahlt hat.'}</small></div>`;
-  const tb=isAdm(),tab=!tb?'all':KTAB;
+  const tb=true,tab=KTAB;
   if(tb)h+=`<div class="ktabs" role="tablist"><button type="button" data-ktab="a" aria-pressed="${tab==='a'}">Ausgaben</button><button type="button" data-ktab="s" aria-pressed="${tab==='s'}">Salden</button></div>`;
   if(tab==='all'||tab==='a')h+=`<a class="btn kadd" href="#${esc(t.id)}-ausgabe" style="display:grid;place-content:center;text-decoration:none">Ausgabe hinzufügen</a>${(x.c||[]).length>1?`<a class="btn ghost kadd2" href="#${esc(t.id)}-rueckzahlung">Rückzahlung eintragen</a>`:''}`;
   if(tab==='all'||tab==='s')h+=kfinBox(t,x,me);
@@ -1557,7 +1559,7 @@ const kGuestDlg=()=>{const t=T,d=dlg(`<h2 id="welh">Gast hinzufügen</h2><p>Für
     const n=d.querySelector('#kgn').value.trim(),er=d.querySelector('#kge'),b=d.querySelector('#kgf .btn');
     if(!n){er.textContent='Wie heißt der Gast?';return}
     b.disabled=true;const r=await costRpc('cost_guest_add',{t:t.id,n});b.disabled=false;
-    if(r.error){er.textContent=/gibt es schon/.test(r.error.message||'')?'Den Namen gibt es schon bei dieser Reise.':'Hat nicht geklappt. Bist du online?';return}
+    if(r.error){er.textContent=/gibt es schon/.test(r.error.message||'')?'Den Namen gibt es schon bei dieser Reise.':'Hat nicht geklappt. Versuch’s gleich nochmal.';return}
     d.remove();await costLoad(t);
     if(KF&&KF.t===t.id&&$('v-ausgabe').classList.contains('on')){const x=COST[t.id],nm=(x.c||[]).find(y=>y.toLowerCase()===n.toLowerCase())||n;
       if(!KF.ppl.includes(nm))KF.ppl.push(nm);KF.on[nm]=true;if(KF.own)KF.own[nm]=0;kfDraw()}
@@ -1568,7 +1570,7 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('[data-kgast]');if(!g||!T)return;const t=T,n=g.dataset.kgast;
   const d=dlg(`<h2 id="welh">${esc(n)}</h2><p>Gast ohne App bei dieser Reise. Entfernen geht nur, wenn ${esc(n)} in keiner Ausgabe mehr vorkommt.</p><button type="button" class="btn ghost" data-kgrm style="color:var(--acc)">Gast entfernen</button><button type="button" class="btn" data-wclose>Schließen</button>`);
   d.querySelector('[data-kgrm]').addEventListener('click',async ev=>{ev.target.disabled=true;const r=await costRpc('cost_guest_remove',{t:t.id,n});d.remove();
-    if(r.error){toast(/Ausgaben/.test(r.error.message||'')?n+' kommt noch in Ausgaben vor.':'Hat nicht geklappt. Bist du online?');return}
+    if(r.error){toast(/Ausgaben/.test(r.error.message||'')?n+' kommt noch in Ausgaben vor.':'Hat nicht geklappt. Versuch’s gleich nochmal.');return}
     await costLoad(t);if(T===t)renderKosten();toast(n+' entfernt')});
 });
 /* Formular: neue Ausgabe / ändern */
@@ -1678,7 +1680,7 @@ document.addEventListener('click',e=>{
     dlg(`<h2 id="welh">${KF.k==='ausgleich'?'Rückzahlung':'Ausgabe'} löschen?</h2><p>Sie verschwindet für alle, und die Salden werden neu berechnet.</p><button type="button" class="btn" data-kdelok>Löschen</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`)
       .querySelector('[data-kdelok]').addEventListener('click',async()=>{document.querySelectorAll('.wel').forEach(x=>x.remove());
         const r=await costRpc('expense_delete',{t,eid:id});
-        if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
+        if(r.error){toast('Hat nicht geklappt. Versuch’s gleich nochmal.');return}
         await costLoad(T);toast('Gelöscht');KF=null;location.replace('#'+t+'-kosten')});
   }
 });
@@ -1706,7 +1708,7 @@ document.addEventListener('submit',async e=>{
       if(r.error)throw r.error;
       const t=KF.t;await costLoad(T);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
       toast(KF.id?'Gespeichert':'Rückzahlung eingetragen');KF=null;location.replace('#'+t+'-kosten');
-    }catch(x){err.textContent='Speichern hat nicht geklappt. Bist du online?'}
+    }catch(x){err.textContent='Speichern hat nicht geklappt. Versuch’s gleich nochmal.'}
     finally{btn.disabled=false}
     return}
   const err=$('kerr'),a=kfAmt(),title=$('ktitle').value.trim(),sh=kfShares(),on=Object.keys(sh);
@@ -1724,7 +1726,7 @@ document.addEventListener('submit',async e=>{
     if(r.error)throw r.error;
     const t=KF.t;await costLoad(T);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
     toast(KF.id?'Gespeichert':'Ausgabe eingetragen');KF=null;location.replace('#'+t+'-kosten');
-  }catch(x){err.textContent='Speichern hat nicht geklappt. Bist du online?'}
+  }catch(x){err.textContent='Speichern hat nicht geklappt. Versuch’s gleich nochmal.'}
   finally{btn.disabled=false}
 });
 /* „Erledigt“ = Geld wurde gegeben → als Rückzahlung eintragen (antippen = Datum/Betrag ändern oder löschen) */
@@ -1738,7 +1740,7 @@ document.addEventListener('click',async e=>{
     const d=dlg(`<h2 id="welh">Erledigt?</h2><p>${esc(s.from===me?'Du hast':s.from+' hat')} ${esc(s.to===me?'dir':s.to)} ${eur(s.amt)} gegeben. Wird als Ausgleich eingetragen.</p><button type="button" class="btn" data-kok>Ja, erledigt</button><button type="button" class="btn ghost" data-wclose>Abbrechen</button>`);
     d.querySelector('[data-kok]').addEventListener('click',async ev=>{ev.target.disabled=true;
       const r=await costRpc('expense_save',{t:t.id,eid:null,k:'ausgleich',ti:'',amt:s.amt,payer:s.from,sh:{[s.to]:s.amt},d:null});
-      d.remove();if(r.error){toast('Hat nicht geklappt. Bist du online?');return}
+      d.remove();if(r.error){toast('Hat nicht geklappt. Versuch’s gleich nochmal.');return}
       await costLoad(t);if(T===t)renderKosten();toast('Als erledigt eingetragen')});return}
 });
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
@@ -1837,7 +1839,7 @@ document.addEventListener('submit',async e=>{
       if(r.error)throw r.error;if(n)NOTES[t.id]=n;else delete NOTES[t.id]}
     if(DATA){DATA.info=INFO;DATA.notes=NOTES;writeCache(DATA)}
     out.classList.add('ok');out.textContent='Gespeichert';renderBento();
-  }catch(err){out.textContent='Speichern hat nicht geklappt. Bist du online?'}
+  }catch(err){out.textContent='Speichern hat nicht geklappt. Versuch’s gleich nochmal.'}
   finally{btn.disabled=false}
 });
 
@@ -1915,11 +1917,11 @@ $('ubody').addEventListener('click',async e=>{
     setMine(p.id,oid,nv);renderPoll();try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}
     try{const r=nv==null?await sb.from('poll_votes').delete().eq('option_id',oid).eq('email',MEMAIL):await sb.from('poll_votes').upsert({poll_id:p.id,option_id:oid,email:MEMAIL,value:nv});
       if(r.error)throw r.error;saveP()}
-    catch(err){setMine(p.id,oid,old);renderPoll();toast('Hat nicht geklappt. Bist du online?')}
+    catch(err){setMine(p.id,oid,old);renderPoll();toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
   }else if(d){
     d.disabled=true;
     try{const r=await sb.from('poll_options').delete().eq('id',+d.dataset.odel);if(r.error)throw r.error;POPTS=POPTS.filter(x=>x.id!==+d.dataset.odel);delete MYV[d.dataset.odel];saveP();toast('Vorschlag entfernt');loadBoard(p.id);renderPoll()}
-    catch(err){d.disabled=false;toast('Hat nicht geklappt. Bist du online?')}
+    catch(err){d.disabled=false;toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
   }
 });
 document.addEventListener('submit',async e=>{
@@ -1935,7 +1937,7 @@ document.addEventListener('submit',async e=>{
     if(r.error)throw r.error;POPTS.push(r.data);MINE.add(r.data.id);
     const r2=await sb.from('poll_votes').upsert({poll_id:p.id,option_id:r.data.id,email:MEMAIL,value:2});if(!r2.error)setMine(p.id,r.data.id,2);
     saveP();toast('Vorschlag ist drin');renderPoll();loadBoard(p.id);
-  }catch(err){out.textContent='Hat nicht geklappt. Bist du online?'}
+  }catch(err){out.textContent='Hat nicht geklappt. Versuch’s gleich nochmal.'}
   finally{btn.disabled=false}
 });
 
@@ -2175,7 +2177,7 @@ let lastLoad=0;
 const NEWS_ALLE=true;const newsOn=()=>NEWS_ALLE||isAdm();
 const NEWS=[
   {id:'2026-12-losgefahren',date:'6.12.2026',title:'Losgefahren',items:[
-    ['Losgefahren','sendet jetzt sofort, die Ankunftszeit ist danach optional. Angepasst aufgrund von Nutzer-Feedback.']]},
+    ['Losgefahren','sendet jetzt sofort, die Ankunftszeit ist danach optional.']]},
   {id:'2026-12-richtersplit',date:'4.12.2026',title:KOSTEN_NAME,items:[
     [KOSTEN_NAME,'Ausgaben der Tour eintragen, die App rechnet aus, wer wem was schuldet.']]}
 ];
@@ -2304,13 +2306,13 @@ const boot=async()=>{
   let session=null;
   try{session=(await sb.auth.getSession()).data.session}catch(e){}
   if(!session){setData({});writeCache(null);route();return}
-  try{await refresh(session.user)}catch(e){if(!c)showLogin(),$('lerr').textContent='Laden hat nicht geklappt. Bist du online?'}
+  try{await refresh(session.user)}catch(e){if(!c)showLogin(),$('lerr').textContent='Laden hat nicht geklappt. Versuch’s gleich nochmal.'}
 };
 $('lform').addEventListener('submit',async e=>{
   e.preventDefault();
   const mail=$('lmail').value.trim(),pw=$('lpw').value;
   if(!mail||!pw){$('lerr').textContent='Bitte E-Mail und Passwort eingeben.';return}
-  if(!sb){$('lerr').textContent='Keine Verbindung. Bist du online?';return}
+  if(!sb){$('lerr').textContent='Keine Verbindung. Versuch’s gleich nochmal.';return}
   $('lbtn').disabled=true;$('lerr').textContent='';
   try{
     const r=await sb.auth.signInWithPassword({email:mail,password:pw});
@@ -2318,7 +2320,7 @@ $('lform').addEventListener('submit',async e=>{
     $('lpw').value='';
     if(location.hash&&location.hash!=='#trips')history.replaceState(null,'','#trips');
     await refresh(r.data.user);
-  }catch(err){$('lerr').textContent='Keine Verbindung. Bist du online?'}
+  }catch(err){$('lerr').textContent='Keine Verbindung. Versuch’s gleich nochmal.'}
   finally{$('lbtn').disabled=false}
 });
 $('iform').addEventListener('submit',async e=>{
@@ -2326,7 +2328,7 @@ $('iform').addEventListener('submit',async e=>{
   const pw=$('ipw').value,out=$('ierr');
   if(pw.length<8){out.textContent='Mindestens 8 Zeichen.';$('ipw').focus();return}
   if(pw!==$('ipw2').value){out.textContent='Die beiden Passwörter sind nicht gleich.';$('ipw2').focus();return}
-  if(!sb){out.textContent='Keine Verbindung. Bist du online?';return}
+  if(!sb){out.textContent='Keine Verbindung. Versuch’s gleich nochmal.';return}
   $('ibtn').disabled=true;out.textContent='';
   try{
     try{await sb.auth.signOut({scope:'local'})}catch(x){}
@@ -2340,7 +2342,7 @@ $('iform').addEventListener('submit',async e=>{
     if(u.error){out.textContent='Speichern hat nicht geklappt. Versuch es gleich nochmal.';return}
     INVITE=null;$('ipw').value='';$('ipw2').value='';
     await refresh(r.data.user);
-  }catch(err){out.textContent='Keine Verbindung. Bist du online?'}
+  }catch(err){out.textContent='Keine Verbindung. Versuch’s gleich nochmal.'}
   finally{$('ibtn').disabled=false}
 });
 document.addEventListener('click',async e=>{
@@ -2421,7 +2423,7 @@ const pushOff=async()=>{
 // Antwort der Android-App auf die Berechtigungsfrage
 window.rtPushPerm=async ok=>{
   if(!ok){toast('Benachrichtigungen sind in den Android-Einstellungen aus.');drawPush();return}
-  try{await pushOn();toast('Benachrichtigungen an')}catch(e){toast('Hat nicht geklappt. Bist du online?')}
+  try{await pushOn();toast('Benachrichtigungen an')}catch(e){toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
   drawPush();
 };
 document.addEventListener('click',async e=>{
@@ -2432,7 +2434,7 @@ document.addEventListener('click',async e=>{
     if(a==='on'){const r=await pushOn();if(r!=='wait')toast('Benachrichtigungen an')}
     else if(a==='off'){await pushOff();toast('Benachrichtigungen aus')}
     else{await pushFn({action:'test'});if(RTA&&RTA.pollNow){setTimeout(()=>RTA.pollNow(),800);toast('Test ist unterwegs')}else toast(RTA?'Test kommt in den nächsten Minuten':'Test ist unterwegs')}
-  }catch(err){toast(err.message==='perm'?'Nicht erlaubt. Im Browser freigeben.':'Hat nicht geklappt. Bist du online?')}
+  }catch(err){toast(err.message==='perm'?'Nicht erlaubt. Im Browser freigeben.':'Hat nicht geklappt. Versuch’s gleich nochmal.')}
   finally{pushBusy=false;b.disabled=false;drawPush()}
 });
 // Bestehendes Abo still auffrischen (Push-Adressen können sich ändern)
@@ -2487,10 +2489,10 @@ const placeLoad=()=>document.querySelectorAll('.mini .track[data-p]').forEach(tr
     const ds=document.querySelectorAll('#tlist .track[data-b] .ld');if(!ds.length)return;
     const x=(n%4200)/4200,e=x<.8?(1-Math.cos(Math.PI*x/.8))/2:1;ds.forEach(d=>{dotAt(d,e);d.style.opacity=x<.8?1:1-(x-.8)/.2})};
   requestAnimationFrame(f)})();
-/* Offline-Hinweis oben, verschwindet bei Netz; „Bist du online?“-Meldungen entfallen dann */
+/* Offline-Hinweis oben, verschwindet bei Netz; „Versuch’s gleich nochmal.“-Meldungen entfallen dann */
 const offUpd=()=>{const b=document.getElementById('offb');if(b)b.hidden=navigator.onLine};
 addEventListener('online',offUpd);addEventListener('offline',offUpd);offUpd();
-const toast=t=>{if(!navigator.onLine&&/Bist du online/.test(t))t='Geht erst wieder mit Netz.';document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>40?4500:2600)};
+const toast=t=>{if(!navigator.onLine&&/nicht geklappt|nicht verfügbar/.test(t))t='Geht erst wieder mit Netz. Eingaben bleiben stehen.';document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),t.length>40?4500:2600)};
 const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s.slice(0,5)+'-'+s.slice(5)};
 
 /* Login-Konten laufen über die Supabase-Funktion „konten“ (die App selbst darf keine Konten anlegen) */
@@ -2532,7 +2534,7 @@ const BKIND={auto:'Automatisch',manuell:'Von Hand','vor-wiederherstellung':'Stan
 const bakWhen=f=>{const d=new Date(f.created_at),o=d.getFullYear()!==new Date().getFullYear();return d.toLocaleDateString('de-DE',{weekday:'short'})+' '+d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',...(o?{year:'2-digit'}:{})})+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};
 const bakAdm=()=>{
   if(BAK===null){loadBak();return '<p class="bakinfo">Lädt …</p>'}
-  if(BAK===false)return '<p class="bakinfo">Sicherungen konnten nicht geladen werden. Bist du online?</p>';
+  if(BAK===false)return '<p class="bakinfo">Sicherungen konnten nicht geladen werden. Versuch’s gleich nochmal.</p>';
   const row=f=>{const k=(f.name.match(/_([a-z-]+)\.sql$/)||[])[1];
     return `<div class="arow bak"><span class="main"><b>${esc(bakWhen(f))}</b><small>${esc(BKIND[k]||'Sicherung')} · ${Math.max(1,Math.round(f.size/1024))} KB</small></span><button type="button" class="mbtn" data-bdl="${esc(f.name)}">Laden</button><button type="button" class="mbtn" data-brs="${esc(f.name)}">Zurück&shy;spielen</button></div>`};
   return `<p class="bakinfo">Jede Nacht gegen 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Eigene Notizen bleiben privat und sind nicht dabei. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p>`+
@@ -2589,7 +2591,7 @@ const loadNz=()=>Promise.all([sb.from('usage_daily').select('day,ev,n').order('d
 const nzNum=n=>n.toLocaleString('de-DE');
 const nzAdm=()=>{
   if(NZD===null){loadNz();return '<p class="bakinfo">Lädt …</p>'}
-  if(NZD===false)return '<p class="bakinfo">Nutzung konnte nicht geladen werden. Bist du online?</p>';
+  if(NZD===false)return '<p class="bakinfo">Nutzung konnte nicht geladen werden. Versuch’s gleich nochmal.</p>';
   if(NZD==='neu')return '<p class="bakinfo">Die Zählung ist in der Datenbank noch nicht eingerichtet.</p>';
   const days=[];for(let i=NZR-1;i>=0;i--)days.push(dayKey(Date.now()-i*864e5));
   const from=days[0],rows=NZD.d.filter(r=>r.day>=from),sum={},per={};
@@ -2923,7 +2925,7 @@ const saveTrip=async()=>{
   if(!g.q)delete d.geo;
   else if(g.q!==EDK.geoQ||g.lat==null){
     const j=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&format=json&name='+encodeURIComponent(g.q.split(',')[0])).then(r=>r.json()).catch(()=>null);
-    const x=j&&j.results&&j.results[0];if(!x)throw j?`Den Ort „${g.q}“ finde ich nicht. Probier die nächste Stadt.`:'Ort fürs Wetter konnte nicht geprüft werden. Bist du online?';
+    const x=j&&j.results&&j.results[0];if(!x)throw j?`Den Ort „${g.q}“ finde ich nicht. Probier die nächste Stadt.`:'Ort fürs Wetter konnte nicht geprüft werden. Versuch’s gleich nochmal.';
     d.geo={q:g.q,lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)};
   }
   const id=EDK.id||tripSlug(d.name,sd.slice(2,4));d.id=id;
@@ -3183,7 +3185,7 @@ $('eform').addEventListener('click',async e=>{
       const r=await sb.from('polls').update({closed_at:null,winner:null,...(p.ends_at&&Date.parse(p.ends_at)<Date.now()?{ends_at:null}:{})}).eq('id',p.id);if(r.error)throw r.error;
       await afterChange('Wieder offen','edit-umfrage-'+p.id);
     }
-  }catch(err){$('eerr').textContent='Hat nicht geklappt. Bist du online?';toast('Hat nicht geklappt. Bist du online?')}
+  }catch(err){$('eerr').textContent='Hat nicht geklappt. Versuch’s gleich nochmal.';toast('Hat nicht geklappt. Versuch’s gleich nochmal.')}
   finally{b.disabled=false}
 });
 
@@ -3202,7 +3204,7 @@ const sendMsg=async()=>{
   let em,trip=null;
   if(ED.to==='alle')em=ADM.people.map(p=>p.email);else if(ED.to==='wahl')em=[...EDK.mem];else{trip=ED.to.slice(2);em=ADM.tm.filter(x=>x.trip_id===trip).map(x=>x.email)}
   em=em.filter(x=>x!==MYMAIL);if(!em.length)throw 'Bitte mindestens eine Person auswählen.';em.push(MYMAIL);
-  let r;try{r=await pushFn({action:'send',emails:em,title,body,...(trip?{trip_id:trip}:{})})}catch(e){throw 'Senden hat nicht geklappt. Bist du online?'}
+  let r;try{r=await pushFn({action:'send',emails:em,title,body,...(trip?{trip_id:trip}:{})})}catch(e){throw 'Senden hat nicht geklappt. Versuch’s gleich nochmal.'}
   if(RTA&&RTA.pollNow)setTimeout(()=>{try{RTA.pollNow()}catch(e){}},800);
   const n=((r&&r.people)||em.length)-1;EDK.okMsg=`Gesendet an ${n} ${n===1?'Person':'Personen'} und dich`;
   return '#admin-reisen';
@@ -3339,7 +3341,7 @@ const routeAdmin=async h=>{
   showView(isEd?'edit':'admin');$('ebar').hidden=true;
   if(!ADM){
     (isEd?$('eform'):$('alist')).innerHTML='<p class="hintx">Lädt …</p>';
-    try{if(!MYMAIL)MYMAIL=await myMail();await loadAdmin()}catch(e){(isEd?$('eform'):$('alist')).innerHTML='<p class="hintx">Laden hat nicht geklappt. Bist du online?</p>';return}
+    try{if(!MYMAIL)MYMAIL=await myMail();await loadAdmin()}catch(e){(isEd?$('eform'):$('alist')).innerHTML='<p class="hintx">Laden hat nicht geklappt. Versuch’s gleich nochmal.</p>';return}
     if(location.hash.slice(1)!==h)return;
   }
   if(!isEd){const tab=h.split('-')[1];renderAdmin(ATAB[tab]?tab:'reisen');return}
@@ -3357,7 +3359,7 @@ $('esave').addEventListener('click',async e=>{
   const b=e.currentTarget;if(b.disabled)return;
   $('eerr').textContent='';b.disabled=true;b.textContent='Speichert …';
   try{const to=await EDK.save();EDK.dirty=0;await afterChange(EDK.okMsg||'Gespeichert',to)}
-  catch(err){const m=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Bist du online?');$('eerr').textContent=m;toast(m)}
+  catch(err){const m=typeof err==='string'?err:(/duplicate|unique/i.test(err.message||'')?'Gibt es schon.':'Speichern hat nicht geklappt. Versuch’s gleich nochmal.');$('eerr').textContent=m;toast(m)}
   finally{b.disabled=false;b.textContent=b.dataset.lab||'Speichern';if(EDK)EDK.pubNext=null}
 });
 let armT=0;
