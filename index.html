@@ -3632,13 +3632,13 @@ const wrSlides=(y,who)=>{
   const cmp=per.size>1&&T.length===best&&[...per.values()].filter(v=>v===best).length===1?'<b>Rekordjahr.</b> So viele Touren gab es noch nie.'
     :ly?(d>0?`${d} mehr als ${+y-1}.`:d<0?`${-d} weniger als ${+y-1}.`:`Genauso viele wie ${+y-1}.`):'';
   S.push({c:'',h:`<span class="n">${T.length}</span><span class="l">${T.length===1?'Tour':'Touren'}</span><p><b>${nf(days)} ${days===1?'Tag':'Tage'}</b> unterwegs. ${cmp}</p>`});
-  /* Parks */
+  /* Orte + Länder */
+  const ls=[...lands.entries()].sort((a,b)=>b[1]-a[1]||cName(a[0]).localeCompare(cName(b[0]))),lnw=ls.filter(([c])=>!cv.has(c)).length,
+    lh=ls.length?`<p>In <b>${ls.length} ${ls.length===1?'Land':'Ländern'}</b>${lnw&&prev.length?`, <b>${lnw}</b> ${lnw===1?'davon neu':'davon neu'}`:''}:</p><div class="wrl">${ls.map(([c])=>`<span>${esc(cName(c))}${!cv.has(c)&&prev.length?'<em>neu</em>':''}</span>`).join('')}</div>`:'';
   if(parks.size){const nw=[...parks.keys()].filter(p=>!pv.has(p)),sh=nw.slice(0,8);
     S.push({c:'wd',h:`<span class="n">${parks.size}</span><span class="l">${parks.size===1?'Ort':'Orte'}</span><p>Parks, Kirmessen und Bäder.</p>`+
-      (nw.length?`<p><b>${nw.length===parks.size&&!pv.size?'Alle':nw.length}</b> davon zum ersten Mal:</p><div class="wrl">${sh.map(p=>`<span>${esc(p)}</span>`).join('')}${nw.length>sh.length?`<span>+ ${nw.length-sh.length} weitere</span>`:''}</div>`:'<p>Alles alte Bekannte, kein Park war neu.</p>')})}
-  /* Länder */
-  if(lands.size){const ls=[...lands.entries()].sort((a,b)=>b[1]-a[1]||cName(a[0]).localeCompare(cName(b[0])));const nw=ls.filter(([c])=>!cv.has(c)).length;
-    S.push({c:'',h:`<span class="n">${lands.size}</span><span class="l">${lands.size===1?'Land':'Länder'}</span>${nw&&prev.length?`<p><b>${nw}</b> ${nw===1?'davon war neu':'davon waren neu'}.</p>`:''}<div class="wrl">${ls.map(([c])=>`<span>${esc(cName(c))}${!cv.has(c)&&prev.length?'<em>neu</em>':''}</span>`).join('')}</div>`})}
+      (nw.length?`<p><b>${nw.length===parks.size&&!pv.size?'Alle':nw.length}</b> davon zum ersten Mal:</p><div class="wrl">${sh.map(p=>`<span>${esc(p)}</span>`).join('')}${nw.length>sh.length?`<span>+ ${nw.length-sh.length} weitere</span>`:''}</div>`:'<p>Alles alte Bekannte, kein Park war neu.</p>')+lh})}
+  else if(ls.length)S.push({c:'',h:`<span class="n">${ls.length}</span><span class="l">${ls.length===1?'Land':'Länder'}</span><div class="wrl">${ls.map(([c])=>`<span>${esc(cName(c))}</span>`).join('')}</div>`});
   /* Strecke */
   const nokm=T.filter(t=>!t.km&&(t.parks||[]).length).length,fl=T.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0),tot=km+fkm;
   if(tot){const e=tot/40075;
@@ -3646,9 +3646,10 @@ const wrSlides=(y,who)=>{
       (fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:'')+
       (nokm?`<p><small>Bei ${nokm===1?'1 Tour':nokm+' Touren'} fehlen die Kilometer, der echte Wert ist höher.</small></p>`:'')+`<p>${e>=1?`Zusammen <b>${e.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Zusammen <b>${Math.round(e*100)} %</b> einmal um die Erde.`}</p>`})}
   /* CO2: E-Auto (70 g/km) bzw. Hybrid (120 g/km) gegen Durchschnitts-Verbrenner (165 g/km), nur 2026 */
+  let lcnt=0;
   if(y==='2026'){const hy=T.filter(t=>t.km&&t.data&&t.data.antrieb==='hybrid'),ev=T.filter(t=>t.km&&!(t.data&&t.data.antrieb==='hybrid')),
       kh=hy.reduce((n,t)=>n+t.km,0),ke=ev.reduce((n,t)=>n+t.km,0),sv=(ke*(165-70)+kh*(165-120))/1000;
-    const lids=new Set(ev.map(t=>t.data&&t.data.trip).filter(Boolean)),lx=(who==='alle'&&WRC)?WRC.filter(x=>x.kind==='ausgabe'&&lids.has(x.trip_id)&&/lade|tesla|enbw|electra|volladen/i.test(x.title||'')):[],lsum=lx.reduce((n,x)=>n+x.amount,0)/100;
+    const lids=new Set(ev.map(t=>t.data&&t.data.trip).filter(Boolean)),lx=(who==='alle'&&WRC)?WRC.filter(x=>x.kind==='ausgabe'&&lids.has(x.trip_id)&&/lade|tesla|enbw|electra|volladen/i.test(x.title||'')):[],lsum=lx.reduce((n,x)=>n+x.amount,0)/100;lcnt=lx.length;
     if(sv>0)S.push({c:'wd',h:`<span class="k">CO₂</span><span class="n m">ca. ${nf(Math.round(sv/10)*10)} kg</span><span class="l">CO₂ gespart</span><p>Gegenüber einem durchschnittlichen Verbrenner auf <b>${nf(ke+kh)} km</b> Straße.</p>${lx.length>2?`<p><b>${lx.length} Ladestopps</b> mit E-Auto, zusammen ca. <b>${nf(lsum)} €</b>.</p>`:''}<p><small>${ev.length} ${ev.length===1?'Tour':'Touren'} mit E-Auto (70 g/km), ${hy.length?hy.length+' mit Hybrid (120 g/km)':''}. Verbrenner-Durchschnitt 165 g/km. Mit Stromerzeugung, laut Umweltbundesamt (Strommix 2024); Hybrid nach Herstellerangabe. Grobe Schätzung.${lx.length>2?' Ladestopps nach den Titeln der Ausgaben gezählt.':''}</small></p>`})}
   /* Hotelnächte */
   const hm=new Map(),hc=new Set();T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];hs.forEach(x=>hm.set(x.n,(hm.get(x.n)||0)+(+x.nights||0)));if(hs.length)(t.countries||[]).forEach(c=>hc.add(c))});
@@ -3661,12 +3662,12 @@ const wrSlides=(y,who)=>{
     if(tc.length){const ex=tc.flatMap(o=>o.ex),sum=ex.reduce((n,x)=>n+x.amount,0);cs=sum/100;cn=ex.length;
       const tour=o=>o.ex.reduce((n,x)=>n+x.amount,0),days0=tc.reduce((n,o)=>n+sDays(o.t),0),top=tc.slice().sort((a,b)=>tour(b)-tour(a))[0],
         heads=tc.filter(o=>(o.t.companions||[]).length),ph=heads.length?heads.reduce((n,o)=>n+tour(o)/o.t.companions.length,0)/heads.length/100:0;cd=days0;
-      S.push({c:'wa',h:`<span class="k">RichterSplit</span><span class="n m">${nf(cs)} €</span><span class="l">Ausgaben erfasst</span><p><b>${cn} Ausgaben</b> auf <b>${tc.length} ${tc.length===1?'Tour':'Touren'}</b>.</p><p>Im Schnitt <b>${nf(cs/tc.length)} €</b> pro Tour${ph?` und <b>${nf(ph)} €</b> pro Kopf`:''}, <b>${nf(cs/days0)} €</b> pro Tag.</p>${tc.length>1?`<p>Teuerste Tour: <b>${esc(top.t.title)}</b> mit ${nf(tour(top)/100)} €.</p>`:''}<p><small>Fremdwährung in Euro umgerechnet.</small></p>`});
+      const ch=`<span class="k">RichterSplit</span><span class="n m">${nf(cs)} €</span><span class="l">Ausgaben erfasst</span><p><b>${cn} Ausgaben</b> auf <b>${tc.length} ${tc.length===1?'Tour':'Touren'}</b>.</p><p>Im Schnitt <b>${nf(cs/tc.length)} €</b> pro Tour${ph?` und <b>${nf(ph)} €</b> pro Kopf`:''}, <b>${nf(cs/days0)} €</b> pro Tag.</p>${tc.length>1?`<p>Teuerste Tour: <b>${esc(top.t.title)}</b> mit ${nf(tour(top)/100)} €.</p>`:''}<p><small>Fremdwährung in Euro umgerechnet.</small></p>`;
       /* Wohin das Geld ging, grob nach Titeln */
       const CAT=[['Laden & Tanken',/tank|lade[nr]|tesla|enbw|electra|volladen|strom|sprit|diesel|benzin/i],['Hotels',/hotel|campanile|b&b|deutscher hof|motel|sleep inn|unterkunft|airbnb/i],['Flug, Bahn & Miete',/ryanair|flug|zug|bahn|rental|miet/i],['Tickets & Eintritt',/ticket|eintritt|fast ?pass|fastpässe|pass\b/i],['Parken & Maut',/park|maut|péage|peage/i],['Essen & Trinken',/essen|pizza|bier|getränk|cola|shake|frühstück|waffel|lidl|penny|biedronka|zabka|einkauf|food|quick|oakberry|cecemel|boisson/i]];
       const cm=new Map();ex.forEach(x=>{const c=(CAT.find(([,r])=>r.test(x.title||''))||['Sonstiges'])[0];cm.set(c,(cm.get(c)||0)+x.amount)});
       const cr=[...cm.entries()].filter(([c])=>c!=='Sonstiges').sort((a,b)=>b[1]-a[1]).slice(0,4);
-      if(cr.length>=3)S.push({c:'wd',h:`<span class="k">Wohin das Geld ging</span><div class="wrr">${cr.map(([c,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${c}</span><span class="c">${Math.round(v/sum*100)} %</span></div>`).join('')}</div><p><small>Grob nach den Titeln der Ausgaben sortiert.</small></p>`})}}
+      S.push({c:'wa',h:ch.replace('<p><small>Fremdwährung in Euro umgerechnet.</small></p>','')+(cr.length>=3?`<p>Wohin das Geld ging:</p><div class="wrl">${cr.map(([c,v])=>`<span>${c} · ${Math.round(v/sum*100)} %</span>`).join('')}</div><p><small>Kategorien grob nach den Titeln sortiert. Fremdwährung in Euro umgerechnet.</small></p>`:'<p><small>Fremdwährung in Euro umgerechnet.</small></p>')})}}
   /* Escape Rooms */
   const er=T.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online));
   if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
@@ -3689,7 +3690,7 @@ const wrSlides=(y,who)=>{
     S.push({c:'wa',h:`<span class="n" style="font-size:clamp(120px,46vw,200px);letter-spacing:0;line-height:1">:(</span><p>2026 war kein einziger registrierter App-Nutzer bei den Toverland Halloween Nights.</p>`});
   /* Zusammenfassung */
   const fp=tp&&tp[1]>1?tp:null;
-  S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Hotelnächte</span></div>`:''}${cs?`<div><b>${nf(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}</div>`+
+  S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Hotelnächte</span></div>`:''}${cs?`<div><b>${nf(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}${lcnt>2?`<div><b>${lcnt}</b><span>Ladestopps (ca.)</span></div>`:''}</div>`+
     `${fp?`<p>Lieblingspark <b>${esc(fp[0])}</b></p>`:''}<button type="button" class="btn" data-wrx>Fertig</button>`});
   return S;
 };
