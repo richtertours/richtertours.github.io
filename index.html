@@ -1045,7 +1045,6 @@ const renderList=()=>{
   placeLoad();
   const chev='<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
   $('mebtn').innerHTML=esc((ME&&ME.name||'?').trim().charAt(0).toUpperCase())+(ME&&ME.is_admin?CROWN:'');
-  vipGag();
   $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
@@ -2487,11 +2486,6 @@ const rangeTxt=(a,b)=>a===b?fmt(a,{weekday:'long',day:'numeric',month:'long',yea
   fmt(a,{month:'long',year:'numeric'})===fmt(b,{month:'long',year:'numeric'})?`${fmt(a,{day:'numeric'})}.–${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`:
   `${fmt(a,{day:'numeric',month:'long'})} – ${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`;
 const CROWN='<svg class="crown" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 14 1 4l5 4 4-7 4 7 5-4-1 10z"/></svg>';
-let VIPG=false;
-const vipGag=()=>{if(VIPG||!ME||!/vip/i.test(ME.rank||''))return;VIPG=true;
-  /* Nicht beim ersten Start: da kommt das Willkommen, und der Gag wirkt wie eine Fehlermeldung */
-  let seen=null;try{seen=localStorage.getItem('rt-welcome-'+(MEMAIL||ME.name))}catch(e){}if(!seen)return;
-  if(Math.random()<.15)setTimeout(()=>{if(!document.querySelector('.wel'))toast('VIP-Lounge heute geschlossen')},1500)};
 let LTAP=0,LT=0,INV=0;
 /* Kopfstand: Handy überall in der App auf den Kopf drehen. Lagesensor (beta) oder, falls das Handy
    keinen Kreisel hat und beta leer bleibt, die Schwerkraft aus dem Beschleunigungssensor.
