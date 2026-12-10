@@ -668,11 +668,6 @@ body.ptron main{overscroll-behavior-y:contain}
 .slab .sact{display:flex;gap:14px}
 @media (max-width:380px){.sed{padding-left:0}}
 /* RichterTours Wrapped (Jahresrückblick als Story) */
-.swr{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:22px;background:color-mix(in srgb,var(--acc) 78%,#000);color:#fff;padding:16px 18px;margin:0 0 12px;text-align:left;cursor:pointer;font:inherit}
-.swr b{display:block;font:700 17px/1.2 Unbounded,Inter,sans-serif;letter-spacing:-.02em}
-.swr small{display:block;font-size:13px;opacity:.92;margin-top:3px}
-.swr span{flex:1;min-width:0}
-.swr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wr{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;animation:fade .2s;touch-action:manipulation}
 .wr.wa{--wra:color-mix(in srgb,var(--acc) 78%,#000);background:var(--wra);color:#fff}
 .wr.wa .wrs .k{opacity:.85}.wr.wa .wrs p,.wr.wa .wrg span{opacity:.92}.wr.wa .wrt{opacity:.8}
@@ -3542,11 +3537,6 @@ const renderStats=()=>{
    const meN=ME&&ME.name?pn.find(n=>isMe(n)):null;
    if(isAdm()){if(pn.length>1)h+='<div class="sy swho" role="group" aria-label="Wer war dabei">'+['alle',...pn].map(n=>`<button type="button" data-sw="${esc(n)}" aria-pressed="${n===SWHO}">${n==='alle'?'Alle':esc(n)}</button>`).join('')+'</div>'}
    else if(meN)h+='<div class="sy swho" role="group" aria-label="Welche Reisen">'+[['alle','Alle Reisen'],[meN,'Nur meine']].map(([v,l])=>`<button type="button" data-sw="${esc(v)}" aria-pressed="${v===SWHO}">${l}</button>`).join('')+'</div>'}
-  {const wy=SYEAR!=='alle'?SYEAR:years.find(y=>all.some(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)));
-   /* Wrapped vorerst nur für Admin (Janek 2.12.2026), auch wenn die Statistik für alle freigeschaltet wird.
-      Zurückgestellt (Janek 2.12.2026): WRAPPED_AN auf true setzen, um die Karte wieder zu zeigen. */
-   if(WRAPPED_AN&&isAdm()&&wy&&use.length+(SYEAR==='alle'?1:0)>0)h+=`<button type="button" class="swr" data-wr="${wy}"><span><b>Wrapped ${wy}</b><small>${wrWho(SWHO).s} als Story</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`
-   if(WRAPPED_AN&&isAdm()&&wy)h+=`<button type="button" class="swr" data-wrm="${wy}"><span><b>Wrapped ${wy} für alle (Test)</b><small>Unser Jahr, dann Dein Jahr</small></span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>`}
   h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
   if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
     h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
@@ -3585,8 +3575,6 @@ const renderStats=()=>{
   const ow=document.querySelector('.sy.swho [aria-pressed=true]');if(ow&&SWHO!=='alle')ow.parentNode.scrollLeft=ow.offsetLeft-16;
 };
 $('sbody').addEventListener('click',async e=>{
-  {const wm=e.target.closest('[data-wrm]');if(wm&&isAdm()){wrMine(wm.dataset.wrm);return}}
-  const wb=e.target.closest('[data-wr]');if(wb&&isAdm()){wrOpen(wb.dataset.wr,SWHO);return}
   const y=e.target.closest('[data-sy]');if(y){SYEAR=y.dataset.sy;SMISS=false;renderStats();return}
   const w=e.target.closest('[data-sw]');if(w){SWHO=w.dataset.sw;SMISS=false;renderStats();return}
   if(e.target.closest('[data-smiss]')){SMISS=!SMISS;renderStats();return}
@@ -3626,11 +3614,9 @@ const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','Sept
 const wrGen=n=>/[sßxz]$/i.test(n)?n+'’':n+'s';
 const wrWho=w=>w==='alle'?{a:'Unser',s:'Unser Jahr'}:isMe(w)?{a:'Dein',s:'Dein Jahr'}:{a:wrGen(w),s:wrGen(w)+' Jahr'};
 const nf=n=>Math.round(n).toLocaleString('de-DE'),nfc=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
-let WRC=null;
-const wrCost=async()=>{if(WRC)return;const ids=[...new Set((STATS||[]).map(t=>t.data&&t.data.trip).filter(Boolean))];const rs=await Promise.all(ids.map(id=>sb.rpc('expense_list',{t:id}).then(r=>r.error?null:(r.data||[]).map(x=>({...x,trip_id:id})),()=>null)));if(rs.some(r=>!r))return;WRC=rs.flat()};
 const wrErde=r=>r>=1.05?`Das ist <b>${r.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:r>=.95?'Fast <b>einmal</b> um die Erde.':`Rund <b>${r<.05?'ein kleines Stück':r<.15?'ein Zehntel':r<.23?'ein Fünftel':r<.3?'ein Viertel':r<.36?'ein Drittel':r<.45?'mehr als ein Drittel':r<.55?'die Hälfte':r<.7?'mehr als die Hälfte':'drei Viertel'}</b> der Strecke um die Erde.`;
 const wrSlides=(y,who,src,cst)=>{
-  const ST=src||STATS,CO=cst||WRC;
+  const ST=src||STATS,CO=cst;
   const ok=t=>!(t.data&&t.data.skip)&&(who==='alle'||(t.companions||[]).includes(who));
   const all=(ST||[]).filter(ok),T=all.filter(t=>t.start_date.startsWith(y)),prev=all.filter(t=>t.start_date<y+'-01-01');
   const W=wrWho(who),S=[];
@@ -3763,8 +3749,6 @@ const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
 const wrGo=n=>{if(!WR)return;const i=WR.i+n;if(i<0)return;if(i>=WR.S.length){wrClose();return}WR.i=i;wrDraw()};
 const wrClose=(fromPop)=>{if(!WR)return;WR.el.remove();WR=null;document.removeEventListener('keydown',wrKey);if(!fromPop)history.back()};
 const wrKey=e=>{if(e.key==='Escape')wrClose();else if(e.key==='ArrowRight'||e.key===' ')wrGo(1);else if(e.key==='ArrowLeft')wrGo(-1)};
-const wrOpen=async(y,who)=>{if(WR)return;try{await wrCost()}catch(e){}if(WR)return;const d=document.createElement('div');d.setAttribute('role','dialog');d.setAttribute('aria-label','RichterTours Wrapped '+y);
-  wrStart(d,wrSlides(y,who))};
 const wrStart=(d,S)=>{
   nz('wrapped');WR={S,i:0,el:d};document.body.appendChild(d);history.pushState({wr:1},'',location.hash||'#statistik');wrDraw();document.addEventListener('keydown',wrKey);
   let hold=0,ht=null;
