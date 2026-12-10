@@ -3622,30 +3622,35 @@ const wrSlides=(y,who)=>{
   S.push({c:'',h:`<span class="n">${T.length}</span><span class="l">${T.length===1?'Tour':'Touren'}</span><p><b>${nf(days)} ${days===1?'Tag':'Tage'}</b> unterwegs. ${cmp}</p>`});
   /* Parks */
   if(parks.size){const nw=[...parks.keys()].filter(p=>!pv.has(p)),sh=nw.slice(0,8);
-    S.push({c:'wd',h:`<span class="n">${parks.size}</span><span class="l">${parks.size===1?'Park':'Parks'}</span>`+
+    S.push({c:'wd',h:`<span class="n">${parks.size}</span><span class="l">${parks.size===1?'Ort':'Orte'}</span><p>Parks, Kirmessen und Bäder.</p>`+
       (nw.length?`<p><b>${nw.length===parks.size&&!pv.size?'Alle':nw.length}</b> davon zum ersten Mal:</p><div class="wrl">${sh.map(p=>`<span>${esc(p)}</span>`).join('')}${nw.length>sh.length?`<span>+ ${nw.length-sh.length} weitere</span>`:''}</div>`:'<p>Alles alte Bekannte, kein Park war neu.</p>')})}
   /* Länder */
   if(lands.size){const ls=[...lands.entries()].sort((a,b)=>b[1]-a[1]||cName(a[0]).localeCompare(cName(b[0])));const nw=ls.filter(([c])=>!cv.has(c)).length;
     S.push({c:'',h:`<span class="n">${lands.size}</span><span class="l">${lands.size===1?'Land':'Länder'}</span>${nw&&prev.length?`<p><b>${nw}</b> ${nw===1?'davon war neu':'davon waren neu'}.</p>`:''}<div class="wrl">${ls.map(([c])=>`<span>${esc(cName(c))}${!cv.has(c)&&prev.length?'<em>neu</em>':''}</span>`).join('')}</div>`})}
   /* Strecke */
-  const fl=T.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0),tot=km+fkm;
+  const nokm=T.filter(t=>!t.km&&(t.parks||[]).length).length,fl=T.flatMap(t=>(t.data&&t.data.flights)||[]),fkm=fl.reduce((n,f)=>n+(f.km||0),0),tot=km+fkm;
   if(tot){const e=tot/40075;
     S.push({c:'wa',h:`<span class="k">Strecke</span><span class="n m">${nf(km)}</span><span class="l">Kilometer auf der Straße</span>`+
       (fl.length?`<p>Dazu <b>${fl.length} ${fl.length===1?'Flug':'Flüge'}</b> mit <b>${nf(fkm)} km</b> in der Luft.</p>`:'')+
-      `<p>${e>=1?`Zusammen <b>${e.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Zusammen <b>${Math.round(e*100)} %</b> einmal um die Erde.`}</p>`})}
+      (nokm?`<p><small>Bei ${nokm===1?'1 Tour':nokm+' Touren'} fehlen die Kilometer, der echte Wert ist höher.</small></p>`:'')+`<p>${e>=1?`Zusammen <b>${e.toLocaleString('de-DE',{maximumFractionDigits:1})}-mal</b> um die Erde.`:`Zusammen <b>${Math.round(e*100)} %</b> einmal um die Erde.`}</p>`})}
+  /* Escape Rooms */
+  const er=T.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online));
+  if(er.length){const ed=[...new Set(er.map(x=>x.d))].sort(),an=new Map();er.forEach(x=>an.set(x.anbieter,(an.get(x.anbieter)||0)+1));
+    const ta=[...an.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],dl=x=>+x.slice(8)+'. '+MON[+x.slice(5,7)-1];
+    S.push({c:'',h:`<span class="k">Escape Rooms</span><span class="n">${er.length}</span><span class="l">${er.length===1?'Raum':'Räume'}</span><p>${ed.length===1?`Alle am <b>${dl(ed[0])}</b>`:`An <b>${ed.length} Tagen</b>`}${ta&&(ta[1]>1||an.size===1)?`, ${an.size===1?'alle':'am häufigsten'} bei <b>${esc(ta[0])}</b>`:''}.</p><div class="wrl">${er.slice(0,6).map(x=>`<span>${esc(x.raum||'?')}</span>`).join('')}${er.length>6?`<span>+ ${er.length-6} weitere</span>`:''}</div>`})}
   /* Mitreisende */
   if(mates.size){const top=[...mates.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,6);
     S.push({c:'wd',h:`<span class="k">${who==='alle'?'Am häufigsten dabei':'Am häufigsten mit dabei'}</span><div class="wrr">${top.map(([n,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div><p>${mates.size>6?`Insgesamt ${mates.size} Leute dabei.`:''}</p>`})}
   /* Highlights */
-  const hl=[],first=T[0],long=T.slice().sort((a,b)=>sDays(b)-sDays(a))[0],tp=[...parks.entries()].sort((a,b)=>b[1]-a[1])[0],bm=Math.max(...mon);
+  const hl=[],first=T[0],long=T.slice().sort((a,b)=>sDays(b)-sDays(a))[0],tp=[...parks.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],bm=Math.max(...mon);
   hl.push(['Los ging’s',first.title,sDate(first)]);
   if(sDays(long)>1)hl.push(['Längste Tour',long.title,sDays(long)+' Tage · '+sDate(long)]);
   if(tp&&tp[1]>1)hl.push(['Lieblingspark',tp[0],tp[1]+' Touren']);
   if(bm>1)hl.push(['Stärkster Monat',MON[mon.indexOf(bm)],bm+' Touren']);
   S.push({c:'',h:`<span class="k">Highlights</span><div class="wrr">${hl.map(([k,t,s])=>`<div><span class="t"><small style="margin:0 0 2px">${k}</small>${esc(t)}<small>${esc(s)}</small></span></div>`).join('')}</div>`});
   /* Zusammenfassung */
-  const tm=[...mates.entries()].sort((a,b)=>b[1]-a[1])[0],fp=tp&&tp[1]>1?tp:null;
-  S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div></div>`+
+  const tmx=[...mates.values()].reduce((m,v)=>Math.max(m,v),0),tms=[...mates.entries()].filter(x=>x[1]===tmx).map(x=>x[0]).sort((a,b)=>a.localeCompare(b)),tm=tms.length?[tms.length>2?tms.length+' Leuten':tms.join(' und ')]:null,fp=tp&&tp[1]>1?tp:null;
+  S.push({c:'wa',last:1,h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div></div>`+
     `<p>${fp?`Lieblingspark <b>${esc(fp[0])}</b>`:''}${fp&&tm?' · ':''}${tm?`${fp?'meist':'Meist'} mit <b>${esc(tm[0])}</b>`:''}</p><button type="button" class="btn" data-wrx>Fertig</button>`});
   return S;
 };
@@ -3661,6 +3666,7 @@ const wrOpen=(y,who)=>{if(WR)return;const d=document.createElement('div');d.setA
   let hold=0,ht=null;
   d.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;ht=setTimeout(()=>{hold=1;d.classList.add('hold')},250)});
   d.addEventListener('pointerup',()=>{clearTimeout(ht);setTimeout(()=>{d.classList.remove('hold')},0)});
+  d.addEventListener('pointercancel',()=>{clearTimeout(ht);hold=0;d.classList.remove('hold')});
   d.addEventListener('animationend',e=>{if(e.animationName==='wrp')wrGo(1)});
   d.addEventListener('click',e=>{if(e.target.closest('[data-wrx]')){wrClose();return}if(hold){hold=0;return}if(e.target.closest('button'))return;wrGo(e.clientX<innerWidth*.3?-1:1)})};
 window.addEventListener('popstate',()=>{if(WR)wrClose(true)});
