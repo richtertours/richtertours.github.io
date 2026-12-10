@@ -301,7 +301,6 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .clg{display:flex;align-items:center;gap:6px;margin:2px 4px 0;font-size:12px;color:var(--mute)}
 .clg i{width:8px;height:8px;border-radius:50%;background:var(--lag)}
 .ev .tg2{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--sep);border-radius:99px;padding:2px 8px;margin-right:8px}
-.ev .zg{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--sep);border-radius:99px;padding:2px 8px;margin-right:8px}.ev .zg.late{color:#d97706;border-color:#d97706}.ev .zg.bad{color:#ef4444;border-color:#ef4444}
 .cst{display:flex;align-items:center;gap:18px;background:var(--card);border-radius:22px;padding:18px}
 .cst .ring{width:84px;height:84px;flex:none}
 .cst b{font:700 26px/1.05 Unbounded,sans-serif;display:block;letter-spacing:-.02em}
@@ -1988,35 +1987,6 @@ document.addEventListener('submit',async e=>{
 let HSEL=0;let DAYI=0,PALL=false;try{PALL=localStorage.getItem('rt-plan-all')==='1'}catch(e){}
 const drawSeg=()=>{const has=T.days.some(d=>d.it.some(x=>whoOf(x).length));$('pseg').hidden=!has;
   $('pseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.all==='1')===PALL)))};
-/* Live-Zugdaten (Edge Function „zuege“, VBB-Daten: nur Berlin/Brandenburg), nur Admin, am Reisetag kurz vor/nach Abfahrt */
-const ZUG_ALLE=false;const zugOn=()=>ZUG_ALLE||isAdm();
-const ZUG={};
-const zugKey=(d,x)=>{const m=/^([A-Za-z]{1,4}\s?\d{1,5})\s+ab\s+(.+)$/.exec(x[1]||'');if(!m||!d.d||!/^\d\d:\d\d$/.test(x[0]||''))return null;return{k:d.d+'|'+x[0]+'|'+x[1],line:m[1],st:m[2].trim(),t:x[0],ts:at(d.d,x[0]).toISOString()}};
-const zugMin=t=>{const m=/^(\d{1,2}):(\d\d)$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
-const zugLoad=(d,its)=>{
-  if(!zugOn()||state(T).k!=='now'||d.d!==dayKey(Date.now()))return;
-  const now=Date.now(),list=its.map(x=>zugKey(d,x)).filter(z=>z&&now>=Date.parse(z.ts)-3*36e5&&now<=Date.parse(z.ts)+30*6e4);
-  if(!list.length)return;
-  const o=ZUG[T.id+d.d]||(ZUG[T.id+d.d]={res:{}});
-  if(o.loading||now-(o.at||0)<6e4)return;
-  o.loading=1;o.at=now;
-  sb.functions.invoke('zuege',{body:{items:list.map(({k,line,st,ts})=>({k,line,st,ts}))}}).then(r=>{
-    if(Array.isArray(r.data))r.data.forEach(e=>{o.res[e.k]=e});
-  }).catch(()=>{}).finally(()=>{o.loading=0;if(T&&T.days[DAYI]===d&&$('v-plan').classList.contains('on'))showDay(DAYI)});
-};
-const zugHTML=(d,its,k)=>{
-  const x=its[k],z=zugKey(d,x);if(!z||!zugOn())return'';
-  const e=(ZUG[T.id+d.d]||{res:{}}).res[z.k];if(!e||!e.f)return'';
-  const gl=e.g?(e.pg&&e.g!==e.pg?` · Gleis ${e.g} statt ${e.pg}`:` · Gleis ${e.g}`):'';
-  let h;
-  if(e.x)h=`<span class="zg bad">Fällt aus</span>`;
-  else if((e.dl||0)>=1)h=`<span class="zg ${e.dl>=5?'late':''}">+${e.dl} Min. · jetzt ${esc(e.w||'')}${esc(gl)}</span>`;
-  else h=`<span class="zg">Keine Verspätung gemeldet${esc(gl)}</span>`;
-  /* Umstieg: Ankunft aus der Notiz („an … 13:23“), nächster Zug in der Liste */
-  const am=/\ban\s.*?(\d{1,2}:\d\d)/.exec(x[2]||''),arr=am&&zugMin(am[1]);
-  if(arr!=null){const nx=its.slice(k+1).find(y=>zugKey(d,y)),gap=nx?zugMin(nx[0])-arr:-1;
-    if(gap>=0&&gap<=30&&(e.x||(e.dl||0)>=gap-1))h+=`<span class="zg bad">Anschluss ${esc(nx[0])} gefährdet</span>`}
-  return h};
 const showDay=i=>{
   DAYI=i;drawSeg();
   const d=T.days[i],its=d.it.filter(x=>PALL||$('pseg').hidden||forMe(x));
@@ -2031,14 +2001,13 @@ const showDay=i=>{
     const [ti,su,open]=noPruef(x[1],x[2]);
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
-    const inner=`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${zugHTML(d,its,k)}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
+    const inner=`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
     const cls=[mine?'':'other',cur<0?'':k<cur?'done':k===cur?'now':''].filter(Boolean).join(' ');
     /* Verweist ein Punkt auf die Ideen (z. B. „eine Idee von der Liste“), direkt dorthin springen */
     const ii=!x[3]&&!d.idea&&/\bIdee/i.test(x[1]+' '+(x[2]||''))?T.days.findIndex(y=>y.idea):-1;
     if(ii>=0)return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}><button type="button" class="ev" data-idea="${ii}">${inner}<span class="map">Ideen ansehen →</span></button></li>`;
     return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
   }).join('')+(()=>{const s=d.d&&stayOn(T,d.d);return s?`<li class="night"><a class="ev" href="${esc(stayNav(s))}" target="_blank" rel="noopener"><span class="t">Übernachtung</span><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<span class="map">Navigation →</span></a></li>`:''})();
-  zugLoad(d,its);
 };
 $('pseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PALL=b.dataset.all==='1';try{localStorage.setItem('rt-plan-all',PALL?'1':'0')}catch(err){}showDay(DAYI)});
 $('tl').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){showDay(+b.dataset.idea);document.querySelector('main').scrollTop=0;window.scrollTo(0,0)}});
