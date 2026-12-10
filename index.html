@@ -3679,15 +3679,9 @@ const wrSlides=(y,who)=>{
   /* Mitreisende */
   if(mates.size){const top=[...mates.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,6);
     S.push({c:'wd',h:`<span class="k">${who==='alle'?'Am häufigsten dabei':'Am häufigsten mit dabei'}</span><div class="wrr">${top.map(([n,v],i)=>`<div><span class="i">${i+1}</span><span class="t">${esc(n)}</span><span class="c">${v}</span></div>`).join('')}</div><p>${mates.size>6?`Insgesamt ${mates.size} Leute dabei.`:''}</p>`})}
-  /* Highlights */
-  const hl=[],first=T[0],long=T.slice().sort((a,b)=>sDays(b)-sDays(a))[0],tp=[...parks.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0],bm=Math.max(...mon);
-  hl.push(['Los ging’s',first.title,sDate(first)]);
-  if(sDays(long)>1)hl.push(['Längste Tour',long.title,sDays(long)+' Tage · '+sDate(long)]);
-  const lk=T.slice().sort((a,b)=>(b.km||0)-(a.km||0))[0];if(lk&&lk.km>0&&T.length>1)hl.push(['Weiteste Anfahrt',lk.title,'ca. '+nf(lk.km)+' km']);
-  const mp=T.slice().sort((a,b)=>(b.parks||[]).length-(a.parks||[]).length)[0];if(mp&&(mp.parks||[]).length>2)hl.push(['Meiste Orte an einer Tour',mp.title,mp.parks.length+' Orte']);
-  if(tp&&tp[1]>1)hl.push(['Lieblingspark',tp[0],tp[1]+' Touren']);
-  if(bm>1)hl.push(['Stärkster Monat',MON[mon.indexOf(bm)],bm+' Touren']);
-  S.push({c:'',h:`<span class="k">Highlights</span><div class="wrr">${hl.map(([k,t,s])=>`<div><span class="t"><small style="margin:0 0 2px">${k}</small>${esc(t)}<small>${esc(s)}</small></span></div>`).join('')}</div>`});
+  /* Alle Touren */
+  const tp=[...parks.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+  S.push({c:'',h:`<span class="k">Alle Touren</span><div class="wrr">${T.map(t=>`<div><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div>`});
   /* Spaßfolie: Toverland Halloween Nights 2026 (nur wenn wirklich niemand dort war) */
   if(y==='2026'&&!(STATS||[]).some(t=>t.start_date>='2026-10-01'&&t.start_date<='2026-11-08'&&(t.parks||[]).includes('Toverland')))
     S.push({c:'wa',h:`<span class="n" style="font-size:clamp(120px,46vw,200px);letter-spacing:0;line-height:1">:(</span><p>2026 war kein einziger registrierter App-Nutzer bei den Toverland Halloween Nights.</p>`});
