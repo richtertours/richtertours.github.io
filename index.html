@@ -3740,8 +3740,12 @@ const wrMine=async y=>{if(WR)return;let d=null;try{const r=await sb.rpc('wrapped
   const S=P.concat(A);
   const el=document.createElement('div');el.setAttribute('role','dialog');el.setAttribute('aria-label','RichterTours Wrapped '+y);
   wrStart(el,S)};
-const wrCU=root=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;root.querySelectorAll('[data-cu]').forEach(e=>{const v=+e.dataset.cu,pre=e.dataset.pre||'',suf=e.dataset.suf||'',t0=performance.now();
-  const step=now=>{if(!e.isConnected)return;const p=Math.min(1,(now-t0)/1300);e.textContent=pre+nf(p>=1?v:v*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(step)};e.textContent=pre+'0'+suf;requestAnimationFrame(step)})};
+/* Hochzählen: zentral für alle großen Zahlen (.n und die Zusammenfassungs-Kacheln), Jahreszahlen und Text bleiben unberührt */
+const wrCU=root=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;root.querySelectorAll('.wrs .n,.wrs .wrg b').forEach(e=>{
+  if(e.children.length)return;const m=e.textContent.trim().match(/^(\D*?)(\d[\d.]*(?:,\d+)?)(\D*)$/);if(!m||/^(19|20)\d\d$/.test(m[2]))return;
+  const dec=(m[2].split(',')[1]||'').length,v=parseFloat(m[2].replace(/\./g,'').replace(',','.')),f=x=>x.toLocaleString('de-DE',{minimumFractionDigits:dec,maximumFractionDigits:dec}),t0=performance.now();
+  const step=now=>{if(!e.isConnected)return;const p=Math.min(1,(now-t0)/1200);e.textContent=m[1]+(p>=1?m[2]:f(v*(1-Math.pow(1-p,3))))+m[3];if(p<1)requestAnimationFrame(step)};
+  e.textContent=m[1]+f(0)+m[3];requestAnimationFrame(step)})};
 const wrDraw=()=>{if(!WR)return;const s=WR.S[WR.i],d=WR.el;
   d.className='wr '+s.c;
   d.innerHTML=`<div class="wrh"><div class="wrp">${WR.S.map((_,j)=>`<i class="${j<WR.i?'done':j===WR.i?'on':''}">${j===WR.i&&!s.last?'<b></b>':''}</i>`).join('')}</div><button type="button" class="wrx" data-wrx aria-label="Schließen"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div><div class="wrs" aria-live="polite">${s.h}</div>${WR.i===0?'<div class="wrt">Tippen zum Weiterblättern</div>':''}`;
