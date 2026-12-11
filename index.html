@@ -1198,6 +1198,13 @@ const qtCur=t=>{
   ps.forEach(p=>qtGet(p.id));
   i=ps.findIndex(p=>QT[p.id]&&QT[p.id].d&&QT[p.id].d.open);return i>=0?i:0;
 };
+/* Kachel-Platz der Wartezeiten flexibel (erst nur Admin): data.slot = {m:'link',t,u,s} eigener Link, {m:'hide'} ausgeblendet, sonst Wartezeiten */
+const slotTiles=t=>{
+  const s=t.slot;if(!isAdm()||!s)return null;
+  if(s.m==='hide')return [];
+  if(s.m==='link'&&s.u&&s.t&&/^https?:\/\//i.test(s.u))return [btile({u:s.u,ext:1,ic:'link',k:s.t,v:s.s||'Öffnen',big:1})];
+  return null;
+};
 const qtTiles=t=>{
   const ps=qtParks(t);if(!ps.length)return [];
   if(state(t).k==='past')return [];
@@ -1849,7 +1856,7 @@ const linksHTML=t=>{
 };
 const bentoHTML=(T,n,cn)=>{
   const tc=T.links.flatMap(g=>g.items).find(l=>l.tricount&&(!l.miss||isAdm()));
-  const qt=qtTiles(T);
+  const qt=slotTiles(T)||qtTiles(T);
   const live=[wxTile(T),...qt,(T.showCredits&&T.parks&&T.parks.length?btile({u:'#'+T.id+'-coaster',ic:'coaster',k:'Credits',v:`${cn} / ${credAll(T)}`,big:1,s:T.parks.map(p=>p.n.split(' ')[0]).join(' · ')}):'')].filter(Boolean);
   const lk=[kostenOn()?{u:'#'+T.id+'-kosten',ic:'euro',k:KOSTEN_NAME,beta:1,v:'',s:costLine(T),keep:1}:null,tc&&!(kostenOn()&&tc.miss)?{u:tc.u,ext:1,ic:'euro',k:'Tricount',v:'Kosten teilen',s:tc.miss?'Link fehlt noch':'Kosten teilen',warn:tc.miss}:null,
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
@@ -2776,6 +2783,7 @@ const fixTrip=d=>{
   d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:'',...s}));
   d.geo=Object.assign({q:''},d.geo||{});
   d.qt=Array.isArray(d.qt)?d.qt:[];
+  d.slot=Object.assign({m:'',t:'',u:'',s:''},d.slot||{});
   d.shareCrew=d.shareCrew!==false;
   splitTc(d);
   return d;
@@ -2786,6 +2794,10 @@ let QTL=null,qtlBusy=0;
 const loadQtList=async()=>{if(QTL||qtlBusy)return;qtlBusy=1;
   try{const r=await sb.functions.invoke('wartezeiten',{body:{action:'parks'}});if(Array.isArray(r.data))QTL=r.data}catch(e){}
   qtlBusy=0;if(QTL&&EDK&&EDK.kind==='reise'&&ED)drawTrip()};
+const slotField=()=>{
+  const m=ED.slot.m||'';
+  return `<div class="grp"><h4>Kachel neben dem Wetter</h4><label class="f">Inhalt<select data-p="slot.m">${[['','Wartezeiten (Standard)'],['link','Eigener Link'],['hide','Ausblenden']].map(([k,l])=>`<option value="${k}"${m===k?' selected':''}>${l}</option>`).join('')}</select></label>${m==='link'?inp('Titel','slot.t',{ph:'z. B. Tagesplan'})+inp('Link','slot.u',{type:'url',ph:'https://…'})+inp('Kurztext (optional)','slot.s',{ph:'z. B. Programm Sa + So'}):''}<p class="hintx">Gilt nur für diese Reise. Bisher sehen es nur Admins, alle anderen sehen weiter die Wartezeiten.</p></div>`;
+};
 const qtField=()=>{
   if(!QTL)loadQtList();
   const rows=ED.qt.map((q,i)=>{const b='qt.'+i,list=[...(QTL||[])];
@@ -2913,7 +2925,7 @@ const drawTrip=()=>{
     dtF('Start','start')+(EDK.pendShift?`<div class="shiftq"><span>Ende und Ablauf-Tage um ${Math.abs(EDK.pendShift)} ${Math.abs(EDK.pendShift)===1?'Tag':'Tage'} ${EDK.pendShift>0?'nach hinten':'nach vorne'} verschieben?</span><button type="button" class="btn sm" data-shift="1">Mitrücken</button><button type="button" class="btn sm ghost" data-shift="0">Nein</button></div>`:'')+dtF('Ende','end')+
     inp('Ort fürs Wetter','geo.q',{ph:'z. B. Wavre'})+'<p class="hintx">Die Vorhersage lädt die App selbst, etwa zwei Wochen vor der Reise.</p>'+
     inp('Tricount-Link','tc.u',{type:'url',ph:'https://tricount.com/…'})+
-    qtField()+
+    qtField()+slotField()+
     `<div class="grp"><h4>Ticket-Beschriftung</h4>
     <div class="g2">${inp('Von (Kürzel)','from.0',{ph:'BER'})}${inp('Von (klein)','from.1',{ph:'Zoo · Do abends'})}</div>
     <div class="g2">${inp('Nach (Kürzel)','to.0',{ph:'TRO'})}${inp('Nach (klein)','to.1',{ph:'Tropical Islands'})}</div>
@@ -3001,6 +3013,9 @@ const normTrip=()=>{
 };
 const saveTrip=async()=>{
   const d=normTrip(),sd=d.start.slice(0,10),ed=d.end.slice(0,10);
+  const sl=d.slot||{};sl.t=T_(sl.t);sl.u=T_(sl.u);sl.s=T_(sl.s);
+  if(sl.m==='link'){if(!sl.t||!/^https?:\/\//i.test(sl.u))throw 'Eigener Link: bitte Titel und einen Link mit https:// eintragen.';d.slot={m:'link',t:sl.t,u:sl.u,...(sl.s?{s:sl.s}:{})}}
+  else if(sl.m==='hide')d.slot={m:'hide'};else delete d.slot;
   const g=d.geo||{};g.q=T_(g.q);
   if(!g.q)delete d.geo;
   else if(g.q!==EDK.geoQ||g.lat==null){
@@ -3487,6 +3502,7 @@ const edInput=e=>{
   else if(t==='lines')v=el.value.split('\n').map(s=>s.trim()).filter(Boolean);
   else v=el.value;
   setP(ED,p,v);
+  if(p==='slot.m'&&e.type==='change')drawTrip();
   if(p==='color'){paint(v);document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x.dataset.col===v.toLowerCase()))}
 };
 $('eform').addEventListener('input',edInput);
