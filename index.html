@@ -308,6 +308,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .clg i{width:8px;height:8px;border-radius:50%;background:var(--lag)}
 .tl.k .ev{display:flex;gap:12px;align-items:flex-start;padding:10px 14px}.tl.k .ev .t{flex:none;width:52px;padding-top:2px;font-variant-numeric:tabular-nums}.tl.k .ev .wp{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:5px}.tl.k .ev .wp .who{margin:0;padding:1px 8px;font-size:11px;line-height:1.35;white-space:nowrap}.tl.k .ev .bd{flex:1;min-width:0}.tl.k .ev .map.ic{flex:none;margin:0;padding-top:2px;color:var(--acct)}.tl.k li.other .ev .wp .who{color:var(--mute);background:var(--sep)}.tl.k li.none .ev{display:block;padding:12px 14px}.tl.k li.night .ev .t{color:var(--mute);padding-top:0}
 .pfil{display:flex;gap:8px;align-items:center;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}.pfil::-webkit-scrollbar{display:none}.pfil .pf{display:flex;gap:6px;flex:1 1 auto}.pfil button{flex:none;border:0;background:var(--card);color:var(--mute);font:600 13px/1 Inter,sans-serif;padding:8px 12px;border-radius:99px;cursor:pointer}.pfil button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.pfil button:disabled{opacity:.4;cursor:default}.pfil .pg{margin-left:auto}.tl li.gh{padding:12px 0 6px 36px;font:700 13px/1.2 Unbounded,sans-serif;color:var(--ink)}.tl li.gh::before{display:none}
+.ev .oz{display:flex;flex-direction:column;gap:2px;margin-top:5px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}.ev .oz span{display:flex;align-items:center;gap:6px}.ev .oz svg{flex:none;opacity:.8}
 .ev .tg2{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--sep);border-radius:99px;padding:2px 8px;margin-right:8px}
 .cst{display:flex;align-items:center;gap:18px;background:var(--card);border-radius:22px;padding:18px}
 .cst .ring{width:84px;height:84px;flex:none}
@@ -1314,6 +1315,13 @@ const noPruef=(ti,su)=>{
   return [ti,su,open];
 };
 /* Programmpunkte nur für bestimmte Leute: 5. Feld = Namen, z. B. "Rene, Malte" (leer = alle) */
+/* Öffnungszeit (it[7]) und Eintritt (it[8]): Admin-Test. Alte Texte „… · Offen 10 - 18“ in der Notiz werden beim Anzeigen erkannt. */
+const OFFRE=/(?:\s*·\s*)?\bOffen\s+([^·]+?)\s*$/i;
+const oeffOf=(it,su)=>{if(it[7])return {o:String(it[7]),su};const m=OFFRE.exec(su||'');return m?{o:m[1],su:(su||'').replace(OFFRE,'')}:{o:'',su}};
+const oTxt=o=>String(o).replace(/\s*[-–]\s*/g,'–').replace(/^offen\s+/i,'');
+const IC_UHR='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const IC_EUR='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 7.5A6 6 0 1 0 17.5 16.5M4 10.5h9M4 13.5h9"/></svg>';
+const ozRows=(o,pr)=>(o||pr)?`<span class="oz">${o?`<span>${IC_UHR}${esc(oTxt(o))}</span>`:''}${pr?`<span>${IC_EUR}${esc(pr)}</span>`:''}</span>`:'';
 const whoOf=it=>String(it[4]||'').split(/\s*(?:,|&|\bund\b)\s*/i).map(x=>x.trim()).filter(Boolean);
 const isMe=n=>{if(!ME||!ME.name)return false;const me=ME.name.trim().toLowerCase();n=n.toLowerCase();return me===n||me.startsWith(n+' ')};
 const forMe=it=>{const w=whoOf(it);if(!w.length||!ME||!ME.name)return true;return w.some(isMe)};
@@ -2037,10 +2045,11 @@ const showDay=i=>{
   $('tl').className='tl'+(d.con?' con':'')+(kompOn()?' k':'');
   const view=grouped&&its.some(x=>whoOf(x).length)?(()=>{const o=[];planNames().filter(n=>its.some(x=>whoOf(x).includes(n))).forEach(n=>{o.push({h:isMe(n)?'Ich':n});its.filter(x=>whoOf(x).includes(n)).forEach(x=>o.push(x))});const c=its.filter(x=>!whoOf(x).length);if(c.length){o.push({h:'Gemeinsam'});c.forEach(x=>o.push(x))}return o})():its;
   $('tl').innerHTML=(its.length?'':'<li class="none"><div class="ev"><small>Für dich steht an diesem Tag nichts Eigenes an.</small></div></li>')+view.map((x,k)=>{if(x.h)return `<li class="gh">${esc(x.h)}</li>`;
-    const [ti,su,open]=noPruef(x[1],x[2]);
+    const [ti,su0,open]=noPruef(x[1],x[2]);
+    const oe=isAdm()?oeffOf(x,su0):{o:'',su:su0},su=oe.su,oz=isAdm()?ozRows(oe.o,x[8]):'';
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
-    const inner=kompOn()?`<span class="t">${esc(x[0]||'')}${who.length&&!(grouped&&who.length<2)?`<span class="wp">${whoPills(who)}</span>`:''}</span><span class="bd"><b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}</span>${x[3]?`<span class="map ic" aria-label="${maps?'Navigation':'Öffnen'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></span>`:''}`:`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
+    const inner=kompOn()?`<span class="t">${esc(x[0]||'')}${who.length&&!(grouped&&who.length<2)?`<span class="wp">${whoPills(who)}</span>`:''}</span><span class="bd"><b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}</span>${x[3]?`<span class="map ic" aria-label="${maps?'Navigation':'Öffnen'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></span>`:''}`:`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
     const cls=[mine?'':'other',cur<0?'':k<cur?'done':k===cur?'now':''].filter(Boolean).join(' ');
     /* Verweist ein Punkt auf die Ideen (z. B. „eine Idee von der Liste“), direkt dorthin springen */
     const ii=!x[3]&&!d.idea&&/\bIdee/i.test(x[1]+' '+(x[2]||''))?T.days.findIndex(y=>y.idea):-1;
@@ -2782,7 +2791,7 @@ const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],
 const fixTrip=d=>{
   d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
   ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
-  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','',''].slice(0,7));if(x.idea)x.d=''});
+  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','','','',''].slice(0,9));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
   d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:'',...s}));
   d.geo=Object.assign({q:''},d.geo||{});
@@ -2874,7 +2883,8 @@ const whoChips=(c,it)=>{
 const itemHTML=(c,it,j)=>{
   if(!EDIT_OPEN.has(c)){const w=whoOf(it);
     return `<button type="button" class="itrow" data-io="${c}"><span class="tm">${esc(it[0]||'–')}</span><span class="wa">${esc(it[1]||'Neuer Programmpunkt')}</span>${w.length?`<span class="wh">${esc(w.join(', '))}</span>`:''}</button>`}
-  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${whoChips(c,it)}${fahrerSel(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}${fzBox(c,it)}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
+  if(!it[7]){const m=OFFRE.exec(it[2]||'');if(m){it[7]=oTxt(m[1]);it[2]=it[2].replace(OFFRE,'');if(EDK)EDK.dirty=1}}
+  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}<div class="g2">${inp('Öffnungszeit',c+'.7',{ph:'z. B. 10–18'})}${inp('Eintritt',c+'.8',{ph:'z. B. 18 €'})}</div>${whoChips(c,it)}${fahrerSel(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}${fzBox(c,it)}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
 /* Links: zugeklappt eine Zeile */
 const linkHTML=(c,l,j)=>{
