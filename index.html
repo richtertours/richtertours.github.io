@@ -285,6 +285,11 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .mini.past{filter:grayscale(.85);opacity:.7}
 .mini .track .ld{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
 .mini.board::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.16) 50%,transparent 65%) no-repeat;background-size:250% 100%;background-position:150% 0;animation:sheen 5s ease-in-out infinite;pointer-events:none}
+/* Neue Tour: Badge bis zum Antippen, Glanz einmal beim ersten Anzeigen (nur Admin) */
+.nb{display:inline-block;background:#fff;font:700 10px/1 Unbounded,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:99px;margin-right:8px;vertical-align:1px}
+.mini.nglow::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%) no-repeat;background-size:260% 100%;background-position:150% 0;animation:nsheen 1.8s ease-out .5s 1 both;pointer-events:none}
+@keyframes nsheen{from{background-position:150% 0}to{background-position:-50% 0}}
+@media(prefers-reduced-motion:reduce){.mini.nglow::after{animation:none}}
 @keyframes sheen{0%,55%{background-position:150% 0}100%{background-position:-50% 0}}
 .bdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:bpulse 1.6s ease-in-out infinite}
 @keyframes bpulse{50%{opacity:.25}}
@@ -1015,10 +1020,25 @@ const LOADD=90;
 const loadOf=t=>{const s=state(t);if(s.k!=='soon')return 1;return Math.max(0,Math.min(1,1-(atISO(t.start)-Date.now())/(LOADD*864e5)))};
 const boarding=t=>state(t).k!=='past'&&dayKey(Date.now())===t.start.slice(0,10);
 const TRK='M0 30 C30 30 35 6 60 6 S90 34 110 34 S140 4 160 10 S190 30 200 30';
+/* Neu-Markierung: pro Person und Gerät lokal. k = bekannte (angetippte oder beim ersten Start vorhandene) Touren, g = Touren, bei denen der Glanz schon lief.
+   Beim allerersten Start wird nichts als neu markiert. Entwürfe zählen nur für Admins (nur sie sehen sie). Zuerst nur Admin. */
+const NEU_ALLE=false;const neuOn=()=>NEU_ALLE||isAdm();
+const neuKey=()=>'rt-neu-'+(MEMAIL||(ME&&ME.name)||'');
+const neuLoad=()=>{try{const j=JSON.parse(localStorage.getItem(neuKey())||'null');return j&&Array.isArray(j.k)?{k:j.k,g:Array.isArray(j.g)?j.g:[]}:null}catch(e){return null}};
+const neuSave=o=>{try{localStorage.setItem(neuKey(),JSON.stringify(o))}catch(e){}};
+const NGL=new Set();
+const neuInit=()=>{if(!neuOn()||!ME||!TRIPS.length)return;
+  let o=neuLoad();if(!o){const d=TRIPS.filter(t=>t.draft).map(t=>t.id);d.forEach(i=>NGL.add(i));neuSave({k:TRIPS.filter(t=>!t.draft).map(t=>t.id),g:d});return}
+  const g=TRIPS.filter(t=>!o.k.includes(t.id)&&!o.g.includes(t.id)&&state(t).k!=='past').map(t=>t.id);
+  if(g.length){g.forEach(i=>NGL.add(i));neuSave({k:o.k,g:o.g.concat(g)})}};
+const isNeu=t=>{if(!neuOn()||state(t).k==='past')return false;const o=neuLoad();return !!o&&!o.k.includes(t.id)};
+const neuSeen=id=>{const o=neuLoad();if(!o||o.k.includes(id))return;o.k.push(id);neuSave(o)};
+document.addEventListener('click',e=>{const a=e.target.closest('a.mini[data-neu]');if(a){neuSeen(a.dataset.neu);a.classList.remove('nglow')}});
+const neuReset=()=>{neuSave({k:[],g:[]});NGL.clear();neuInit();renderList();toast('Neu-Markierung zurückgesetzt')};
 const miniTicket=(t,fresh)=>{
-  const s=state(t),b=boarding(t),p=s.k==='past'?0:loadOf(t);
-  return `<a class="mini${s.k==='past'&&fresh!==true?' past':''}${b?' board':''}" href="#${esc(t.id)}-reise" style="background:${esc(t.color)}"><div class="perf"></div>
-    <div class="trow"><span>${esc(t.sub)}</span><span>${t.draft?'Entwurf · ':''}${b?'<i class="bdot"></i>Boarding':esc(s.st)}</span></div>
+  const s=state(t),b=boarding(t),p=s.k==='past'?0:loadOf(t),nw=isNeu(t);
+  return `<a class="mini${s.k==='past'&&fresh!==true?' past':''}${b?' board':''}${nw&&NGL.has(t.id)?' nglow':''}" href="#${esc(t.id)}-reise"${nw?` data-neu="${esc(t.id)}"`:''} style="background:${esc(t.color)}"><div class="perf"></div>
+    <div class="trow"><span>${nw?`<i class="nb" style="color:${esc(t.color)}">Neu</i>`:''}${esc(t.sub)}</span><span>${t.draft?'Entwurf · ':''}${b?'<i class="bdot"></i>Boarding':esc(s.st)}</span></div>
     <div class="nm">${esc(t.name||t.title)}</div>
     <div class="foot"><div class="route"><div class="code">${esc(t.from[0])}</div><div class="track"${p?` data-p="${b?1:p.toFixed(3)}"${b?' data-b':''}`:''}><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${TRK}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>${p?`<path d="${TRK}" pathLength="100" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="${(b?100:p*100).toFixed(1)} 200" vector-effect="non-scaling-stroke"/>`:''}</svg>${p&&(s.k==='soon'||b)?'<i class="ld"></i>':''}</div><div class="code">${esc(t.to[0])}</div></div><span>${esc(t.mode)}</span></div></a>`;
 };
@@ -1039,7 +1059,7 @@ const OPEN={};
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.classList.contains('arch'))OPEN[k]=e.target.open},true);
 const fold=(k,h,body)=>`<details class="arch" data-k="${k}"${OPEN[k]?' open':''}><summary>${h}</summary>${body}</details>`;
 const renderList=()=>{
-  ADM=null;
+  ADM=null;neuInit();
   const up=byStart.filter(t=>state(t).k!=='past'),allPast=byStart.filter(t=>state(t).k==='past').reverse();
   /* Gerade zurück: die ersten 3 Tage nach dem Ende bleibt eine Reise oben (Tricount, Fotos), erst dann ins Archiv */
   const back=allPast.filter(t=>Date.now()-atISO(t.end)<3*864e5),past=allPast.filter(t=>!back.includes(t));
@@ -1067,6 +1087,7 @@ const renderList=()=>{
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
     <form class="form" id="pwbox" hidden novalidate><label for="pwnew">Neues Passwort (mind. 8 Zeichen)<input id="pwnew" type="password" autocomplete="new-password" minlength="8"></label><label for="pwnew2">Neues Passwort wiederholen<input id="pwnew2" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="pwerr" role="status"></p><button class="btn" type="submit">Speichern</button></form></div>
     <button class="mrow" type="button" id="dstog"><span>Datenschutz<small>Was die App speichert</small></span>${chev}</button>
+    ${isAdm()?`<button class="mrow" type="button" data-neureset><span>Neu-Markierung zurücksetzen<small>Test: alle Reisen wieder als neu</small></span>${chev}</button>`:''}
     ${newsOn()?`<button class="mrow" type="button" data-news><span>Was ist neu<small>Neue Funktionen</small></span>${chev}</button>`:''}</div>`+
     (wrOn()?`<div class="mgrp"><button class="mrow" type="button" data-wrmenu><span>Wrapped ${WR_YEAR}<small>Dein Jahr und unser Jahr</small></span>${chev}</button></div>`:'')+
     (plusOn()?`<div class="mgrp"><button class="mrow" type="button" id="plustog"><span>RichterTours<b class="plus">+</b><small>Mehr Achterbahn, weniger Warten</small></span>${chev}</button></div>`:'')+
@@ -2303,6 +2324,7 @@ const newsAuto=()=>{if(!ME||!NEWS.length||!newsOn())return;
   if(seen===NEWS[0].id)return;
   if(document.querySelector('.wel')){if(seen===null)try{localStorage.setItem(newsKey(),NEWS[0].id)}catch(e){}return}
   setTimeout(()=>{if(!document.querySelector('.wel'))newsDlg(false)},900)};
+document.addEventListener('click',e=>{if(e.target.closest('[data-neureset]')){e.preventDefault();menuOpen(false);neuReset()}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-news]')){e.preventDefault();if(typeof menuOpen==='function')menuOpen(false);newsDlg(true)}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-wrmenu]')){e.preventDefault();menuOpen(false);wrMine(WR_YEAR)}if(e.target.closest('[data-wrgo]')){document.querySelectorAll('.wel').forEach(x=>x.remove());wrMine(WR_YEAR)}});
 /* Start-Popup: einmal pro Gerät und Person, erst nach Willkommen/Was ist neu; für alle erst scharf mit WRAPPED_POP_ALLE */
