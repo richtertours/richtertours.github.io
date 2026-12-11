@@ -1118,7 +1118,7 @@ const stopsOf=t=>{
 const drawStops=()=>{
   const x=stopsOf(T),el=$('stops');
   /* Admin-Test: Touren mit mehr als 5 Stationen = kompakte Tagesübersicht, eine Zeile pro Tag */
-  const cmp=isAdm()&&!x.day&&x.rows.length>5;
+  const cmp=!x.day&&x.rows.length>5;
   el.className='stops'+(x.day?' day':'')+(cmp?' cmp':'');
   document.querySelector('#flip .tk').style.height=cmp?Math.max(264,96+x.rows.reduce((a,r)=>a+(r.d.includes('–')?34:21),0))+'px':'';
   el.innerHTML=x.rows.map(r=>`<li><small>${cmp?esc(r.d).replace('–','<br>–'):esc(r.d)}</small><div><b>${esc(r.p)}</b>${r.s?`<span>${esc(r.s)}</span>`:''}</div></li>`).join('');
