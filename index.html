@@ -2073,7 +2073,7 @@ const showDay=i=>{
   const view=grouped&&its.some(x=>whoOf(x).length)?(()=>{const o=[];planNames().filter(n=>its.some(x=>whoOf(x).includes(n))).forEach(n=>{o.push({h:isMe(n)?'Ich':n});its.filter(x=>whoOf(x).includes(n)).forEach(x=>o.push(x))});const c=its.filter(x=>!whoOf(x).length);if(c.length){o.push({h:'Gemeinsam'});c.forEach(x=>o.push(x))}return o})():its;
   $('tl').innerHTML=(its.length?'':'<li class="none"><div class="ev"><small>Für dich steht an diesem Tag nichts Eigenes an.</small></div></li>')+view.map((x,k)=>{if(x.h)return `<li class="gh">${esc(x.h)}</li>`;
     const [ti,su0,open]=noPruef(x[1],x[2]);
-    const oe=isAdm()?oeffOf(x,su0):{o:'',su:su0},su=oe.su,oz=isAdm()?ozRows(oe.o,x[8]):'';
+    const oe=oeffOf(x,su0),su=oe.su,oz=ozRows(oe.o,x[8]);
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
     const inner=kompOn()?`<span class="t">${esc(x[0]||'')}${who.length&&!(grouped&&who.length<2)?`<span class="wp">${whoPills(who)}</span>`:''}</span><span class="bd"><b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}</span>${x[3]?`<span class="map ic" aria-label="${maps?'Navigation':'Öffnen'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></span>`:''}`:`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
