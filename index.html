@@ -2598,10 +2598,10 @@ const rangeTxt=(a,b)=>a===b?fmt(a,{weekday:'long',day:'numeric',month:'long',yea
   `${fmt(a,{day:'numeric',month:'long'})} – ${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`;
 const CROWN='<svg class="crown" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 14 1 4l5 4 4-7 4 7 5-4-1 10z"/></svg>';
 let LTAP=0,LT=0,INV=0;
-/* Easteregg: Tippen auf das Wort „Karls“ lässt eine Erdbeere aufsteigen (nur Admin, Klick läuft normal weiter) */
+/* Easteregg: Tippen auf das Wort „Karls“ lässt eine Erdbeere aufsteigen (Klick läuft normal weiter) */
 const BERRY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C6.5 19 4.5 13.5 5.5 9.5c.8-2.5 3.5-3.3 6.5-2.3 3-1 5.7-.2 6.5 2.3 1 4-1 9.5-6.5 12.5z" fill="#e5384b"/><g fill="#ffd9a0"><circle cx="9" cy="12" r=".8"/><circle cx="14.5" cy="11.5" r=".8"/><circle cx="11.5" cy="15" r=".8"/><circle cx="9.5" cy="17" r=".7"/><circle cx="14" cy="16.5" r=".7"/></g><path d="M7.5 7.5C9 5.8 10.5 6.8 12 7c1.5-.2 3-1.2 4.500.5-1.5.2-2.800 1-4.500.8-1.700.2-3-.6-4.500-.8z M12 7V3.5" fill="#3fa34d" stroke="#3fa34d" stroke-width="1.2" stroke-linecap="round"/></svg>';
 document.addEventListener('click',e=>{
-  if(!isAdm())return;
+  if(!ME)return;
   let n,o;const x=e.clientX,y=e.clientY;
   if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){n=p.offsetNode;o=p.offset}}
   else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
