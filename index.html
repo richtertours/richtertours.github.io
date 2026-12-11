@@ -1201,7 +1201,7 @@ const qtCur=t=>{
 };
 /* Kachel-Platz der Wartezeiten flexibel (erst nur Admin): data.slot = {m:'link',t,u,s} eigener Link, {m:'hide'} ausgeblendet, sonst Wartezeiten */
 const slotTiles=t=>{
-  const s=t.slot;if(!isAdm()||!s)return null;
+  const s=t.slot;if(!s)return null;
   if(s.m==='hide')return [];
   if(s.m==='link'&&s.t){
     if(/^https?:\/\//i.test(s.u||''))return [btile({u:s.u,ext:1,ic:'link',k:s.t,v:s.s||'Öffnen',big:(s.s||'Öffnen').length<=12?1:0})];
@@ -2800,7 +2800,7 @@ const loadQtList=async()=>{if(QTL||qtlBusy)return;qtlBusy=1;
   qtlBusy=0;if(QTL&&EDK&&EDK.kind==='reise'&&ED)drawTrip()};
 const slotField=()=>{
   const m=ED.slot.m||'';
-  return `<div class="grp"><h4>Kachel neben dem Wetter</h4><label class="f">Inhalt<select data-p="slot.m">${[['','Wartezeiten (Standard)'],['link','Eigener Link'],['hide','Ausblenden']].map(([k,l])=>`<option value="${k}"${m===k?' selected':''}>${l}</option>`).join('')}</select></label>${m==='link'?inp('Titel','slot.t',{ph:'z. B. Tagesplan'})+inp('Link (darf leer bleiben)','slot.u',{type:'url',ph:'https://…'})+inp('Kurztext (optional)','slot.s',{ph:'z. B. Programm Sa + So'}):''}<p class="hintx">Gilt nur für diese Reise. Bisher sehen es nur Admins, alle anderen sehen weiter die Wartezeiten.</p></div>`;
+  return `<div class="grp"><h4>Kachel neben dem Wetter</h4><label class="f">Inhalt<select data-p="slot.m">${[['','Wartezeiten (Standard)'],['link','Eigener Link'],['hide','Ausblenden']].map(([k,l])=>`<option value="${k}"${m===k?' selected':''}>${l}</option>`).join('')}</select></label>${m==='link'?inp('Titel','slot.t',{ph:'z. B. Tagesplan'})+inp('Link (darf leer bleiben)','slot.u',{type:'url',ph:'https://…'})+inp('Kurztext (optional)','slot.s',{ph:'z. B. Programm Sa + So'}):''}<p class="hintx">Gilt nur für diese Reise und für alle, die sie sehen.</p></div>`;
 };
 const qtField=()=>{
   if(!QTL)loadQtList();
