@@ -1990,11 +1990,11 @@ document.addEventListener('submit',async e=>{
 let HSEL=0;let DAYI=0,PALL=false;try{PALL=localStorage.getItem('rt-plan-all')==='1'}catch(e){}
 const drawSeg=()=>{const has=T.days.some(d=>d.it.some(x=>whoOf(x).length));$('pseg').hidden=!has;
   $('pseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.all==='1')===PALL)))};
-/* Kompakter Ablauf: Uhrzeit links, Name darunter, Navigation als Symbol. Erst nur Admin. */
-const KOMP_ALLE=false;const kompOn=()=>KOMP_ALLE||isAdm();
+/* Kompakter Ablauf: Uhrzeit links, Name darunter, Navigation als Symbol. Für alle. */
+const KOMP_ALLE=true;const kompOn=()=>KOMP_ALLE||isAdm();
 const whoPills=w=>{const m=w.filter(isMe),o=w.filter(n=>!isMe(n)),a=(m.length?['du']:[]).concat(o);return (m.length&&a.length>=4?['alle']:a).map(n=>`<span class="who">${esc(n)}</span>`).join('')};
-/* Ansicht „Alle“: Filter nach Person und Bündeln nach Person. Erst nur Admin. */
-const ALLEOPT_ALLE=false;const alleOptOn=()=>ALLEOPT_ALLE||isAdm();
+/* Ansicht „Alle“: Filter nach Person und Bündeln nach Person. Für alle. */
+const ALLEOPT_ALLE=true;const alleOptOn=()=>ALLEOPT_ALLE||isAdm();
 let PFIL='',PGRP=false;try{PFIL=localStorage.getItem('rt-plan-fil')||'';PGRP=localStorage.getItem('rt-plan-grp')==='1'}catch(e){}
 const planNames=()=>[...new Set(T.days.flatMap(d=>d.it.flatMap(whoOf)))];
 const drawPfil=on=>{const el=$('pfil'),ns=on?planNames():[];el.hidden=!ns.length;if(!ns.length)return;
