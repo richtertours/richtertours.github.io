@@ -360,6 +360,9 @@ nav.hide{display:none}
 .me .crown path{fill:#f5b800;stroke:var(--bg);stroke-width:1.5;stroke-linejoin:round}
 .bm{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
 .me[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* Darkmode: runde Knöpfe heben sich vom Hintergrund ab */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .me:not([aria-expanded=true]),:root:not([data-theme=light]) .backbtn{background:#2a2a2f;border:1px solid #45454c}}
+:root[data-theme=dark] .me:not([aria-expanded=true]),:root[data-theme=dark] .backbtn{background:#2a2a2f;border:1px solid #45454c}
 .menu{background:var(--card);border-radius:22px;padding:6px 16px;margin:12px 0 18px;box-shadow:0 10px 30px rgba(0,0,0,.08);animation:in .2s}
 .mhd{display:flex;align-items:baseline;gap:8px;padding:12px 0 10px;border-bottom:1px solid var(--sep)}
 .mhd b{font:700 16px Unbounded,Inter,sans-serif;letter-spacing:-.01em}
