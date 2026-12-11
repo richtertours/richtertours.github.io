@@ -998,7 +998,7 @@ const SEAN={'':'Automatisch',x:'Weihnachten',h:'Halloween',s:'Silvester',o:'Oste
 const easter=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);const n=h+l-7*m+114;return Date.UTC(y,Math.floor(n/31)-1,n%31+1)};
 const seaAuto=()=>{const[y,m,d]=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}).split('-').map(Number);if(m===10)return'h';if(m===12)return d===31?'s':'x';const t=Date.UTC(y,m-1,d),e=easter(y);return t>=e-2*864e5&&t<=e+864e5?'o':'b'};
 const seaOv=()=>{try{return localStorage.getItem('rt_sea')||''}catch(e){return ''}};
-const seaApply=()=>{const adm=isAdm();let k=adm?(seaOv()||seaAuto()):'b';const svg=SEA[k];
+const seaApply=()=>{let k=(isAdm()&&seaOv())||seaAuto();const svg=SEA[k];
   document.querySelectorAll('.bm').forEach(b=>{if(svg){if(b.dataset.sea!==k){b.dataset.sea=k;b.classList.add('sx');b.innerHTML='<svg viewBox="0 0 128 128" aria-hidden="true">'+svg+'</svg>'}}
     else if(b.dataset.sea){delete b.dataset.sea;b.classList.remove('sx');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M2.5 18c3-9 6-12 8-12s3 7 5.5 7 3-3 5.5-6"/><path d="M5 18v3M10 8v13M16 13v8M21 9v12"/></svg>'}});
   const el=document.getElementById('seasub');if(el)el.textContent=SEAN[seaOv()]+(seaOv()?'':' ('+SEAN[seaAuto()]+')')};
