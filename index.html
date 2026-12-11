@@ -3111,7 +3111,7 @@ const imBuild=S=>{
   const fi=ED2.days[0].it.find(x=>x[0]),la=[...ED2.days[ED2.days.length-1].it].reverse().find(x=>x[0]);
   ED2.start=dates[0]+'T'+(fi?fi[0]:'08:00');ED2.end=dates[dates.length-1]+'T'+(la?la[0]:'20:00');if(ED2.end<ED2.start)ED2.end=dates[dates.length-1]+'T23:59';
   const P=S.filter(s=>s.park),pk=[...new Set(P.map(s=>s.title))];
-  ED2.parks=pk;
+  ED2.parks=[];
   const lc={};S.forEach(s=>{if(s.land&&s.land!=='Deutschland')lc[s.land]=(lc[s.land]||0)+1});
   const land=Object.keys(lc).sort((a,b)=>lc[b]-lc[a])[0]||'';
   const main=P[0]||S.find(s=>s.typ==='tag'&&s.city)||S[0];
