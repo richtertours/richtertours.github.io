@@ -1158,8 +1158,8 @@ const wxTile=t=>{
   let g=t.geo;if(!g||g.lat==null)return wx(t.weather);
   const s=state(t);if(s.k==='past')return '';
   const d=s.k==='now'?dayKey(Date.now()):t.start.slice(0,10);
-  /* Nur Admins (Test): Wetter-Ort pro Tag (day.geo), sonst Ort der Reise */
-  const dg=isAdm()&&(t.days||[]).find(x=>x.d===d&&x.geo&&x.geo.lat!=null);if(dg)g=dg.geo;
+  /* Wetter-Ort pro Tag (day.geo), sonst Ort der Reise */
+  const dg=(t.days||[]).find(x=>x.d===d&&x.geo&&x.geo.lat!=null);if(dg)g=dg.geo;
   const u='https://www.google.com/search?q='+encodeURIComponent('Wetter '+g.q);
   const base={u,ext:1,ic:'cloud',big:1};
   if(dayDiff(d)>15)return btile({...base,k:'Wetter · '+g.q,v:'Folgt',s:'Vorhersage ab '+fmt(plusDays(d,-15),{day:'numeric',month:'numeric'})});
