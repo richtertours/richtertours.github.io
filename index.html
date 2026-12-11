@@ -1813,8 +1813,8 @@ document.addEventListener('click',async e=>{
 const renderBento=()=>{$('bento').innerHTML=bentoHTML(T,packed(),credN());$('rlinks').innerHTML=staysHTML(T)+linksHTML(T)};
 /* Unterkünfte: data.stays=[{n,in,out,ci,co,u,q,x}] (in/out = An-/Abreisedatum). Keine Buchungsnummern (Janek, 1.12.2026). */
 const stayNav=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(s.q||(s.a?s.n+', '+s.a:s.n));
-/* Neue Hotel-Felder (4.12.2026, erst nur Admin): cib Check-in bis, a Adresse, pk Parken, fs Frühstück, zi Zimmer, pr Gesamtpreis, np Personen, cx kostenlos stornierbar bis, pd Zahlung */
-const hNew=()=>isAdm();
+/* Neue Hotel-Felder (4.12.2026, seit 11.12. für alle): cib Check-in bis, a Adresse, pk Parken, fs Frühstück, zi Zimmer, pr Gesamtpreis, np Personen, cx kostenlos stornierbar bis, pd Zahlung */
+const HNEW_ALLE=true;const hNew=()=>HNEW_ALLE||isAdm();
 const numIn=v=>{const x=parseFloat(String(v||'').replace(/[^\d,.]/g,'').replace(',','.'));return isFinite(x)&&x>0?x:0};
 const eurH=x=>x.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const stayOn=(t,d)=>(t.stays||[]).find(s=>s.in&&s.out&&s.in<=d&&d<s.out);
