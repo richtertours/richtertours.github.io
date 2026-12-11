@@ -32,6 +32,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-s
 main{height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .col{max-width:520px;margin:0 auto}
 .view{display:none}.view.on{display:block;animation:in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes berry{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+.berry{position:fixed;z-index:9999;width:30px;height:30px;pointer-events:none;animation:berry 1.5s ease-out forwards}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 h1{font:700 30px/1.1 Unbounded,Inter,sans-serif;letter-spacing:-.02em;margin:4px 2px 4px}
 .sub{color:var(--mute);margin:0 2px 18px;font-size:15px}
@@ -2593,6 +2595,24 @@ const rangeTxt=(a,b)=>a===b?fmt(a,{weekday:'long',day:'numeric',month:'long',yea
   `${fmt(a,{day:'numeric',month:'long'})} – ${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`;
 const CROWN='<svg class="crown" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 14 1 4l5 4 4-7 4 7 5-4-1 10z"/></svg>';
 let LTAP=0,LT=0,INV=0;
+/* Easteregg: Tippen auf das Wort „Karls“ lässt eine Erdbeere aufsteigen (nur Admin, Klick läuft normal weiter) */
+const BERRY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C6.5 19 4.5 13.5 5.5 9.5c.8-2.5 3.5-3.3 6.5-2.3 3-1 5.7-.2 6.5 2.3 1 4-1 9.5-6.5 12.5z" fill="#e5384b"/><g fill="#ffd9a0"><circle cx="9" cy="12" r=".8"/><circle cx="14.5" cy="11.5" r=".8"/><circle cx="11.5" cy="15" r=".8"/><circle cx="9.5" cy="17" r=".7"/><circle cx="14" cy="16.5" r=".7"/></g><path d="M7.5 7.5C9 5.8 10.5 6.8 12 7c1.5-.2 3-1.2 4.500.5-1.5.2-2.800 1-4.500.8-1.700.2-3-.6-4.500-.8z M12 7V3.5" fill="#3fa34d" stroke="#3fa34d" stroke-width="1.2" stroke-linecap="round"/></svg>';
+document.addEventListener('click',e=>{
+  if(!isAdm())return;
+  let n,o;const x=e.clientX,y=e.clientY;
+  if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){n=p.offsetNode;o=p.offset}}
+  else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
+  if(!n||n.nodeType!==3)return;
+  const t=n.textContent,re=/Karls/gi;let m,hit=0;
+  while((m=re.exec(t))){if(o>=m.index&&o<=m.index+4){hit=1;break}}
+  if(!hit)return;
+  const rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+5);
+  const b=rg.getBoundingClientRect();
+  if(x<b.left-8||x>b.right+8||y<b.top-8||y>b.bottom+8)return;
+  const d=document.createElement('div');d.className='berry';d.innerHTML=BERRY;
+  d.style.left=(b.left+b.width/2)+'px';d.style.top=(b.top+b.height/2)+'px';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1600);
+},true);
 /* Kopfstand: Handy überall in der App auf den Kopf drehen. Lagesensor (beta) oder, falls das Handy
    keinen Kreisel hat und beta leer bleibt, die Schwerkraft aus dem Beschleunigungssensor.
    Löst auch beim Schütteln aus, das ist gewollt (Janek). Hinweis: „SLC erkannt“. */
