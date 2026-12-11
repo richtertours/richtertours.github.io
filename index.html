@@ -1145,25 +1145,28 @@ const wx=w=>w?btile({u:w.u,ext:1,ic:'cloud',k:'Wetter · '+w.day,v:w.hi!=null?`$
 const WX={};
 const WMO=c=>c===0?'Sonnig':c<=2?'Leicht bewölkt':c===3?'Bewölkt':c<=48?'Nebel':c<=57?'Nieselregen':c<=67?'Regen':c<=77?'Schnee':c<=82?'Regenschauer':c<=86?'Schneeschauer':'Gewitter';
 const plusDays=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
-const loadWx=async(t,d)=>{
-  const g=t.geo;WX[t.id]={d,loading:1,at:Date.now()};
+const loadWx=async(t,d,g)=>{
+  g=g||t.geo;WX[t.id]={d,gk:g.lat,loading:1,at:Date.now()};
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin&start_date=${d}&end_date=${d}`);
     const x=(await r.json()).daily;if(!x||x.temperature_2m_max[0]==null)throw 0;
-    WX[t.id]={d,at:Date.now(),hi:Math.round(x.temperature_2m_max[0]),lo:Math.round(x.temperature_2m_min[0]),code:x.weather_code[0],rain:x.precipitation_probability_max[0]};
-  }catch(e){WX[t.id]={d,at:Date.now(),err:1}}
+    WX[t.id]={d,gk:g.lat,at:Date.now(),hi:Math.round(x.temperature_2m_max[0]),lo:Math.round(x.temperature_2m_min[0]),code:x.weather_code[0],rain:x.precipitation_probability_max[0]};
+  }catch(e){WX[t.id]={d,gk:g.lat,at:Date.now(),err:1}}
   if(T===t)renderBento();
   if(PV)drawPreview();
 };
 const wxTile=t=>{
-  const g=t.geo;if(!g||g.lat==null)return wx(t.weather);
+  let g=t.geo;if(!g||g.lat==null)return wx(t.weather);
   const s=state(t);if(s.k==='past')return '';
-  const d=s.k==='now'?dayKey(Date.now()):t.start.slice(0,10),u='https://www.google.com/search?q='+encodeURIComponent('Wetter '+g.q);
+  const d=s.k==='now'?dayKey(Date.now()):t.start.slice(0,10);
+  /* Nur Admins (Test): Wetter-Ort pro Tag (day.geo), sonst Ort der Reise */
+  const dg=isAdm()&&(t.days||[]).find(x=>x.d===d&&x.geo&&x.geo.lat!=null);if(dg)g=dg.geo;
+  const u='https://www.google.com/search?q='+encodeURIComponent('Wetter '+g.q);
   const base={u,ext:1,ic:'cloud',big:1};
   if(dayDiff(d)>15)return btile({...base,k:'Wetter · '+g.q,v:'Folgt',s:'Vorhersage ab '+fmt(plusDays(d,-15),{day:'numeric',month:'numeric'})});
   const w=WX[t.id];
-  if(!w||w.d!==d||(!w.loading&&Date.now()-w.at>36e5))loadWx(t,d);
+  if(!w||w.d!==d||w.gk!==g.lat||(!w.loading&&Date.now()-w.at>36e5))loadWx(t,d,g);
   const k='Wetter · '+fmt(d,{weekday:'short',day:'numeric',month:'numeric'}).replace('.,','');
-  if(!w||w.d!==d||w.loading)return btile({...base,k,v:'…',s:g.q});
+  if(!w||w.d!==d||w.gk!==g.lat||w.loading)return btile({...base,k,v:'…',s:g.q});
   if(w.err)return btile({...base,k,v:'–',s:'Gerade nicht erreichbar'});
   const c=WMO(w.code);return btile({...base,k,v:`${w.hi}° / ${w.lo}°`,s:c+(w.rain!=null?(/regen|niesel|schauer|gewitter/i.test(c)?` · ${w.rain} %`:` · ${w.rain} % Regen`):'')});
 };
@@ -3112,6 +3115,7 @@ const imBuild=S=>{
     const parks=R.filter(([s])=>s.park).map(([s])=>s.title),pk=[...new Set(parks)];
     const tr=R.some(([s])=>s.typ==='transfer');
     return {d,w:pk.length===1?pk[0]:pk.length?pk.length+' Parks':tr?(di?'Heimreise':'Anreise'):di===0?'Anreise':di===dates.length-1?'Heimreise':'',
+      ...(()=>{const f=R.map(([s])=>s).find(s=>s.park&&s.lat&&s.lon&&!isNaN(+s.lat)&&!isNaN(+s.lon));return f?{geo:{q:f.city||f.title,lat:+(+f.lat).toFixed(4),lon:+(+f.lon).toFixed(4)}}:{}})(),
       o:pk.length?pk.slice(0,2).join(' · ')+(pk.length>2?' +'+(pk.length-2):''):'',tag:tr?'Flug':'',it};
   });
   stays.forEach(s=>Object.keys(s).forEach(k=>{if(!s[k])delete s[k]}));
