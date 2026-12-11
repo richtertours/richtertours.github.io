@@ -1203,7 +1203,10 @@ const qtCur=t=>{
 const slotTiles=t=>{
   const s=t.slot;if(!isAdm()||!s)return null;
   if(s.m==='hide')return [];
-  if(s.m==='link'&&s.u&&s.t&&/^https?:\/\//i.test(s.u))return [btile({u:s.u,ext:1,ic:'link',k:s.t,v:s.s||'Öffnen',big:1})];
+  if(s.m==='link'&&s.t){
+    if(/^https?:\/\//i.test(s.u||''))return [btile({u:s.u,ext:1,ic:'link',k:s.t,v:s.s||'Öffnen',big:1})];
+    /* ohne Link: nur Text, nicht antippbar */
+    return [btile({u:'#',ic:'link',k:s.t,v:s.s||'Folgt',big:1}).replace(/^<a /,'<div ').replace(/<\/a>$/,'</div>').replace(/ href="#"/,'')]}
   return null;
 };
 const qtTiles=t=>{
@@ -2797,7 +2800,7 @@ const loadQtList=async()=>{if(QTL||qtlBusy)return;qtlBusy=1;
   qtlBusy=0;if(QTL&&EDK&&EDK.kind==='reise'&&ED)drawTrip()};
 const slotField=()=>{
   const m=ED.slot.m||'';
-  return `<div class="grp"><h4>Kachel neben dem Wetter</h4><label class="f">Inhalt<select data-p="slot.m">${[['','Wartezeiten (Standard)'],['link','Eigener Link'],['hide','Ausblenden']].map(([k,l])=>`<option value="${k}"${m===k?' selected':''}>${l}</option>`).join('')}</select></label>${m==='link'?inp('Titel','slot.t',{ph:'z. B. Tagesplan'})+inp('Link','slot.u',{type:'url',ph:'https://…'})+inp('Kurztext (optional)','slot.s',{ph:'z. B. Programm Sa + So'}):''}<p class="hintx">Gilt nur für diese Reise. Bisher sehen es nur Admins, alle anderen sehen weiter die Wartezeiten.</p></div>`;
+  return `<div class="grp"><h4>Kachel neben dem Wetter</h4><label class="f">Inhalt<select data-p="slot.m">${[['','Wartezeiten (Standard)'],['link','Eigener Link'],['hide','Ausblenden']].map(([k,l])=>`<option value="${k}"${m===k?' selected':''}>${l}</option>`).join('')}</select></label>${m==='link'?inp('Titel','slot.t',{ph:'z. B. Tagesplan'})+inp('Link (darf leer bleiben)','slot.u',{type:'url',ph:'https://…'})+inp('Kurztext (optional)','slot.s',{ph:'z. B. Programm Sa + So'}):''}<p class="hintx">Gilt nur für diese Reise. Bisher sehen es nur Admins, alle anderen sehen weiter die Wartezeiten.</p></div>`;
 };
 const qtField=()=>{
   if(!QTL)loadQtList();
@@ -3015,7 +3018,7 @@ const normTrip=()=>{
 const saveTrip=async()=>{
   const d=normTrip(),sd=d.start.slice(0,10),ed=d.end.slice(0,10);
   const sl=d.slot||{};sl.t=T_(sl.t);sl.u=T_(sl.u);sl.s=T_(sl.s);
-  if(sl.m==='link'){if(!sl.t||!/^https?:\/\//i.test(sl.u))throw 'Eigener Link: bitte Titel und einen Link mit https:// eintragen.';d.slot={m:'link',t:sl.t,u:sl.u,...(sl.s?{s:sl.s}:{})}}
+  if(sl.m==='link'){if(!sl.t)throw 'Eigener Link: bitte einen Titel eintragen.';if(sl.u&&!/^https?:\/\//i.test(sl.u))throw 'Der Link muss mit https:// beginnen (oder leer bleiben).';d.slot={m:'link',t:sl.t,...(sl.u?{u:sl.u}:{}),...(sl.s?{s:sl.s}:{})}}
   else if(sl.m==='hide')d.slot={m:'hide'};else delete d.slot;
   const g=d.geo||{};g.q=T_(g.q);
   if(!g.q)delete d.geo;
