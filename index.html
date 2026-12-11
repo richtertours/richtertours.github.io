@@ -1204,9 +1204,9 @@ const slotTiles=t=>{
   const s=t.slot;if(!isAdm()||!s)return null;
   if(s.m==='hide')return [];
   if(s.m==='link'&&s.t){
-    if(/^https?:\/\//i.test(s.u||''))return [btile({u:s.u,ext:1,ic:'link',k:s.t,v:s.s||'Öffnen',big:1})];
+    if(/^https?:\/\//i.test(s.u||''))return [btile({u:s.u,ext:1,ic:'link',k:s.t,v:s.s||'Öffnen',big:(s.s||'Öffnen').length<=12?1:0})];
     /* ohne Link: nur Text, nicht antippbar */
-    return [btile({u:'#',ic:'link',k:s.t,v:s.s||'Folgt',big:1}).replace(/^<a /,'<div ').replace(/<\/a>$/,'</div>').replace(/ href="#"/,'')]}
+    return [btile({u:'#',ic:'link',k:s.t,v:s.s||'Folgt',big:(s.s||'Folgt').length<=12?1:0}).replace(/^<a /,'<div ').replace(/<\/a>$/,'</div>').replace(/ href="#"/,'')]}
   return null;
 };
 const qtTiles=t=>{
