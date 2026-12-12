@@ -3831,9 +3831,14 @@ const qzBuild=()=>{
     rk(ty,ty==='km'?`Welche Tour war${ys} die zweitlängste (${w})?`:`Bei welcher Tour wart ihr${ys} am zweitmeisten an Orten?`,A,v,f,1);
     rk(ty,ty==='km'?`Welche Tour war${ys} die kürzeste (${w})?`:`Welche Tour hatte${ys} die wenigsten Orte?`,A,v,f,-1)})});
   /* welcher Ort war (nicht) dabei: Ablenker bevorzugt aus dem Land der Tour */
+  /* Tourtitel verrät Ort/Hotel (z. B. Tour „Toverland“): solche Touren nicht für Ort-/Hotelfragen nutzen */
+  const nrm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').trim();
+  const STOP=new Set(['tour','park','parks','erlebnis','freizeitpark','freizeit','convention','themenpark','land','world','weekend','winter','sommer','kirmes','event','hotel','fahrt','reise','abenteuer','karls']);
+  const leaks=(t,names)=>{const tt=nrm(t.title);if(!tt)return false;const tw=tt.split(' ').filter(w=>w.length>=5&&!STOP.has(w));
+    return names.some(n=>{const nn=nrm(n);return nn&&(tt.includes(nn)||(nn.length>=5&&nn.includes(tt))||tw.some(w=>nn.split(' ').includes(w)))})};
   const sameC=(t,out)=>{const c=(t.countries||[])[0],l=out.filter(p=>pcs.get(p)&&pcs.get(p).has(c));return l};
-  T.filter(t=>(t.parks||[]).length>=1&&first.size>=8).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'',['t:'+t.id])});
-  T.filter(t=>(t.parks||[]).length>=3&&first.size>=8).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'',['t:'+t.id])});
+  T.filter(t=>(t.parks||[]).length>=1&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'',['t:'+t.id])});
+  T.filter(t=>(t.parks||[]).length>=3&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'',['t:'+t.id])});
   /* zuerst besucht */
   for(let n=0;n<8;n++){const g=qzPick([...first.entries()],4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),s[0][1].slice(0,4),['p:'+s[0][0]])}}
   /* Touren pro Jahr */
@@ -3862,7 +3867,7 @@ const qzBuild=()=>{
   const hc=new Map();/* Hotel → Länder (nur aus Touren mit genau einem Land) */
   T.forEach(t=>{if((t.countries||[]).length===1)((t.data&&t.data.hotels)||[]).forEach(h=>{if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(t.countries[0])})});
   const H=[...new Set(T.flatMap(t=>((t.data&&t.data.hotels)||[]).map(h=>h.n)))];
-  T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4)return;const mine=hs.map(h=>h.n),c=(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
+  T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4||leaks(t,hs.map(h=>h.n)))return;const mine=hs.map(h=>h.n),c=(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
     const t1=oth.filter(h=>hc.has(h)&&hc.get(h).has(c)),t2=oth.filter(h=>!t1.includes(h)&&hc.has(h)&&nb.some(n=>hc.get(h).has(n))),t3=oth.filter(h=>!t1.includes(h)&&!t2.includes(h));
     const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x)),rt=hLab(qzPick(mine,1)[0]),br=rt!==qzPick(mine.filter(h=>hLab(h)===rt),1)[0],isB=x=>BR.test(x)||HL_ALL.has(x);
     const ls=(HL[c]||[]).filter(x=>!mL.has(x)),tt=[tl2(t1),tl2(t2),tl2(t3)];
