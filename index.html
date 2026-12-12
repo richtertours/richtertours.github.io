@@ -3657,6 +3657,7 @@ const loadStats=async()=>{
   try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=(r.data||[]).filter(t=>!(t.data&&t.data.nie));renderStats()}
   catch(e){$('sbody').innerHTML='<p class="hintx">Konnte die Statistik nicht laden. Bitte später nochmal.</p>'}
 };
+const pVis=t=>{const v=(t.data&&t.data.visits)||{};return (t.parks||[]).map(p=>[p,Math.max(1,Math.round(+v[p])||1)])},pVisN=t=>pVis(t).reduce((n,x)=>n+x[1],0);
 const sRank=(m,max,sub,n)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,n||5);if(!a.length)return '';const top=a[0][1];
   return '<div class="sc">'+a.map(([k,v],i)=>`<div class="srow"><span class="srk">${i+1}</span><div class="snm"><b>${esc(k)}</b>${sub?`<small>${esc(sub(k))}</small>`:''}<div class="str"><i style="width:${Math.max(4,Math.round(v/top*100))}%"></i></div></div><span class="sct">${v}</span></div>`).join('')+'</div>'};
 /* Automatik (Janek 2.12.2026): Reisen, die ins Archiv wandern (3 Tage nach Ende), landen von selbst in der Statistik.
@@ -3691,34 +3692,35 @@ const statSync=async()=>{
 const sFlRow=f=>{f=f||{};const i=(k,ph,ty)=>{const [l,x]=ph.split('|');return `<label>${l}<input type="${ty||'text'}" data-ff="${k}" value="${esc(f[k]==null?'':String(f[k]))}" placeholder="${x||''}"${ty==='number'?' inputmode="numeric" min="0"':''}></label>`};
   return `<div class="sfr">${i('d','Datum','date')}${i('km','km','number')}${i('von','Von|z. B. DUS')}${i('nach','Nach|z. B. MAD')}${i('airline','Airline')}${i('nr','Flugnummer')}${i('ab','Abflug','time')}${i('an','Ankunft','time')}${i('typ','Flugzeug')}${i('dauer','Dauer|hh:mm')}<button type="button" class="slink" data-fdel>Flug entfernen</button></div>`};
 let SQ='',SQLIST=[];
+const sumV=m=>[...m.values()].reduce((a,b)=>a+b,0);
 const sqDraw=()=>{const r=$('sqres');if(!r)return;const q=SQ.trim().toLowerCase();if(!q){r.innerHTML='';return}
-  const m=new Map();SQLIST.forEach(t=>(t.parks||[]).forEach(p=>{if(p.toLowerCase().includes(q)){if(!m.has(p))m.set(p,new Set());m.get(p).add(t)}}));
+  const m=new Map();SQLIST.forEach(t=>pVis(t).forEach(([p,n])=>{if(p.toLowerCase().includes(q)){if(!m.has(p))m.set(p,new Map());m.get(p).set(t,n)}}));
   if(!m.size){r.innerHTML='<p class="hintx">Kein Park gefunden.</p>';return}
-  r.innerHTML='<div class="sc stl">'+[...m.entries()].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0])).map(([p,ts])=>{const l=[...ts].sort((a,b)=>b.start_date.localeCompare(a.start_date));
-    return `<div class="srow"><div class="snm"><b>${esc(p)} <small>${l.length}× besucht</small></b><div class="sqv">${l.map(t=>`<div><span>${sDate(t)}${t.start_date.slice(0,4)}</span><em>${esc(t.title)}</em></div>`).join('')}</div></div></div>`}).join('')+'</div>'};
+  r.innerHTML='<div class="sc stl">'+[...m.entries()].sort((a,b)=>sumV(b[1])-sumV(a[1])||a[0].localeCompare(b[0])).map(([p,ts])=>{const l=[...ts.keys()].sort((a,b)=>b.start_date.localeCompare(a.start_date));
+    return `<div class="srow"><div class="snm"><b>${esc(p)} <small>${sumV(ts)}× besucht</small></b><div class="sqv">${l.map(t=>`<div><span>${sDate(t)}${t.start_date.slice(0,4)}</span><em>${esc(t.title)}${ts.get(t)>1?` (${ts.get(t)}×)`:''}</em></div>`).join('')}</div></div></div>`}).join('')+'</div>'};
 document.addEventListener('input',e=>{if(e.target.id==='sq'){SQ=e.target.value;sqDraw()}});
 const renderStats=()=>{
   const all=(STATS||[]).filter(t=>isAdm()||!(t.data&&t.data.skip)),years=[...new Set(all.map(t=>t.start_date.slice(0,4)))].sort().reverse();
   if(SYEAR!=='alle'&&!years.includes(SYEAR))SYEAR='alle';
   const inP=t=>SWHO==='alle'||(t.companions||[]).includes(SWHO),inY=all.filter(t=>(SYEAR==='alle'||t.start_date.startsWith(SYEAR))&&inP(t)),use=inY.filter(t=>!(t.data&&t.data.skip));
   const parks=new Map(),lands=new Map(),pc=new Map(),with_=new Map();let days=0;
-  use.forEach(t=>{days+=sDays(t);new Set(t.parks).forEach(p=>parks.set(p,(parks.get(p)||0)+1));(t.countries||[]).forEach(c=>lands.set(cName(c),(lands.get(cName(c))||0)+1));
+  use.forEach(t=>{days+=sDays(t);pVis(t).forEach(([p,n])=>parks.set(p,(parks.get(p)||0)+n));(t.countries||[]).forEach(c=>lands.set(cName(c),(lands.get(cName(c))||0)+1));
     (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>{if(!isMe(n)&&n!==SWHO)with_.set(n,(with_.get(n)||0)+1)})});
   const isEv=t=>!!(t.data&&t.data.event);
   const miss=use.filter(t=>!(t.parks||[]).length&&!isEv(t)).length;
-  const km=use.reduce((n,t)=>n+(t.km||0),0),withP=use.filter(t=>(t.parks||[]).length).length,parkVisits=use.reduce((n,t)=>n+(t.parks||[]).length,0);
+  const km=use.reduce((n,t)=>n+(t.km||0),0),withP=use.filter(t=>(t.parks||[]).length).length,parkVisits=use.reduce((n,t)=>n+pVisN(t),0);
   let h='<div class="sy" role="group" aria-label="Jahr">'+['alle',...years].map(y=>`<button type="button" data-sy="${y}" aria-pressed="${y===SYEAR}">${y==='alle'?'Alle Jahre':y}</button>`).join('')+'</div>';
   {const pm=new Map();all.forEach(t=>{if(!(t.data&&t.data.skip))(t.companions||[]).forEach(n=>pm.set(n,(pm.get(n)||0)+1))});const pn=[...pm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(x=>x[0]);
    const meN=ME&&ME.name?pn.find(n=>isMe(n)):null;
    if(isAdm()){if(pn.length>1)h+='<div class="sy swho" role="group" aria-label="Wer war dabei">'+['alle',...pn].map(n=>`<button type="button" data-sw="${esc(n)}" aria-pressed="${n===SWHO}">${n==='alle'?'Alle':esc(n)}</button>`).join('')+'</div>'}
    else if(meN)h+='<div class="sy swho" role="group" aria-label="Welche Reisen">'+[['alle','Alle Reisen'],[meN,'Nur meine']].map(([v,l])=>`<button type="button" data-sw="${esc(v)}" aria-pressed="${v===SWHO}">${l}</button>`).join('')+'</div>'}
   if(isAdm())h+=`<div class="sq"><input type="search" id="sq" placeholder="Park suchen …" value="${esc(SQ)}" autocomplete="off" aria-label="Park suchen"><div id="sqres"></div></div>`;
-  h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parks.size}</b><span>Parks</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
+  h+=`<div class="sc sbig"><div><b>${use.length}</b><span>Touren</span></div><div><b>${days.toLocaleString('de-DE')}</b><span>Tage unterwegs</span></div><div><b>${parkVisits}</b><span>Parks${parkVisits!==parks.size?` · ${parks.size} versch.`:''}</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${km.toLocaleString('de-DE')}</b><span>Kilometer</span></div><div><b>${withP?(parkVisits/withP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</b><span>Parks pro Tour</span></div></div>`;
   if(SYEAR==='alle'){const by=years.slice().reverse().map(y=>[y,all.filter(t=>t.start_date.startsWith(y)&&inP(t)&&!(t.data&&t.data.skip)).length]),mx=Math.max(1,...by.map(x=>x[1]));
     h+='<div class="slab">Touren pro Jahr</div><div class="sc"><div class="sbars">'+by.map(([y,n])=>`<div class="${n===mx?'on':''}"><b>${n}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${y.slice(2)}</em></div>`).join('')+'</div></div>'}
   else{const mo=Array.from({length:12},(_,i)=>use.filter(t=>+t.start_date.slice(5,7)===i+1).length),mx=Math.max(1,...mo);
     h+='<div class="slab">Touren pro Monat</div><div class="sc"><div class="sbars">'+mo.map((n,i)=>`<div class="${n&&n===mx?'on':''}"><b>${n||''}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${'JFMAMJJASOND'[i]}</em></div>`).join('')+'</div></div>'}
-  if(parks.size)h+='<div class="slab">Meiste Besuche<small>Touren</small></div>'+sRank(parks,0,k=>cName(pc.get(k)||''));
+  if(parks.size)h+='<div class="slab">Meiste Besuche<small>Besuche</small></div>'+sRank(parks,0,k=>cName(pc.get(k)||''));
   if(lands.size)h+='<div class="slab">Länder<small>Touren</small></div>'+sRank(lands,0,null,6);
   if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
   const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
@@ -3733,7 +3735,7 @@ const renderStats=()=>{
   const groups=new Map();list.forEach(t=>{const y=t.start_date.slice(0,4);if(!groups.has(y))groups.set(y,[]);groups.get(y).push(t)});
   if(!list.length)h+='<p class="hintx">Keine Touren.</p>';
   groups.forEach((ts,y)=>{h+=`<div class="syr">${y}<small>${ts.filter(t=>!(t.data&&t.data.skip)).length} Touren</small></div><div class="sc stl">`+ts.map(t=>{const sk=t.data&&t.data.skip,ps=t.parks||[];
-    const sub=[t.data&&t.data.op?'<span class="sop">Operated by '+esc(t.data.op)+'</span>':'',ps.length?ps.join(', '):isEv(t)?'Event':isAdm()?'<span class="miss">Parks fehlen</span>':'',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':'',(()=>{const w=(t.companions||[]).filter(n=>!isMe(n));return w.length?'mit '+esc(w.join(', ')):''})(),(t.data&&t.data.flights&&t.data.flights.length)?'Flug':''].filter(Boolean).join(' · ');
+    const sub=[t.data&&t.data.op?'<span class="sop">Operated by '+esc(t.data.op)+'</span>':'',ps.length?pVis(t).map(([p,n])=>n>1?p+' ('+n+'×)':p).join(', '):isEv(t)?'Event':isAdm()?'<span class="miss">Parks fehlen</span>':'',(t.countries||[]).join(', '),sDays(t)>1?sDays(t)+' Tage':'',(()=>{const w=(t.companions||[]).filter(n=>!isMe(n));return w.length?'mit '+esc(w.join(', ')):''})(),(t.data&&t.data.flights&&t.data.flights.length)?'Flug':''].filter(Boolean).join(' · ');
     return `<details class="${sk?'skip':''}" data-sid="${t.id}"><summary><span class="sdt">${sDate(t)}</span><div class="snm"><b>${esc(t.title)}</b><small>${sk?'zählt nicht mit':sub}</small>${t.note?`<small class="snote">${esc(t.note)}</small>`:''}</div></summary>
       ${isAdm()?`<div class="sed"><label>Name<input type="text" data-sf="title" value="${esc(t.title)}"></label>
       <div class="sed2"><label>Von<input type="date" data-sf="start_date" value="${esc(t.start_date)}"></label><label>Bis<input type="date" data-sf="end_date" value="${esc(t.end_date)}"></label></div>
@@ -3741,6 +3743,7 @@ const renderStats=()=>{
       <div class="sed2"><label>Länder (Kürzel)<input type="text" data-sf="countries" value="${esc((t.countries||[]).join(', '))}" placeholder="z. B. NL, BE"></label><label>Kilometer (Straße)<input type="number" inputmode="numeric" min="0" data-sf="km" value="${t.km==null?'':t.km}"></label></div>
       <label>Wer war dabei<input type="text" data-sf="companions" value="${esc((t.companions||[]).join(', '))}" placeholder="z. B. Rene, Malte"></label>
       <label>Operated by (leer = RichterTours)<input type="text" data-sf="op" value="${esc((t.data&&t.data.op)||'')}" placeholder="z. B. FunTours"></label>
+      <label>Mehrfach besucht (Park:Anzahl, z. B. Europa Park:2)<input type="text" data-sf="visits" value="${esc(Object.entries((t.data&&t.data.visits)||{}).map(([k,v])=>k+':'+v).join(', '))}" placeholder="optional"></label>
       <label>Notiz<input type="text" data-sf="note" value="${esc(t.note||'')}" placeholder="optional"></label>
       <div class="sfe"><span class="sfeh">Flüge</span>${((t.data&&t.data.flights)||[]).map(sFlRow).join('')}<button type="button" class="slink" data-fadd>+ Flug hinzufügen</button></div>
       <label class="ck"><input type="checkbox" data-sf="skip" ${sk?'checked':''}>Zählt nicht als Tour</label>
@@ -3776,7 +3779,7 @@ $('sbody').addEventListener('click',async e=>{
   if(!sd){toast('Bitte ein Datum eingeben');return}
   if(ed<sd){toast('„Bis“ liegt vor „Von“');return}
   const flights=[...d.querySelectorAll('.sfr')].map(r=>{const o={};r.querySelectorAll('[data-ff]').forEach(i=>{let v=i.value.trim();if(!v)return;const k=i.dataset.ff;if(k==='km')v=Math.round(+v)||0;if(k==='von'||k==='nach')v=v.toUpperCase();o[k]=v});return o}).filter(o=>o.von||o.nach);
-  const data={...(t.data||{}),skip:f('skip').checked||undefined,event:f('event').checked||undefined,flights:flights.length?flights:undefined,op:f('op').value.trim()||undefined};
+  const data={...(t.data||{}),skip:f('skip').checked||undefined,event:f('event').checked||undefined,flights:flights.length?flights:undefined,op:f('op').value.trim()||undefined,visits:(()=>{const o={},ps=new Set(lst('parks'));lst('visits').forEach(x=>{const i=x.lastIndexOf(':'),k=x.slice(0,i).trim(),n=Math.round(+x.slice(i+1));if(i>0&&ps.has(k)&&n>1)o[k]=n});return Object.keys(o).length?o:undefined})()};
   Object.keys(data).forEach(k=>{if(data[k]===undefined)delete data[k]});
   const row={title,start_date:sd,end_date:ed,km:kmv===''?null:Math.max(0,Math.round(+kmv)||0),note:f('note').value.trim()||null,parks:[...new Set(lst('parks'))],countries:[...new Set(lst('countries').map(x=>x.toUpperCase()))],companions:[...new Set(lst('companions'))],data};
   b.disabled=true;
@@ -3879,7 +3882,7 @@ const wrMix=(y,ts,nm)=>{
   const days=Tm.reduce((n,t)=>n+sDays(t),0),dayT=T.reduce((n,t)=>n+sDays(t),0);
   S.push({c:'',h:`<span class="n">${Tm.length}</span><span class="l">${Tm.length===1?'Tour':'Touren'}</span><span class="of">von ${T.length} ${T.length===1?'Tour':'Touren'}</span><p><b>${nf(days)} ${days===1?'Tag':'Tage'}</b> warst du unterwegs, <span class="of">von ${nf(dayT)} Tagen.</span></p>`});
   S.push({c:'wd',h:`<span class="k">Touren</span><div class="wrr">${T.map(t=>`<div${mine(t)?'':' class="dim"'}><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div><p><small>Grau: ohne dich.</small></p>`});
-  const ps=t=>t.parks||[],pAll=new Set(T.flatMap(ps)),pMy=new Set(Tm.flatMap(ps)),pc=new Map();Tm.forEach(t=>new Set(ps(t)).forEach(q=>pc.set(q,(pc.get(q)||0)+1)));
+  const ps=t=>t.parks||[],pAll=new Set(T.flatMap(ps)),pMy=new Set(Tm.flatMap(ps)),pc=new Map();Tm.forEach(t=>pVis(t).forEach(([q,n])=>pc.set(q,(pc.get(q)||0)+n)));
   const fav=[...pc.entries()].sort((x,z)=>z[1]-x[1]||x[0].localeCompare(z[0]))[0];
   const HLT={'Parc Astérix':'paris26','Mandoria':'polen26','Aquapark Reda':'polen26','Hossoland':'polen26','Dream Labs':'osten26','FKF Convention':'conv26','Freizeitpark Plohn':'osten26','Dresden':'osten26'},HL=y==='2026'?Object.keys(HLT):[],hlMine=x=>Tm.some(t=>t.data&&t.data.trip===HLT[x]),hlSet=new Set(HL),rest=x=>new Set([...x].filter(q=>!hlSet.has(q)));
   if(pMy.size)S.push({c:'',h:`<span class="n">${pMy.size}</span><span class="l">${pMy.size===1?'Ort':'Orte'}</span>${sm(0,pAll.size,pAll.size===1?'Ort':'Orten')}${HL.length?`${HL.some(hlMine)?`<span class="k">Highlights</span><div class="wrl big">${HL.filter(hlMine).map(x=>`<span class="on">${esc(x)}</span>`).join('')}</div>`:''}${rest(pAll).size?`<span class="k">Weitere Orte</span>${chips(rest(pAll),rest(pMy),8)}`:''}`:chips(pAll,pMy)}${fav&&fav[1]>1?`<p>Lieblingsort: <b>${esc(fav[0])}</b>, ${fav[1]}-mal dabei.</p>`:''}`});
