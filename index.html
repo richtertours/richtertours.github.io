@@ -791,7 +791,7 @@ a.krow:active,button.krow:active{background:var(--sep)}
 .kdone{min-height:44px}
 .err,.ev .who,.stay .tg,.kdone,.kmode{color:var(--acct)}
 .ev .who,.stay .tg,.ev .tg2,.badge,.nzx,.mft,.sbars b,.sbars em,.sbeta,.wrl span em{font-size:12px}
-.sq{margin:12px 0}.sq input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:inherit}.sq .sc{margin-top:8px}
+.sq{margin:12px 0}.sq input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:inherit}.sq .sc{margin-top:8px}.sqv{margin-top:6px}.sqv>div{display:flex;gap:12px;padding:5px 0;border-top:1px solid rgba(128,128,128,.18);font-size:13px}.sqv span{flex:0 0 76px;font-variant-numeric:tabular-nums;opacity:.9}.sqv em{font-style:normal;opacity:.6;min-width:0}
 </style>
 </head>
 <body>
@@ -3695,7 +3695,7 @@ const sqDraw=()=>{const r=$('sqres');if(!r)return;const q=SQ.trim().toLowerCase(
   const m=new Map();SQLIST.forEach(t=>(t.parks||[]).forEach(p=>{if(p.toLowerCase().includes(q)){if(!m.has(p))m.set(p,new Set());m.get(p).add(t)}}));
   if(!m.size){r.innerHTML='<p class="hintx">Kein Park gefunden.</p>';return}
   r.innerHTML='<div class="sc stl">'+[...m.entries()].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0])).map(([p,ts])=>{const l=[...ts].sort((a,b)=>b.start_date.localeCompare(a.start_date));
-    return `<div class="srow"><div class="snm"><b>${esc(p)} <small>${l.length}× besucht</small></b>${l.map(t=>`<small>${sDate(t)}${t.start_date.slice(0,4)} · ${esc(t.title)}</small>`).join('')}</div></div>`}).join('')+'</div>'};
+    return `<div class="srow"><div class="snm"><b>${esc(p)} <small>${l.length}× besucht</small></b><div class="sqv">${l.map(t=>`<div><span>${sDate(t)}${t.start_date.slice(0,4)}</span><em>${esc(t.title)}</em></div>`).join('')}</div></div></div>`}).join('')+'</div>'};
 document.addEventListener('input',e=>{if(e.target.id==='sq'){SQ=e.target.value;sqDraw()}});
 const renderStats=()=>{
   const all=(STATS||[]).filter(t=>isAdm()||!(t.data&&t.data.skip)),years=[...new Set(all.map(t=>t.start_date.slice(0,4)))].sort().reverse();
