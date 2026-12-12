@@ -3841,15 +3841,34 @@ const qzBuild=()=>{
   /* Hotels */
   const NB={DE:['NL','BE','FR','PL','AT','CH','DK','CZ','LU'],NL:['BE','DE','LU','GB'],BE:['NL','FR','DE','LU'],FR:['BE','DE','ES','IT','CH','LU','GB'],ES:['FR','PT'],IT:['FR','CH','AT'],GB:['IE','FR','NL','BE'],AT:['DE','CH','IT','CZ'],CH:['DE','FR','IT','AT'],PL:['DE','CZ'],DK:['DE','SE'],SE:['DK','NO','FI'],CZ:['DE','PL','AT'],LU:['BE','DE','FR']};
   /* Ketten-Hotels nur mit Markenname zeigen, damit der Ortsname im Namen nichts verrät */
-  const BR=/^(B&B(?: Hotels?)?|Campanile(?: Prime)?|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Motel|Sleep Inn|Ibis(?: Styles| Budget)?|Novotel|Mercure|Kyriad(?: Prime)?|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Ibis)\b/i;
+  const BR=/^(B&B(?: Hotels?)?|Campanile(?: Prime)?|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Sleep Inn|Ibis(?: Styles| Budget)?|Novotel|Mercure|Kyriad(?: Prime)?|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Ibis)\b/i;
+  /* Feste Liste real existierender Hotelketten je Land (vorab recherchiert, keine Websuche zur Laufzeit) */
+  const HL={DE:['Motel One','Maritim','Steigenberger','Leonardo','NH','Mercure','Ibis','B&B','Best Western','Novotel','Ramada','Park Inn','Holiday Inn Express','Hampton','Intercity Hotel','a&o','Meininger'],
+   PL:['Hotel Focus','Qubus Hotel','Campanile','Ibis','Mercure','Novotel','Hampton','Hilton Garden Inn','Radisson Blu','Golden Tulip','Best Western','Vienna House','Holiday Inn Express','Sleep Inn'],
+   FR:['Campanile','Kyriad','Ibis','Première Classe','B&B','Formule 1','Mercure','Novotel','Brit Hotel','Logis','Balladins','Best Western','Holiday Inn Express'],
+   NL:['Van der Valk','Fletcher','Bastion Hotel','Golden Tulip','NH','Ibis','Hampton','Holiday Inn Express','Postillion','Tulip Inn','Mercure','Best Western','Park Inn'],
+   BE:['Ibis','Novotel','Mercure','Martin\'s Hotel','Radisson Blu','Best Western','Van der Valk','Holiday Inn Express','Thon Hotel','NH','Hampton'],
+   ES:['NH','Meliá','Barceló','Sercotel','Eurostars','Catalonia','AC Hotels','Ibis','Silken','B&B','Best Western','Novotel','Hampton'],
+   AT:['Austria Trend','Arcotel','Novotel','Ibis','Motel One','Leonardo','Hotel Daniel','Best Western','Falkensteiner','Vienna House','Mercure','Holiday Inn Express'],
+   DK:['Scandic','Comwell','Radisson Blu','Cabinn','Zleep','Best Western','Milling Hotels','Wakeup','Hampton','Ibis','Clarion','Park Inn'],
+   IT:['NH','UNA Hotels','Starhotels','Best Western','Holiday Inn Express','Mercure','Novotel','Ibis','Hilton Garden Inn','B&B','Hampton'],
+   GB:['Premier Inn','Travelodge','Holiday Inn Express','Ibis','Britannia','Hampton','Mercure','Park Inn','Leonardo','Jurys Inn','Best Western'],
+   CH:['Ibis','Novotel','Mercure','Best Western','Radisson Blu','Hotel Sorell','Holiday Inn Express','Hampton','Park Inn'],
+   CZ:['Ibis','Orea','Vienna House','Clarion','Mercure','Novotel','Best Western','Park Inn','Hampton'],
+   SE:['Scandic','Clarion','Best Western','Quality Hotel','Elite Hotels','First Hotel','Radisson Blu','Ibis'],
+   LU:['Ibis','Novotel','Mercure','Best Western','Park Inn','Holiday Inn Express','Hampton']};
+  const HL_ALL=new Set(Object.values(HL).flat());
   const hLab=n=>{const m=n.match(BR);return m?m[1]:n};
   const hc=new Map();/* Hotel → Länder (nur aus Touren mit genau einem Land) */
   T.forEach(t=>{if((t.countries||[]).length===1)((t.data&&t.data.hotels)||[]).forEach(h=>{if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(t.countries[0])})});
   const H=[...new Set(T.flatMap(t=>((t.data&&t.data.hotels)||[]).map(h=>h.n)))];
   T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4)return;const mine=hs.map(h=>h.n),c=(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
     const t1=oth.filter(h=>hc.has(h)&&hc.get(h).has(c)),t2=oth.filter(h=>!t1.includes(h)&&hc.has(h)&&nb.some(n=>hc.get(h).has(n))),t3=oth.filter(h=>!t1.includes(h)&&!t2.includes(h));
-    const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x));
-    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,hLab(qzPick(mine,1)[0]),oth.map(hLab),'',['t:'+t.id],[tl2(t1),tl2(t2),tl2(t3)]);
+    const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x)),rt=hLab(qzPick(mine,1)[0]),br=rt!==qzPick(mine.filter(h=>hLab(h)===rt),1)[0],isB=x=>BR.test(x)||HL_ALL.has(x);
+    const ls=(HL[c]||[]).filter(x=>!mL.has(x)),tt=[tl2(t1),tl2(t2),tl2(t3)];
+    /* Marke als Antwort: Ablenker aus fester Länderliste (reale Ketten), dann aus anderen Touren; ohne Marke: erst andere Hotels aus Touren im gleichen Stil */
+    const tiers=br?[ls,...tt.map(l=>l.filter(isB))]:[tt[0].filter(x=>!isB(x)),ls,tt[1].filter(x=>!isB(x)),tt[2].filter(x=>!isB(x))];
+    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).concat(ls),'',['t:'+t.id],tiers);
     hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) im Hotel ${h.n}?`,String(h.nights),w.map(String),'',['t:'+t.id])})});
   /* Flüge: Airline */
   const AL=[...new Set(T.flatMap(t=>((t.data&&t.data.flights)||[]).map(f=>f.airline).filter(Boolean)))];
