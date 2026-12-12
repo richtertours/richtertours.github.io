@@ -1103,6 +1103,7 @@ const renderList=()=>{
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
       `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>${isAdm()?`<button class="mrow" type="button" data-qz><span>${QZ_NAME}<small>Fragen zu unseren Touren</small></span>${chev}</button>`:''}</div>`:'')+
+    (ME&&!ME.is_admin&&qzOn()?`<div class="mgrp"><button class="mrow" type="button" data-qz><span>${QZ_NAME}<small>Fragen zu unseren Touren</small></span>${chev}</button></div>`:'')+
     `<div class="mgrp"><button class="mrow" type="button" id="settog" aria-expanded="false" aria-controls="setbox"><span>Einstellungen<small>Benachrichtigungen, Passwort</small></span>${chev}</button>
     <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
@@ -3806,8 +3807,8 @@ const qzShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Ma
 const qzPick=(a,n)=>qzShuf(a).slice(0,n);
 const qzBuild=()=>{
   /* Fragen und richtige Antworten nur aus Touren, bei denen die angemeldete Person dabei war; Ablenker dürfen aus allen Touren kommen (TA) */
-  const TA=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length),T=TA.filter(t=>(t.companions||[]).some(isMe));
-  const pcsAll=new Map();TA.forEach(t=>(t.parks||[]).forEach(p=>{if(!pcsAll.has(p))pcsAll.set(p,new Set());(t.countries||[]).forEach(c=>pcsAll.get(p).add(c))}));const pool=[...pcsAll.keys()];
+  const SRC=QZ_SRC,T=(SRC.own||[]).filter(t=>(t.companions||[]).some(isMe));
+  const pcsAll=new Map();(SRC.parks||[]).forEach(x=>pcsAll.set(x.p,new Set(x.c||[])));const pool=[...pcsAll.keys()];
   const first=new Map(),cnt=new Map(),pcs=new Map();
   T.forEach(t=>{pVis(t).forEach(([p,n])=>{if(!first.has(p))first.set(p,t.start_date);cnt.set(p,(cnt.get(p)||0)+n);if(!pcs.has(p))pcs.set(p,new Set());(t.countries||[]).forEach(c=>pcs.get(p).add(c))})});
   const fd=d=>d.split('-').reverse().join('.'),firstT=new Map();T.forEach(t=>(t.parks||[]).forEach(p=>{if(!firstT.has(p))firstT.set(p,t)}));
@@ -3869,8 +3870,8 @@ const qzBuild=()=>{
   const HL_ALL=new Set(Object.values(HL).flat());
   const hLab=n=>{const m=n.match(BR);return m?m[1]:n};
   const hc=new Map();/* Hotel → Länder (nur aus Touren mit genau einem Land) */
-  TA.forEach(t=>{if((t.countries||[]).length===1)((t.data&&t.data.hotels)||[]).forEach(h=>{if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(t.countries[0])})});
-  const H=[...new Set(TA.flatMap(t=>((t.data&&t.data.hotels)||[]).map(h=>h.n)))];
+  (SRC.hotels||[]).forEach(h=>{if(h.c&&h.c.length===1){if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(h.c[0])}});
+  const H=[...new Set((SRC.hotels||[]).map(h=>h.n))];
   T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4||leaks(t,hs.map(h=>h.n)))return;const mine=hs.map(h=>h.n),c=(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
     const t1=oth.filter(h=>hc.has(h)&&hc.get(h).has(c)),t2=oth.filter(h=>!t1.includes(h)&&hc.has(h)&&nb.some(n=>hc.get(h).has(n))),t3=oth.filter(h=>!t1.includes(h)&&!t2.includes(h));
     const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x)),rt=hLab(qzPick(mine,1)[0]),br=rt!==qzPick(mine.filter(h=>hLab(h)===rt),1)[0],isB=x=>BR.test(x)||HL_ALL.has(x);
@@ -3880,7 +3881,7 @@ const qzBuild=()=>{
     add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).concat(ls),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],tiers);
     hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) im Hotel ${h.n}?`,String(h.nights),w.map(String),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
   /* Flüge: Airline */
-  const AL=[...new Set(TA.flatMap(t=>((t.data&&t.data.flights)||[]).map(f=>f.airline).filter(Boolean)))];
+  const AL=[...new Set(SRC.air||[])];
   T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4)add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline),(f.d?fd(f.d)+': ':'')+apN(f.von)+' → '+apN(f.nach)+(f.nr?', '+f.nr:'')+(f.km?', '+nf(f.km)+' km':''),['t:'+t.id])}));
   /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr); über Runden hinweg zuerst neue Fragen */
   let seen=[];try{seen=JSON.parse(localStorage.getItem('rt_qz_seen')||'[]')}catch(e){}
@@ -3905,8 +3906,15 @@ const qzDraw=()=>{const d=QZ.el,i=QZ.i,n=QZ.Q.length;
   const q=QZ.Q[i],ans=QZ.sel!=null;
   d.innerHTML=head+`<div class="qzb"><div class="qzk">Frage ${i+1} von ${n}</div><h2 class="qzq">${esc(q.q)}</h2><div class="qzo">${q.o.map((o,j)=>`<button type="button" class="qzop${ans?(j===q.a?' ok':j===QZ.sel?' no':''):''}" data-qzo="${j}"${ans?' disabled':''}>${esc(o)}</button>`).join('')}</div>${ans?`<p class="qzm">${QZ.sel===q.a?'Richtig.':'Leider falsch.'}</p>${q.x?'<p class="qzm qzx">'+esc(q.x)+'</p>':''}<button type="button" class="btn" data-qzn>${i+1<n?'Weiter':'Ergebnis'}</button>`:''}</div>`};
 const qzClose=fromPop=>{if(!QZ)return;QZ.el.remove();QZ=null;if(!fromPop)history.back()};
-const qzStart=async()=>{if(QZ||!isAdm())return;
-  if(!STATS){try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=(r.data||[]).filter(t=>!(t.data&&t.data.nie))}catch(e){toast('Daten nicht verfügbar');return}}
+/* Admins lesen stat_tours direkt; alle anderen (erst bei QUIZ_ALLE=true) über die Datenbank-Funktion quiz_data (SQL 15): nur eigene Touren + anonyme Falschantworten-Listen */
+const QUIZ_ALLE=false,qzOn=()=>isAdm()||QUIZ_ALLE;let QZ_SRC=null;
+const qzSrcFromStats=()=>{const TA=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length),pm=new Map(),hm=new Map(),air=new Set();
+  TA.forEach(t=>{(t.parks||[]).forEach(p=>{if(!pm.has(p))pm.set(p,new Set());(t.countries||[]).forEach(c=>pm.get(p).add(c))});
+    ((t.data&&t.data.hotels)||[]).forEach(h=>{if(h.n&&!hm.has(h.n))hm.set(h.n,(t.countries||[]).length===1?[t.countries[0]]:null)});((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline)air.add(f.airline)})});
+  return{own:TA.filter(t=>(t.companions||[]).some(isMe)),parks:[...pm.entries()].map(([p,c])=>({p,c:[...c]})),hotels:[...hm.entries()].map(([n,c])=>({n,c})),air:[...air]}};
+const qzStart=async()=>{if(QZ||!qzOn())return;
+  if(isAdm()){if(!STATS){try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=(r.data||[]).filter(t=>!(t.data&&t.data.nie))}catch(e){toast('Daten nicht verfügbar');return}}QZ_SRC=qzSrcFromStats()}
+  else{try{const r=await sb.rpc('quiz_data');if(r.error)throw r.error;if(!r.data)throw new Error('leer');QZ_SRC=r.data}catch(e){toast('Quiz nicht verfügbar');return}}
   const Q=qzBuild();if(Q.length<5){toast('Zu wenig Daten für ein Quiz');return}
   const d=document.createElement('div');d.className='qz';QZ={Q,i:0,pts:0,sel:null,el:d};document.body.appendChild(d);history.pushState({qz:1},'',location.hash||'#statistik');qzDraw()};
 document.addEventListener('click',e=>{
