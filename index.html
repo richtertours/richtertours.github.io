@@ -2227,68 +2227,60 @@ const welcome=async()=>{
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-wclose]'))setTimeout(()=>d.remove(),0)});
 };
 
-/* ===== Song-Quiz (nur Admin): Soundtracks per YouTube-Einbettung, kein eigenes Audio.
-   Alle Einträge: Start-Sekunde (t) und Video bitte beim Gegenlesen prüfen. ===== */
-const SQ_ON=false; /* aus, bis ein Tonweg sicher läuft (YouTube-Einbettung in der App: Fehler 150) */
+/* ===== RichterTunes Quiz (nur Admin): 30-Sek-Vorschauen der Apple-Suche (iTunes Search API), kein eigenes Audio.
+   Pro Eintrag wird beim Start gesucht; ein Treffer zählt nur, wenn das Stichwort (kw) im Titel/Album steht. ===== */
+const SQ_ON=true;
 const SQ_PARKS=['Efteling','Disneyland Paris','Phantasialand','Europa-Park'];
-const SQ_CLIP=20;
 const SQ_DATA=[
- {y:'voDs45kmtRY',t:30,p:'Efteling',r:'Droomvlucht'},
- {y:'MD4CrWUBc7A',t:30,p:'Efteling',r:'Symbolica'},
- {y:'_DlrxqUwEBs',t:30,p:'Efteling',r:'Fata Morgana'},
- {y:'_cowdaGNckw',t:30,p:'Efteling',r:'Baron 1898'},
- {y:'6RLniWfjY-I',t:30,p:'Efteling',r:'Joris en de Draak'},
- {y:'GdaTBxcLOdI',t:30,p:'Disneyland Paris',r:'Pirates of the Caribbean'},
- {y:'KruqiZu3Zes',t:20,p:'Disneyland Paris',r:'Space Mountain: Mission 2'},
- {y:'3aem_jcHdyk',t:30,p:'Disneyland Paris',r:'Hollywood Tower Hotel'},
- {y:'mw2acpeDrnc',t:30,p:'Disneyland Paris',r:'Indiana Jones and the Temple of Peril'},
- {y:'ppfXpPcfyeA',t:20,p:'Disneyland Paris',r:'Star Tours'},
- {y:'WCi4CVtoANY',t:30,p:'Phantasialand',r:'Maus au Chocolat'},
- {y:'9qRFBdNEuA8',t:30,p:'Phantasialand',r:'Chiapas'},
- {y:'Y8yMpio4C6g',t:30,p:'Phantasialand',r:'Black Mamba'},
- {y:'E7IhOU2x2JM',t:30,p:'Phantasialand',r:'Taron'},
- {y:'jcPrDOMjy_E',t:30,p:'Europa-Park',r:'Poseidon'},
- {y:'MxP9EHKWhFw',t:20,p:'Europa-Park',r:'Eurosat – CanCan Coaster'},
- {y:'gsgNaqox3cc',t:30,p:'Europa-Park',r:'Voletarium'},
- {y:'5iYk2ZDFEA0',t:30,p:'Europa-Park',r:'Blue Fire'},
- {y:'JDq1wc16YkI',t:30,p:'Europa-Park',r:'Fluch der Kassandra'},
+ {p:'Efteling',r:'Droomvlucht',q:'Efteling Droomvlucht',kw:'droomvlucht'},
+ {p:'Efteling',r:'Symbolica',q:'Efteling Symbolica',kw:'symbolica'},
+ {p:'Efteling',r:'Baron 1898',q:'Efteling Baron 1898',kw:'baron 1898'},
+ {p:'Efteling',r:'Joris en de Draak',q:'Efteling Joris en de Draak',kw:'joris'},
+ {p:'Efteling',r:'Fata Morgana',q:'Efteling Fata Morgana',kw:'fata morgana'},
+ {p:'Disneyland Paris',r:'Pirates of the Caribbean',q:'Disneyland Paris Pirates of the Caribbean',kw:'pirates'},
+ {p:'Disneyland Paris',r:'Space Mountain',q:'Disneyland Paris Space Mountain',kw:'space mountain'},
+ {p:'Disneyland Paris',r:'Hollywood Tower Hotel',q:'Disneyland Paris Tower of Terror',kw:'tower'},
+ {p:'Disneyland Paris',r:'Indiana Jones and the Temple of Peril',q:'Disneyland Paris Indiana Jones',kw:'indiana'},
+ {p:'Disneyland Paris',r:'Star Tours',q:'Disneyland Paris Star Tours',kw:'star tours'},
+ {p:'Phantasialand',r:'Taron',q:'Phantasialand Taron',kw:'taron'},
+ {p:'Phantasialand',r:'Black Mamba',q:'Phantasialand Black Mamba',kw:'mamba'},
+ {p:'Phantasialand',r:'Chiapas',q:'Phantasialand Chiapas',kw:'chiapas'},
+ {p:'Phantasialand',r:'Maus au Chocolat',q:'Phantasialand Maus au Chocolat',kw:'maus'},
+ {p:'Phantasialand',r:'Klugheim',q:'Phantasialand Klugheim',kw:'klugheim'},
+ {p:'Europa-Park',r:'Blue Fire',q:'Europa-Park Blue Fire',kw:'blue fire'},
+ {p:'Europa-Park',r:'Voletarium',q:'Europa-Park Voletarium',kw:'voletarium'},
+ {p:'Europa-Park',r:'Wodan',q:'Europa-Park Wodan',kw:'wodan'},
+ {p:'Europa-Park',r:'Poseidon',q:'Europa-Park Poseidon',kw:'poseidon'},
+ {p:'Europa-Park',r:'Silver Star',q:'Europa-Park Silver Star',kw:'silver star'},
 ];
-let SQ=null,SQP=null,SQT=null,SQAPI=null;
+let SQ=null,SQA=null,SQRES=null;
 const sqShuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const sqLoad=()=>SQAPI||(SQAPI=new Promise(res=>{
-  if(window.YT&&YT.Player)return res();
-  window.onYouTubeIframeAPIReady=res;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{SQAPI=null;res(false)};document.head.appendChild(sc)}));
-const sqStop=()=>{clearInterval(SQT);try{SQP&&SQP.pauseVideo&&SQP.pauseVideo()}catch(e){}};
-const sqMk=()=>sqLoad().then(ok=>{
-  if(ok===false||!window.YT||!YT.Player||SQP)return;
-  if(!$('sqyt')){const d=document.createElement('div');d.id='sqyt';d.innerHTML='<div id="sqyt1"></div>';document.body.appendChild(d)}
-  SQP=new YT.Player('sqyt1',{width:200,height:200,playerVars:{playsinline:1,controls:0,rel:0,origin:location.origin},events:{
-    onReady:()=>{SQP.rdy=1},
-    onError:e=>sqFail(e.data)}})});
-/* Video nicht einbettbar (101/150/153 u. a.): merken und die Frage still durch ein anderes Lied ersetzen */
-const sqFail=code=>{
-  if(!SQ)return;const q=SQ.q[SQ.i];if(!q)return;
-  let f=[];try{f=JSON.parse(localStorage.getItem('sqbad')||'[]')}catch(e){}
-  if(!f.includes(q.y))f.push(q.y);try{localStorage.setItem('sqbad',JSON.stringify(f))}catch(e){}
-  SQ.bad=(SQ.bad||[]).concat(q.r+' ('+code+')');
-  const used=new Set(SQ.q.map(d=>d.y)),rep=sqShuffle(SQ_DATA.filter(d=>!used.has(d.y)&&!f.includes(d.y)))[0];
-  if(rep){SQ.q[SQ.i]=rep;SQ.st='play';SQ.pp=SQ.rp=null;sqDraw();toast('Anderes Lied genommen, tippe nochmal auf Abspielen')}
-  else{SQ.q.splice(SQ.i,1);if(SQ.i>=SQ.q.length)SQ.st='end';sqDraw()}};
-const sqStart=()=>{let f=[];try{f=JSON.parse(localStorage.getItem('sqbad')||'[]')}catch(e){}SQ={q:sqShuffle(SQ_DATA.filter(d=>!f.includes(d.y))).slice(0,10),i:0,pts:0,st:'play',pp:null,rp:null};sqDraw();sqMk()};
+const sqFind=d=>fetch('https://itunes.apple.com/search?media=music&entity=song&country=DE&limit=15&term='+encodeURIComponent(d.q))
+  .then(r=>r.json()).then(j=>{
+    const h=(j.results||[]).find(x=>x.previewUrl&&((x.trackName||'')+' '+(x.collectionName||'')).toLowerCase().includes(d.kw));
+    return h?{...d,url:h.previewUrl,tn:h.trackName,al:h.collectionName}:null}).catch(()=>null);
+const sqResolve=()=>SQRES||(SQRES=Promise.all(SQ_DATA.map(sqFind)).then(a=>a.filter(Boolean)));
+const sqStop=()=>{try{SQA&&SQA.pause()}catch(e){}};
+const sqStart=()=>{
+  SQ={q:[],i:0,pts:0,st:'load',pp:null,rp:null};sqDraw();
+  sqResolve().then(a=>{
+    if(!SQ||SQ.st!=='load')return;
+    if(a.length<4){SQRES=null;SQ.st='fail';SQ.found=a.length;sqDraw();return}
+    SQ.pool=a;SQ.q=sqShuffle(a).slice(0,10);SQ.st='play';sqDraw()})};
 const sqPlay=()=>{
-  /* synchron im Tipp-Ereignis, sonst blockt der Browser den Ton */
-  if(!SQP||!SQP.rdy||!SQP.loadVideoById){toast('Player lädt noch oder YouTube nicht erreichbar, gleich nochmal tippen');sqMk();return}
-  const q=SQ.q[SQ.i];clearInterval(SQT);
-  SQP.unMute&&SQP.unMute();SQP.loadVideoById({videoId:q.y,startSeconds:q.t});
-  SQT=setInterval(()=>{try{if(SQP.getCurrentTime()>=q.t+SQ_CLIP)sqStop()}catch(e){}},500)};
-const sqNext=skip=>{sqStop();if(!skip&&0){}SQ.i++;SQ.st='play';SQ.pp=SQ.rp=null;if(SQ.i>=SQ.q.length)SQ.st='end';sqDraw()};
+  const q=SQ.q[SQ.i];
+  if(!SQA)SQA=new Audio();
+  SQA.src=q.url;SQA.play().catch(()=>toast('Abspielen nicht möglich'))};
+const sqNext=()=>{sqStop();SQ.i++;SQ.st='play';SQ.pp=SQ.rp=null;if(SQ.i>=SQ.q.length)SQ.st='end';sqDraw()};
 const sqDraw=()=>{
   const b=$('sqbody');if(!b||!SQ)return;
-  if(SQ.st==='end'){b.innerHTML=`<div class="sqbox"><b style="font:600 22px Unbounded,sans-serif">${SQ.pts} von ${SQ.q.length*2} Punkten</b><p class="sqres">Je 1 Punkt für den richtigen Park und für die richtige Attraktion.${SQ.bad&&SQ.bad.length?'<br>Nicht einbettbar: '+esc(SQ.bad.join(', ')):''}</p><button class="btn" type="button" data-sq="again">Nochmal</button></div>
-    <h2>Alle Songs zum Gegenlesen</h2><div class="sqbox sqlist">${SQ_DATA.map(d=>`<span>${esc(d.r)} · ${esc(d.p)} · ab ${d.t}s · youtu.be/${esc(d.y)}</span>`).join('')}</div>`;return}
+  if(SQ.st==='load'){b.innerHTML='<div class="sqbox"><p class="sqres">Songs werden gesucht …</p></div>';return}
+  if(SQ.st==='fail'){b.innerHTML=`<div class="sqbox"><p class="sqres">Zu wenige Vorschauen gefunden (${SQ.found}). Netz oder Apple-Suche nicht erreichbar.</p><button class="btn" type="button" data-sq="again">Nochmal versuchen</button></div>`;return}
+  if(SQ.st==='end'){b.innerHTML=`<div class="sqbox"><b style="font:600 22px Unbounded,sans-serif">${SQ.pts} von ${SQ.q.length*2} Punkten</b><p class="sqres">Je 1 Punkt für den richtigen Park und für die richtige Attraktion.</p><button class="btn" type="button" data-sq="again">Nochmal</button></div>
+    <h2>Alle Songs zum Gegenlesen</h2><div class="sqbox sqlist">${SQ.pool.map(d=>`<span>${esc(d.r)} · ${esc(d.p)} · gefunden: ${esc(d.tn)} (${esc(d.al)})</span>`).join('')}</div>`;return}
   const q=SQ.q[SQ.i];
   let h=`<div class="sqbox"><div class="sqmeta"><span>Frage ${SQ.i+1} von ${SQ.q.length}</span><span>${SQ.pts} Punkte</span></div>
-   <button class="sqplay" type="button" data-sq="play">▶ Abspielen<small>${SQ_CLIP} Sekunden, Ton an</small></button>`;
+   <button class="sqplay" type="button" data-sq="play">▶ Abspielen<small>30 Sekunden, Ton an</small></button>`;
   if(SQ.st==='play'){
     h+=`<p><b>Welcher Park?</b></p>`+SQ_PARKS.map(x=>`<button class="sqopt" type="button" data-sq="park" data-v="${esc(x)}">${esc(x)}</button>`).join('')}
   else if(SQ.st==='ride'||SQ.st==='done'){
@@ -2301,8 +2293,8 @@ document.addEventListener('click',e=>{
   if(a==='play')sqPlay();
   else if(a==='again'){sqStart()}
   else if(a==='park'){SQ.pp=v;if(v===q.p)SQ.pts++;
-    const same=sqShuffle(SQ_DATA.filter(d=>d.p===q.p&&d.r!==q.r)).slice(0,3);
-    const rest=sqShuffle(SQ_DATA.filter(d=>d.p!==q.p&&d.r!==q.r)).slice(0,3-same.length);
+    const same=sqShuffle(SQ.pool.filter(d=>d.p===q.p&&d.r!==q.r)).slice(0,3);
+    const rest=sqShuffle(SQ.pool.filter(d=>d.p!==q.p&&d.r!==q.r)).slice(0,3-same.length);
     SQ.opts=sqShuffle([q.r,...same.map(d=>d.r),...rest.map(d=>d.r)]);SQ.st='ride';sqDraw()}
   else if(a==='ride'){SQ.rp=v;if(v===q.r)SQ.pts++;SQ.st='done';sqDraw()}
   else if(a==='next')sqNext();
@@ -2311,7 +2303,7 @@ const route=()=>{
   const h=location.hash.slice(1);
   let t=null,v='reise';
   seaApply();
-  if(h!=='songquiz'&&SQP)sqStop();
+  if(h!=='songquiz'&&SQA)sqStop();
   if(!ME){showLogin();return}
   /* Kosten-Formular mit ungespeicherten Eingaben: erst nachfragen (der Eintrag davor ist das Ziel, history.back() führt dorthin) */
   if(KF&&KF.h&&h!==KF.h&&!KF.ok&&kfDirty()){history.pushState(null,'','#'+KF.h);kfLeave();return}
