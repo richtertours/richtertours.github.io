@@ -1101,7 +1101,7 @@ const renderList=()=>{
   $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
-      `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a></div>`:'')+
+      `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>${isAdm()?`<button class="mrow" type="button" data-qz><span>${QZ_NAME}<small>Fragen zu unseren Touren</small></span>${chev}</button>`:''}</div>`:'')+
     `<div class="mgrp"><button class="mrow" type="button" id="settog" aria-expanded="false" aria-controls="setbox"><span>Einstellungen<small>Benachrichtigungen, Passwort</small></span>${chev}</button>
     <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
@@ -3846,7 +3846,7 @@ const qzStart=async()=>{if(QZ||!isAdm())return;
   const Q=qzBuild();if(Q.length<5){toast('Zu wenig Daten für ein Quiz');return}
   const d=document.createElement('div');d.className='qz';QZ={Q,i:0,pts:0,sel:null,el:d};document.body.appendChild(d);history.pushState({qz:1},'',location.hash||'#statistik');qzDraw()};
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-qz]')){qzStart();return}
+  if(e.target.closest('[data-qz]')){menuOpen(false);qzStart();return}
   if(!QZ)return;
   if(e.target.closest('[data-qzx]')){qzClose();return}
   const o=e.target.closest('[data-qzo]');if(o&&QZ.sel==null){QZ.sel=+o.dataset.qzo;if(QZ.sel===QZ.Q[QZ.i].a)QZ.pts++;qzDraw();return}
