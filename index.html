@@ -3823,8 +3823,6 @@ const qzBuild=()=>{
   ctry.forEach(c=>topQ('meist',`Welchen Ort in ${cName(c)} habt ihr am häufigsten besucht?`,(()=>{const m=new Map();T.forEach(t=>pVis(t).forEach(([p,n])=>{if(pcs.get(p)&&pcs.get(p).size===1&&pcs.get(p).has(c))m.set(p,(m.get(p)||0)+n)}));return m})()));
   years.forEach(y=>{const m=cm(t=>t.start_date.startsWith(y)),a=[...m.entries()].sort((x,z)=>z[1]-x[1]);if(a.length>=2&&a[0][1]>a[1][1]){const o=a.slice(1).map(x=>x[0]);[...first.keys()].filter(p=>!m.has(p)).forEach(p=>o.push(p));add('meistj',`Welchen dieser Orte habt ihr ${y} am häufigsten besucht?`,a[0][0],o,a[0][1]+' Besuche',['y:m'+y])}});
   people.forEach(pn=>topQ('meist',`Welchen Ort hat ${pn} mit euch am häufigsten besucht?`,cm(t=>(t.companions||[]).includes(pn))));
-  /* wer war dabei */
-  T.filter(t=>(t.companions||[]).some(n=>!isMe(n))&&people.filter(n=>!t.companions.includes(n)).length>=3).forEach(t=>{const c=t.companions.filter(n=>!isMe(n));add('wer',`Wer war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(c,1)[0],people.filter(n=>!t.companions.includes(n)),'',['t:'+t.id])});
   /* Kilometer / Orte je Tour: gesamt und pro Jahr, längste, zweitlängste, kürzeste */
   const rk=(ty,q,arr,val,fmt,ix)=>{if(arr.length<4)return;const s=arr.slice().sort((a,b)=>val(b)-val(a)),d=ix<0?s.slice().reverse():s,i=ix<0?0:ix;const r=d[i];if(i===0&&Math.abs(val(r)-val(d[1]))<1e-9)return;if(i===1&&(Math.abs(val(r)-val(d[0]))<1e-9||Math.abs(val(r)-val(d[2]))<1e-9))return;if(Math.abs(val(r)-val(d[i+1]||{}))<1e-9&&i!==1)return;add(ty,q,tl(r),arr.filter(t=>t!==r).map(tl),fmt(val(r)),['t:'+r.id])};
   const KT=T.filter(t=>t.km>0&&!(t.data&&t.data.km_geschaetzt)),kv=t=>t.km,kf=v=>nf(v)+' km',ov=t=>pVisN(t),of=v=>v+' Orte';
