@@ -3835,7 +3835,7 @@ const qzBuild=()=>{
   const nrm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').trim();
   const STOP=new Set(['tour','park','parks','erlebnis','freizeitpark','freizeit','convention','themenpark','land','world','weekend','winter','sommer','kirmes','event','hotel','fahrt','reise','abenteuer','karls']);
   const leaks=(t,names)=>{const tt=nrm(t.title);if(!tt)return false;const tw=tt.split(' ').filter(w=>w.length>=5&&!STOP.has(w));
-    return names.some(n=>{const nn=nrm(n);return nn&&(tt.includes(nn)||(nn.length>=5&&nn.includes(tt))||tw.some(w=>nn.split(' ').includes(w)))})};
+    return names.some(n=>{const nn=nrm(n);return nn&&(tt.includes(nn)||(nn.length>=5&&nn.includes(tt)))})};
   const sameC=(t,out)=>{const c=(t.countries||[])[0],l=out.filter(p=>pcs.get(p)&&pcs.get(p).has(c));return l};
   T.filter(t=>(t.parks||[]).length>=1&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'',['t:'+t.id])});
   T.filter(t=>(t.parks||[]).length>=3&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'',['t:'+t.id])});
