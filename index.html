@@ -1106,7 +1106,7 @@ const renderList=()=>{
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
       `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a></div>`:'')+
-    (ME&&ME.is_admin?`<div class="mgrp"><a class="mrow" href="#songquiz"><span>RichterTunes Quiz<small>Park-Soundtracks erraten</small></span>${chev}</a></div>`:'')+
+    (ME&&ME.is_admin&&SQ_ON?`<div class="mgrp"><a class="mrow" href="#songquiz"><span>RichterTunes Quiz<small>Park-Soundtracks erraten</small></span>${chev}</a></div>`:'')+
     `<div class="mgrp"><button class="mrow" type="button" id="settog" aria-expanded="false" aria-controls="setbox"><span>Einstellungen<small>Benachrichtigungen, Passwort</small></span>${chev}</button>
     <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
@@ -2229,6 +2229,7 @@ const welcome=async()=>{
 
 /* ===== Song-Quiz (nur Admin): Soundtracks per YouTube-Einbettung, kein eigenes Audio.
    Alle Einträge: Start-Sekunde (t) und Video bitte beim Gegenlesen prüfen. ===== */
+const SQ_ON=false; /* aus, bis ein Tonweg sicher läuft (YouTube-Einbettung in der App: Fehler 150) */
 const SQ_PARKS=['Efteling','Disneyland Paris','Phantasialand','Europa-Park'];
 const SQ_CLIP=20;
 const SQ_DATA=[
@@ -2319,7 +2320,7 @@ const route=()=>{
     clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
   if(EDH&&h!==EDH){EDH=null;if(EDK)EDK.dirty=0}
   if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
-  if(h==='songquiz'){if(!isAdm()){location.replace('#trips');return}showView('songquiz');sqStart();return}
+  if(h==='songquiz'){if(!isAdm()||!SQ_ON){location.replace('#trips');return}showView('songquiz');sqStart();return}
   if(h==='statistik'){if(!ME.is_admin&&!STAT_OK){statCheck().then(ok=>{if(ok)route();else location.replace('#trips')});return}showView('stats');loadStats();nzView('statistik');return}
   const pm=h.match(/^umfrage-(\d+)$/);
   if(pm){PID=+pm[1];
