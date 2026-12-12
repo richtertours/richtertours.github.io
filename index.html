@@ -351,16 +351,6 @@ nav.hide{display:none}
 .lforgot{border:0;background:none;color:var(--mute);font:500 14px Inter,sans-serif;cursor:pointer;justify-self:center;padding:6px;text-decoration:underline;text-underline-offset:3px}
 .lfhint{margin:0;font-size:14px;color:var(--mute);text-align:center}
 .btn.ghost{background:none;color:var(--mute);height:44px;margin:0}
-.sqbox{background:var(--card);border-radius:20px;padding:18px;display:grid;gap:12px}
-.sqbox p{margin:0}.sqmeta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
-.sqplay{height:88px;border-radius:16px;border:0;background:var(--soft);color:var(--acc);font:600 16px Inter,sans-serif;cursor:pointer;display:grid;place-content:center;gap:2px;text-align:center}
-.sqplay small{font:500 13px Inter,sans-serif;color:var(--mute)}
-.sqopt{border:1.5px solid var(--sep);background:none;color:var(--ink);border-radius:14px;min-height:48px;padding:10px 14px;font:500 15px Inter,sans-serif;text-align:left;cursor:pointer}
-.sqopt.ok{border-color:var(--lag);background:var(--lsoft)}.sqopt.bad{border-color:var(--acc);background:var(--soft)}
-.sqopt:disabled{cursor:default}
-.sqres{font-size:14px;color:var(--mute)}.sqres b{color:var(--ink)}
-#sqyt{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1}
-.sqlist{font-size:13px;color:var(--mute);display:grid;gap:4px}
 
 .err{color:var(--acct);font-size:14px;font-weight:600;min-height:1em;margin:0}
 .err:empty{display:none}
@@ -908,13 +898,6 @@ a.krow:active,button.krow:active{background:var(--sep)}
   <div id="ubody"></div>
 </section>
 
-<section class="view" id="v-songquiz">
-  <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
-  <h1>RichterTunes Quiz</h1>
-  <p class="sub">Welcher Park, welche Attraktion? Nur für Admins, zum Testen.</p>
-  <div id="sqbody"></div>
-</section>
-
 <section class="view" id="v-stats">
   <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
   <h1>Statistik <span class="sbeta">Beta</span></h1>
@@ -1106,7 +1089,6 @@ const renderList=()=>{
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
       `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a></div>`:'')+
-    (ME&&ME.is_admin&&SQ_ON?`<div class="mgrp"><a class="mrow" href="#songquiz"><span>RichterTunes Quiz<small>Park-Soundtracks erraten</small></span>${chev}</a></div>`:'')+
     `<div class="mgrp"><button class="mrow" type="button" id="settog" aria-expanded="false" aria-controls="setbox"><span>Einstellungen<small>Benachrichtigungen, Passwort</small></span>${chev}</button>
     <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
@@ -2227,83 +2209,10 @@ const welcome=async()=>{
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-wclose]'))setTimeout(()=>d.remove(),0)});
 };
 
-/* ===== RichterTunes Quiz (nur Admin): 30-Sek-Vorschauen der Apple-Suche (iTunes Search API), kein eigenes Audio.
-   Pro Eintrag wird beim Start gesucht; ein Treffer zählt nur, wenn das Stichwort (kw) im Titel/Album steht. ===== */
-const SQ_ON=true;
-const SQ_PARKS=['Efteling','Disneyland Paris','Phantasialand','Europa-Park'];
-const SQ_DATA=[
- {p:'Efteling',r:'Droomvlucht',q:'Efteling Droomvlucht',kw:'droomvlucht'},
- {p:'Efteling',r:'Symbolica',q:'Efteling Symbolica',kw:'symbolica'},
- {p:'Efteling',r:'Baron 1898',q:'Efteling Baron 1898',kw:'baron 1898'},
- {p:'Efteling',r:'Joris en de Draak',q:'Efteling Joris en de Draak',kw:'joris'},
- {p:'Efteling',r:'Fata Morgana',q:'Efteling Fata Morgana',kw:'fata morgana'},
- {p:'Disneyland Paris',r:'Pirates of the Caribbean',q:'Disneyland Paris Pirates of the Caribbean',kw:'pirates'},
- {p:'Disneyland Paris',r:'Space Mountain',q:'Disneyland Paris Space Mountain',kw:'space mountain'},
- {p:'Disneyland Paris',r:'Hollywood Tower Hotel',q:'Disneyland Paris Tower of Terror',kw:'tower'},
- {p:'Disneyland Paris',r:'Indiana Jones and the Temple of Peril',q:'Disneyland Paris Indiana Jones',kw:'indiana'},
- {p:'Disneyland Paris',r:'Star Tours',q:'Disneyland Paris Star Tours',kw:'star tours'},
- {p:'Phantasialand',r:'Taron',q:'Phantasialand Taron',kw:'taron'},
- {p:'Phantasialand',r:'Black Mamba',q:'Phantasialand Black Mamba',kw:'mamba'},
- {p:'Phantasialand',r:'Chiapas',q:'Phantasialand Chiapas',kw:'chiapas'},
- {p:'Phantasialand',r:'Maus au Chocolat',q:'Phantasialand Maus au Chocolat',kw:'maus'},
- {p:'Phantasialand',r:'Klugheim',q:'Phantasialand Klugheim',kw:'klugheim'},
- {p:'Europa-Park',r:'Blue Fire',q:'Europa-Park Blue Fire',kw:'blue fire'},
- {p:'Europa-Park',r:'Voletarium',q:'Europa-Park Voletarium',kw:'voletarium'},
- {p:'Europa-Park',r:'Wodan',q:'Europa-Park Wodan',kw:'wodan'},
- {p:'Europa-Park',r:'Poseidon',q:'Europa-Park Poseidon',kw:'poseidon'},
- {p:'Europa-Park',r:'Silver Star',q:'Europa-Park Silver Star',kw:'silver star'},
-];
-let SQ=null,SQA=null,SQRES=null;
-const sqShuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const sqFind=d=>fetch('https://itunes.apple.com/search?media=music&entity=song&country=DE&limit=15&term='+encodeURIComponent(d.q))
-  .then(r=>r.json()).then(j=>{
-    const h=(j.results||[]).find(x=>x.previewUrl&&((x.trackName||'')+' '+(x.collectionName||'')).toLowerCase().includes(d.kw));
-    return h?{...d,url:h.previewUrl,tn:h.trackName,al:h.collectionName}:null}).catch(()=>null);
-const sqResolve=()=>SQRES||(SQRES=Promise.all(SQ_DATA.map(sqFind)).then(a=>a.filter(Boolean)));
-const sqStop=()=>{try{SQA&&SQA.pause()}catch(e){}};
-const sqStart=()=>{
-  SQ={q:[],i:0,pts:0,st:'load',pp:null,rp:null};sqDraw();
-  sqResolve().then(a=>{
-    if(!SQ||SQ.st!=='load')return;
-    if(a.length<4){SQRES=null;SQ.st='fail';SQ.found=a.length;sqDraw();return}
-    SQ.pool=a;SQ.q=sqShuffle(a).slice(0,10);SQ.st='play';sqDraw()})};
-const sqPlay=()=>{
-  const q=SQ.q[SQ.i];
-  if(!SQA)SQA=new Audio();
-  SQA.src=q.url;SQA.play().catch(()=>toast('Abspielen nicht möglich'))};
-const sqNext=()=>{sqStop();SQ.i++;SQ.st='play';SQ.pp=SQ.rp=null;if(SQ.i>=SQ.q.length)SQ.st='end';sqDraw()};
-const sqDraw=()=>{
-  const b=$('sqbody');if(!b||!SQ)return;
-  if(SQ.st==='load'){b.innerHTML='<div class="sqbox"><p class="sqres">Songs werden gesucht …</p></div>';return}
-  if(SQ.st==='fail'){b.innerHTML=`<div class="sqbox"><p class="sqres">Zu wenige Vorschauen gefunden (${SQ.found}). Netz oder Apple-Suche nicht erreichbar.</p><button class="btn" type="button" data-sq="again">Nochmal versuchen</button></div>`;return}
-  if(SQ.st==='end'){b.innerHTML=`<div class="sqbox"><b style="font:600 22px Unbounded,sans-serif">${SQ.pts} von ${SQ.q.length*2} Punkten</b><p class="sqres">Je 1 Punkt für den richtigen Park und für die richtige Attraktion.</p><button class="btn" type="button" data-sq="again">Nochmal</button></div>
-    <h2>Alle Songs zum Gegenlesen</h2><div class="sqbox sqlist">${SQ.pool.map(d=>`<span>${esc(d.r)} · ${esc(d.p)} · gefunden: ${esc(d.tn)} (${esc(d.al)})</span>`).join('')}</div>`;return}
-  const q=SQ.q[SQ.i];
-  let h=`<div class="sqbox"><div class="sqmeta"><span>Frage ${SQ.i+1} von ${SQ.q.length}</span><span>${SQ.pts} Punkte</span></div>
-   <button class="sqplay" type="button" data-sq="play">▶ Abspielen<small>30 Sekunden, Ton an</small></button>`;
-  if(SQ.st==='play'){
-    h+=`<p><b>Welcher Park?</b></p>`+SQ_PARKS.map(x=>`<button class="sqopt" type="button" data-sq="park" data-v="${esc(x)}">${esc(x)}</button>`).join('')}
-  else if(SQ.st==='ride'||SQ.st==='done'){
-    const done=SQ.st==='done';
-    h+=`<p class="sqres">Park: <b>${esc(q.p)}</b> ${SQ.pp===q.p?'✓':'✗ (du: '+esc(SQ.pp)+')'}</p><p><b>Welche Attraktion?</b></p>`+SQ.opts.map(x=>`<button class="sqopt${done?(x===q.r?' ok':x===SQ.rp?' bad':''):''}" type="button" data-sq="ride" data-v="${esc(x)}"${done?' disabled':''}>${esc(x)}</button>`).join('');
-    if(done)h+=`<button class="btn" type="button" data-sq="next">${SQ.i+1>=SQ.q.length?'Ergebnis':'Weiter'}</button>`}
-  h+='</div>';b.innerHTML=h};
-document.addEventListener('click',e=>{
-  const x=e.target.closest('[data-sq]');if(!x||!SQ)return;const a=x.dataset.sq,v=x.dataset.v,q=SQ.q[SQ.i];
-  if(a==='play')sqPlay();
-  else if(a==='again'){sqStart()}
-  else if(a==='park'){SQ.pp=v;if(v===q.p)SQ.pts++;
-    const same=sqShuffle(SQ.pool.filter(d=>d.p===q.p&&d.r!==q.r)).slice(0,3);
-    const rest=sqShuffle(SQ.pool.filter(d=>d.p!==q.p&&d.r!==q.r)).slice(0,3-same.length);
-    SQ.opts=sqShuffle([q.r,...same.map(d=>d.r),...rest.map(d=>d.r)]);SQ.st='ride';sqDraw()}
-  else if(a==='ride'){SQ.rp=v;if(v===q.r)SQ.pts++;SQ.st='done';sqDraw()}
-  else if(a==='next')sqNext();
-});
 const route=()=>{
   const h=location.hash.slice(1);
   let t=null,v='reise';
   seaApply();
-  if(h!=='songquiz'&&SQA)sqStop();
   if(!ME){showLogin();return}
   /* Kosten-Formular mit ungespeicherten Eingaben: erst nachfragen (der Eintrag davor ist das Ziel, history.back() führt dorthin) */
   if(KF&&KF.h&&h!==KF.h&&!KF.ok&&kfDirty()){history.pushState(null,'','#'+KF.h);kfLeave();return}
@@ -2312,7 +2221,6 @@ const route=()=>{
     clearTimeout(lvT);lvT=setTimeout(()=>{if(EDK)EDK.leave=0},5000);return}
   if(EDH&&h!==EDH){EDH=null;if(EDK)EDK.dirty=0}
   if(/^(admin|edit-)/.test(h)){if(!ME.is_admin){location.replace('#trips');return}routeAdmin(h);return}
-  if(h==='songquiz'){if(!isAdm()||!SQ_ON){location.replace('#trips');return}showView('songquiz');sqStart();return}
   if(h==='statistik'){if(!ME.is_admin&&!STAT_OK){statCheck().then(ok=>{if(ok)route();else location.replace('#trips')});return}showView('stats');loadStats();nzView('statistik');return}
   const pm=h.match(/^umfrage-(\d+)$/);
   if(pm){PID=+pm[1];
