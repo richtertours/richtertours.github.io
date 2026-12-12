@@ -3821,7 +3821,7 @@ const qzBuild=()=>{
   const cm=(f)=>{const m=new Map();T.filter(f).forEach(t=>pVis(t).forEach(([p,n])=>m.set(p,(m.get(p)||0)+n)));return m};
   topQ('meist','Welcher Ort wurde am häufigsten besucht?',cm(()=>true));
   ctry.forEach(c=>topQ('meist',`Welchen Ort in ${cName(c)} habt ihr am häufigsten besucht?`,(()=>{const m=new Map();T.forEach(t=>pVis(t).forEach(([p,n])=>{if(pcs.get(p)&&pcs.get(p).size===1&&pcs.get(p).has(c))m.set(p,(m.get(p)||0)+n)}));return m})()));
-  years.forEach(y=>topQ('meist',`Welcher Ort wurde ${y} am häufigsten besucht?`,cm(t=>t.start_date.startsWith(y))));
+  years.forEach(y=>{const m=cm(t=>t.start_date.startsWith(y)),a=[...m.entries()].sort((x,z)=>z[1]-x[1]);if(a.length>=2&&a[0][1]>a[1][1]){const o=a.slice(1).map(x=>x[0]);[...first.keys()].filter(p=>!m.has(p)).forEach(p=>o.push(p));add('meistj',`Welchen dieser Orte habt ihr ${y} am häufigsten besucht?`,a[0][0],o,a[0][1]+' Besuche',['y:m'+y])}});
   people.forEach(pn=>topQ('meist',`Welchen Ort hat ${pn} mit euch am häufigsten besucht?`,cm(t=>(t.companions||[]).includes(pn))));
   /* wer war dabei */
   T.filter(t=>(t.companions||[]).some(n=>!isMe(n))&&people.filter(n=>!t.companions.includes(n)).length>=3).forEach(t=>{const c=t.companions.filter(n=>!isMe(n));add('wer',`Wer war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(c,1)[0],people.filter(n=>!t.companions.includes(n)),'',['t:'+t.id])});
@@ -3850,7 +3850,7 @@ const qzBuild=()=>{
   T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4)add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline),'',['t:'+t.id])}));
   /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr); über Runden hinweg zuerst neue Fragen */
   let seen=[];try{seen=JSON.parse(localStorage.getItem('rt_qz_seen')||'[]')}catch(e){}
-  const RARE={meist:.25,km:.25,orte:.25,zuerst:.3,nicht:.5},CAP={jahr:3,flug:3,dabei:2},used=new Set(),Q=[],n={},ids=[];
+  const RARE={meist:.25,km:.25,orte:.25,zuerst:.3},CAP={jahr:3,flug:3,dabei:2,nicht:2,meistj:2},used=new Set(),Q=[],n={},ids=[];
   const ok=c=>c.k.every(k=>!used.has(k))&&[...new Set(c.wrong)].filter(w=>w!==c.right).length>=3;
   const take=c=>{c.k.forEach(k=>used.add(k));ids.push(c.q);const wr=[...new Set(c.wrong)].filter(w=>w!==c.right);const o=qzShuf([c.right,...qzPick(wr,3)]);Q.push({q:c.q,o,a:o.indexOf(c.right),x:c.x})};
   const types=Object.keys(C).filter(ty=>RARE[ty]==null||Math.random()<RARE[ty]);
