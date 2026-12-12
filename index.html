@@ -2258,18 +2258,19 @@ const sqLoad=()=>SQAPI||(SQAPI=new Promise(res=>{
   if(window.YT&&YT.Player)return res();
   window.onYouTubeIframeAPIReady=res;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{SQAPI=null;res(false)};document.head.appendChild(sc)}));
 const sqStop=()=>{clearInterval(SQT);try{SQP&&SQP.pauseVideo&&SQP.pauseVideo()}catch(e){}};
-const sqStart=()=>{SQ={q:sqShuffle(SQ_DATA).slice(0,10),i:0,pts:0,st:'play',pp:null,rp:null};sqDraw();sqLoad()};
+const sqMk=()=>sqLoad().then(ok=>{
+  if(ok===false||!window.YT||!YT.Player||SQP)return;
+  if(!$('sqyt')){const d=document.createElement('div');d.id='sqyt';d.innerHTML='<div id="sqyt1"></div>';document.body.appendChild(d)}
+  SQP=new YT.Player('sqyt1',{width:200,height:200,playerVars:{playsinline:1,controls:0,rel:0},events:{
+    onReady:()=>{SQP.rdy=1},
+    onError:e=>{const q=SQ&&SQ.q[SQ.i];SQ.bad=(SQ.bad||[]).concat(q?q.r:'?');toast('Video nicht abspielbar (Fehler '+e.data+'), weiter');sqNext(true)}}})});
+const sqStart=()=>{SQ={q:sqShuffle(SQ_DATA).slice(0,10),i:0,pts:0,st:'play',pp:null,rp:null};sqDraw();sqMk()};
 const sqPlay=()=>{
-  const q=SQ.q[SQ.i];sqLoad().then(ok=>{
-    if(ok===false||!window.YT||!YT.Player){toast('YouTube nicht erreichbar');return}
-    clearInterval(SQT);
-    const go=()=>{SQP.loadVideoById({videoId:q.y,startSeconds:q.t});SQT=setInterval(()=>{try{if(SQP.getCurrentTime()>=q.t+SQ_CLIP){sqStop()}}catch(e){}},500)};
-    if(SQP){go();return}
-    if(!$('sqyt')){const d=document.createElement('div');d.id='sqyt';d.innerHTML='<div id="sqyt1"></div>';document.body.appendChild(d)}
-    SQP=new YT.Player('sqyt1',{width:200,height:200,videoId:q.y,playerVars:{start:q.t,playsinline:1,controls:0,rel:0},events:{
-      onReady:e=>{e.target.playVideo();clearInterval(SQT);SQT=setInterval(()=>{try{if(SQP.getCurrentTime()>=SQ.q[SQ.i].t+SQ_CLIP)sqStop()}catch(e){}},500)},
-      onError:()=>{SQ.bad=(SQ.bad||[]).concat(SQ.q[SQ.i].r);toast('Video nicht abspielbar, weiter');sqNext(true)}}})});
-};
+  /* synchron im Tipp-Ereignis, sonst blockt der Browser den Ton */
+  if(!SQP||!SQP.rdy||!SQP.loadVideoById){toast('Player lädt noch oder YouTube nicht erreichbar, gleich nochmal tippen');sqMk();return}
+  const q=SQ.q[SQ.i];clearInterval(SQT);
+  SQP.unMute&&SQP.unMute();SQP.loadVideoById({videoId:q.y,startSeconds:q.t});
+  SQT=setInterval(()=>{try{if(SQP.getCurrentTime()>=q.t+SQ_CLIP)sqStop()}catch(e){}},500)};
 const sqNext=skip=>{sqStop();if(!skip&&0){}SQ.i++;SQ.st='play';SQ.pp=SQ.rp=null;if(SQ.i>=SQ.q.length)SQ.st='end';sqDraw()};
 const sqDraw=()=>{
   const b=$('sqbody');if(!b||!SQ)return;
