@@ -3800,7 +3800,7 @@ $('sbody').addEventListener('click',async e=>{
   catch(x){b.disabled=false;toast('Speichern hat nicht geklappt')}
 });
 /* ===== Quiz (Arbeitstitel, nur Admin): 10 Fragen automatisch aus stat_tours; nur eindeutige Fälle ===== */
-let QZ=null;const QZ_NAME='Quiz';
+let QZ=null;const QZ_NAME='RichterQuiz';
 const qzShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const qzPick=(a,n)=>qzShuf(a).slice(0,n);
 const qzBuild=()=>{
