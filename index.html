@@ -3805,7 +3805,9 @@ let QZ=null;const QZ_NAME='RichterQuiz';
 const qzShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const qzPick=(a,n)=>qzShuf(a).slice(0,n);
 const qzBuild=()=>{
-  const T=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length);
+  /* Fragen und richtige Antworten nur aus Touren, bei denen die angemeldete Person dabei war; Ablenker dürfen aus allen Touren kommen (TA) */
+  const TA=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length),T=TA.filter(t=>(t.companions||[]).some(isMe));
+  const pcsAll=new Map();TA.forEach(t=>(t.parks||[]).forEach(p=>{if(!pcsAll.has(p))pcsAll.set(p,new Set());(t.countries||[]).forEach(c=>pcsAll.get(p).add(c))}));const pool=[...pcsAll.keys()];
   const first=new Map(),cnt=new Map(),pcs=new Map();
   T.forEach(t=>{pVis(t).forEach(([p,n])=>{if(!first.has(p))first.set(p,t.start_date);cnt.set(p,(cnt.get(p)||0)+n);if(!pcs.has(p))pcs.set(p,new Set());(t.countries||[]).forEach(c=>pcs.get(p).add(c))})});
   const fd=d=>d.split('-').reverse().join('.'),firstT=new Map();T.forEach(t=>(t.parks||[]).forEach(p=>{if(!firstT.has(p))firstT.set(p,t)}));
@@ -3838,9 +3840,9 @@ const qzBuild=()=>{
   const STOP=new Set(['tour','park','parks','erlebnis','freizeitpark','freizeit','convention','themenpark','land','world','weekend','winter','sommer','kirmes','event','hotel','fahrt','reise','abenteuer','karls']);
   const leaks=(t,names)=>{const tt=nrm(t.title);if(!tt)return false;const tw=tt.split(' ').filter(w=>w.length>=5&&!STOP.has(w));
     return names.some(n=>{const nn=nrm(n);return nn&&(tt.includes(nn)||(nn.length>=5&&nn.includes(tt)))})};
-  const sameC=(t,out)=>{const c=(t.countries||[])[0],l=out.filter(p=>pcs.get(p)&&pcs.get(p).has(c));return l};
-  T.filter(t=>(t.parks||[]).length>=1&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
-  T.filter(t=>(t.parks||[]).length>=3&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
+  const sameC=(t,out)=>{const c=(t.countries||[])[0],l=out.filter(p=>pcsAll.get(p)&&pcsAll.get(p).has(c));return l};
+  T.filter(t=>(t.parks||[]).length>=1&&pool.length>=8&&!leaks(t,t.parks)).forEach(t=>{const out=pool.filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
+  T.filter(t=>(t.parks||[]).length>=3&&pool.length>=8&&!leaks(t,t.parks)).forEach(t=>{const out=pool.filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
   /* zuerst besucht */
   for(let n=0;n<8;n++){const g=qzPick([...first.entries()],4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),'Erstbesuch: '+s.map(([p,d])=>p+' '+fd(d)).join(' · '),['p:'+s[0][0]])}}
   /* Touren pro Jahr */
@@ -3867,8 +3869,8 @@ const qzBuild=()=>{
   const HL_ALL=new Set(Object.values(HL).flat());
   const hLab=n=>{const m=n.match(BR);return m?m[1]:n};
   const hc=new Map();/* Hotel → Länder (nur aus Touren mit genau einem Land) */
-  T.forEach(t=>{if((t.countries||[]).length===1)((t.data&&t.data.hotels)||[]).forEach(h=>{if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(t.countries[0])})});
-  const H=[...new Set(T.flatMap(t=>((t.data&&t.data.hotels)||[]).map(h=>h.n)))];
+  TA.forEach(t=>{if((t.countries||[]).length===1)((t.data&&t.data.hotels)||[]).forEach(h=>{if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(t.countries[0])})});
+  const H=[...new Set(TA.flatMap(t=>((t.data&&t.data.hotels)||[]).map(h=>h.n)))];
   T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4||leaks(t,hs.map(h=>h.n)))return;const mine=hs.map(h=>h.n),c=(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
     const t1=oth.filter(h=>hc.has(h)&&hc.get(h).has(c)),t2=oth.filter(h=>!t1.includes(h)&&hc.has(h)&&nb.some(n=>hc.get(h).has(n))),t3=oth.filter(h=>!t1.includes(h)&&!t2.includes(h));
     const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x)),rt=hLab(qzPick(mine,1)[0]),br=rt!==qzPick(mine.filter(h=>hLab(h)===rt),1)[0],isB=x=>BR.test(x)||HL_ALL.has(x);
@@ -3878,7 +3880,7 @@ const qzBuild=()=>{
     add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).concat(ls),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],tiers);
     hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) im Hotel ${h.n}?`,String(h.nights),w.map(String),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
   /* Flüge: Airline */
-  const AL=[...new Set(T.flatMap(t=>((t.data&&t.data.flights)||[]).map(f=>f.airline).filter(Boolean)))];
+  const AL=[...new Set(TA.flatMap(t=>((t.data&&t.data.flights)||[]).map(f=>f.airline).filter(Boolean)))];
   T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4)add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline),(f.d?fd(f.d)+': ':'')+apN(f.von)+' → '+apN(f.nach)+(f.nr?', '+f.nr:'')+(f.km?', '+nf(f.km)+' km':''),['t:'+t.id])}));
   /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr); über Runden hinweg zuerst neue Fragen */
   let seen=[];try{seen=JSON.parse(localStorage.getItem('rt_qz_seen')||'[]')}catch(e){}
