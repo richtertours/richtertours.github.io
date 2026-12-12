@@ -3809,23 +3809,33 @@ const qzBuild=()=>{
   T.forEach(t=>{pVis(t).forEach(([p,n])=>{if(!first.has(p))first.set(p,t.start_date);cnt.set(p,(cnt.get(p)||0)+n);if(!pcs.has(p))pcs.set(p,new Set());(t.countries||[]).forEach(c=>pcs.get(p).add(c))})});
   const years=[...new Set(T.map(t=>+t.start_date.slice(0,4)))].sort();
   const people=[...new Set(T.flatMap(t=>t.companions||[]))].filter(n=>!isMe(n));
+  const ctry=[...new Set(T.flatMap(t=>t.countries||[]))];
   const C={};/* Fragetyp → Kandidaten {q,right,wrong[],x,k[]} */
   const add=(ty,q,right,wrong,x,k)=>{(C[ty]=C[ty]||[]).push({q,right,wrong,x:x||'',k})};
   const tl=t=>t.title+' ('+t.start_date.slice(0,4)+')';
   const yopt=(y,n)=>qzPick(years.filter(v=>v!==y),n).map(String);
   /* Erstbesuch-Jahr */
   [...first.keys()].forEach(p=>{const y=+first.get(p).slice(0,4);if(years.length>=4)add('jahr',`In welchem Jahr wart ihr zum ersten Mal in ${p}?`,String(y),yopt(y,3),'',['p:'+p])});
-  /* meistbesucht */
-  {const a=[...cnt.entries()].sort((x,y)=>y[1]-x[1]);if(a.length>=4&&a[0][1]>a[1][1])add('meist','Welcher Ort wurde am häufigsten besucht?',a[0][0],a.slice(1,8).map(x=>x[0]),a[0][1]+' Besuche',['p:'+a[0][0]])}
+  /* meistbesucht (gesamt, pro Land, pro Jahr, pro Person) */
+  const topQ=(ty,q,m,xs)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]);if(a.length>=4&&a[0][1]>a[1][1])add(ty,q,a[0][0],a.slice(1,8).map(x=>x[0]),a[0][1]+' Besuche',['p:'+a[0][0]])};
+  const cm=(f)=>{const m=new Map();T.filter(f).forEach(t=>pVis(t).forEach(([p,n])=>m.set(p,(m.get(p)||0)+n)));return m};
+  topQ('meist','Welcher Ort wurde am häufigsten besucht?',cm(()=>true));
+  ctry.forEach(c=>topQ('meist',`Welchen Ort in ${cName(c)} habt ihr am häufigsten besucht?`,(()=>{const m=new Map();T.forEach(t=>pVis(t).forEach(([p,n])=>{if(pcs.get(p)&&pcs.get(p).size===1&&pcs.get(p).has(c))m.set(p,(m.get(p)||0)+n)}));return m})()));
+  years.forEach(y=>topQ('meist',`Welcher Ort wurde ${y} am häufigsten besucht?`,cm(t=>t.start_date.startsWith(y))));
+  people.forEach(pn=>topQ('meist',`Welchen Ort hat ${pn} mit euch am häufigsten besucht?`,cm(t=>(t.companions||[]).includes(pn))));
   /* wer war dabei */
   T.filter(t=>(t.companions||[]).some(n=>!isMe(n))&&people.filter(n=>!t.companions.includes(n)).length>=3).forEach(t=>{const c=t.companions.filter(n=>!isMe(n));add('wer',`Wer war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(c,1)[0],people.filter(n=>!t.companions.includes(n)),'',['t:'+t.id])});
   /* Land eines Ortes */
-  const ctry=[...new Set(T.flatMap(t=>t.countries||[]))];
   [...pcs.entries()].filter(([p,s])=>s.size===1&&ctry.length>=4).forEach(([p,s])=>{const c=[...s][0];add('land',`In welchem Land liegt ${p}?`,cName(c),ctry.filter(x=>x!==c).map(cName),'',['p:'+p])});
-  /* meiste Kilometer */
-  {const k=T.filter(t=>t.km>0&&!(t.data&&t.data.km_geschaetzt)).sort((a,b)=>b.km-a.km);if(k.length>=4&&k[0].km>k[1].km*1.1)add('km','Welche Tour war die längste (Kilometer am Boden)?',tl(k[0]),k.slice(1).map(tl),nf(k[0].km)+' km',['t:'+k[0].id])}
-  /* meiste Orte */
-  {const k=T.slice().sort((a,b)=>pVisN(b)-pVisN(a));if(k.length>=4&&pVisN(k[0])>pVisN(k[1]))add('orte','Bei welcher Tour wart ihr an den meisten Orten?',tl(k[0]),k.slice(1).map(tl),pVisN(k[0])+' Orte',['t:'+k[0].id])}
+  /* Kilometer / Orte je Tour: gesamt und pro Jahr, längste, zweitlängste, kürzeste */
+  const rk=(ty,q,arr,val,fmt,ix)=>{if(arr.length<4)return;const s=arr.slice().sort((a,b)=>val(b)-val(a)),d=ix<0?s.slice().reverse():s,i=ix<0?0:ix;const r=d[i];if(i===0&&Math.abs(val(r)-val(d[1]))<1e-9)return;if(i===1&&(Math.abs(val(r)-val(d[0]))<1e-9||Math.abs(val(r)-val(d[2]))<1e-9))return;if(Math.abs(val(r)-val(d[i+1]||{}))<1e-9&&i!==1)return;add(ty,q,tl(r),arr.filter(t=>t!==r).map(tl),fmt(val(r)),['t:'+r.id])};
+  const KT=T.filter(t=>t.km>0&&!(t.data&&t.data.km_geschaetzt)),kv=t=>t.km,kf=v=>nf(v)+' km',ov=t=>pVisN(t),of=v=>v+' Orte';
+  [[KT,kv,kf,'km','Kilometer am Boden'],[T,ov,of,'orte','Orten']].forEach(([arr,v,f,ty,w])=>{const sc=[['']].concat(years.map(y=>[y]));sc.forEach(([y])=>{const A=y?arr.filter(t=>t.start_date.startsWith(y)):arr,ys=y?' '+y:'';
+    rk(ty,ty==='km'?`Welche Tour war${ys?ys:''} die längste (${w})?`:`Bei welcher Tour wart ihr${ys} an den meisten Orten?`,A,v,f,0);
+    rk(ty,ty==='km'?`Welche Tour war${ys} die zweitlängste (${w})?`:`Bei welcher Tour wart ihr${ys} am zweitmeisten an Orten?`,A,v,f,1);
+    rk(ty,ty==='km'?`Welche Tour war${ys} die kürzeste (${w})?`:`Welche Tour hatte${ys} die wenigsten Orte?`,A,v,f,-1)})});
+  /* welcher Ort war NICHT dabei */
+  T.filter(t=>(t.parks||[]).length>=3&&first.size>=8).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p));if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(out,1)[0],t.parks,'',['t:'+t.id])});
   /* zuerst besucht */
   for(let n=0;n<8;n++){const g=qzPick([...first.entries()],4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),s[0][1].slice(0,4),['p:'+s[0][0]])}}
   /* Touren pro Jahr */
@@ -3838,11 +3848,16 @@ const qzBuild=()=>{
   /* Flüge: Airline */
   const AL=[...new Set(T.flatMap(t=>((t.data&&t.data.flights)||[]).map(f=>f.airline).filter(Boolean)))];
   T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4)add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline),'',['t:'+t.id])}));
-  /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr) */
-  const used=new Set(),Q=[],n={};
-  const ok=c=>c.k.every(k=>!used.has(k));
-  const take=c=>{c.k.forEach(k=>used.add(k));const wr=[...new Set(c.wrong)].filter(w=>w!==c.right);const o=qzShuf([c.right,...qzPick(wr,3)]);Q.push({q:c.q,o,a:o.indexOf(c.right),x:c.x})};
-  for(let pass=0;pass<2&&Q.length<10;pass++)qzShuf(Object.keys(C)).forEach(ty=>{if(Q.length>=10)return;if(new Set(C[ty].map(c=>c.q)).size&&((n[ty]||0)<=pass)){const c=qzShuf(C[ty]).find(ok);if(c&&[...new Set(c.wrong)].filter(w=>w!==c.right).length>=3){take(c);n[ty]=(n[ty]||0)+1}}});
+  /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr); über Runden hinweg zuerst neue Fragen */
+  let seen=[];try{seen=JSON.parse(localStorage.getItem('rt_qz_seen')||'[]')}catch(e){}
+  const RARE={meist:.3,km:.3,orte:.3,zuerst:.4},used=new Set(),Q=[],n={},ids=[];
+  const ok=c=>c.k.every(k=>!used.has(k))&&[...new Set(c.wrong)].filter(w=>w!==c.right).length>=3;
+  const take=c=>{c.k.forEach(k=>used.add(k));ids.push(c.q);const wr=[...new Set(c.wrong)].filter(w=>w!==c.right);const o=qzShuf([c.right,...qzPick(wr,3)]);Q.push({q:c.q,o,a:o.indexOf(c.right),x:c.x})};
+  const types=Object.keys(C).filter(ty=>RARE[ty]==null||Math.random()<RARE[ty]);
+  for(let pass=0;pass<2&&Q.length<10;pass++)qzShuf(types).forEach(ty=>{if(Q.length>=10||(n[ty]||0)>pass)return;
+    const l=qzShuf(C[ty]).filter(ok);const c=l.find(c=>!seen.includes(c.q))||(pass?null:l.sort((a,b)=>seen.indexOf(a.q)-seen.indexOf(b.q))[0]);if(c){take(c);n[ty]=(n[ty]||0)+1}});
+  if(Q.length<10)qzShuf(Object.keys(C)).forEach(ty=>{if(Q.length>=10)return;const c=qzShuf(C[ty]).filter(ok).find(c=>!seen.includes(c.q));if(c)take(c)});
+  try{localStorage.setItem('rt_qz_seen',JSON.stringify(seen.filter(x=>!ids.includes(x)).concat(ids).slice(-Math.max(60,Object.values(C).reduce((a,l)=>a+l.length,0)-30))))}catch(e){}
   return qzShuf(Q);
 };
 const qzDraw=()=>{const d=QZ.el,i=QZ.i,n=QZ.Q.length;
