@@ -3859,7 +3859,7 @@ const qzBuild=()=>{
   /* Hotels */
   const NB={DE:['NL','BE','FR','PL','AT','CH','DK','CZ','LU'],NL:['BE','DE','LU','GB'],BE:['NL','FR','DE','LU'],FR:['BE','DE','ES','IT','CH','LU','GB'],ES:['FR','PT'],IT:['FR','CH','AT'],GB:['IE','FR','NL','BE'],AT:['DE','CH','IT','CZ'],CH:['DE','FR','IT','AT'],PL:['DE','CZ'],DK:['DE','SE'],SE:['DK','NO','FI'],CZ:['DE','PL','AT'],LU:['BE','DE','FR']};
   /* Ketten-Hotels nur mit Markenname zeigen, damit der Ortsname im Namen nichts verrät */
-  const BR=/^(B&B(?: Hotels?)?|Campanile|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Sleep Inn|Ibis|Novotel|Mercure|Kyriad|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Ibis)\b/i;
+  const BR=/^(B&B(?: Hotels?)?|Campanile|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Sleep Inn|Ibis|Novotel|Mercure|Kyriad|Premi[eè]re Classe|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Ibis)\b/i;
   /* Feste Liste real existierender Hotelketten je Land (vorab recherchiert, keine Websuche zur Laufzeit) */
   const HL={DE:['Motel One','Leonardo','Mercure','Ibis','B&B','Best Western','Novotel','Ramada','Park Inn','Holiday Inn Express','Hampton','a&o','Meininger'],
    PL:['Hotel Focus','Qubus Hotel','Campanile','Ibis','Mercure','Novotel','Hampton','Best Western','Holiday Inn Express','Sleep Inn'],
@@ -3876,7 +3876,9 @@ const qzBuild=()=>{
    SE:['Best Western','Ibis','Scandic','Quality Hotel','Clarion'],
    LU:['Ibis','Novotel','Mercure','Best Western','Park Inn','Holiday Inn Express','Hampton']};
   const HL_ALL=new Set(Object.values(HL).flat());
-  const hLab=n=>{const m=n.match(BR);return m?m[1]:n};
+  const bk=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ hotels?$/,'');
+  const CANON=new Map();[...HL_ALL,'Première Classe','Intercity Hotel','Premier Inn','Motel One','Holiday Inn','Meininger','Courtyard'].forEach(x=>CANON.set(bk(x),x));
+  const hLab=n=>{const m=n.match(BR);return m?(CANON.get(bk(m[1]))||m[1]):n};
   const hc=new Map();/* Hotel → Länder (nur aus Touren mit genau einem Land) */
   (SRC.hotels||[]).forEach(h=>{if(h.c&&h.c.length===1){if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(h.c[0])}});
   const H=[...new Set((SRC.hotels||[]).map(h=>h.n))];
@@ -3886,7 +3888,7 @@ const qzBuild=()=>{
     /* Nur Touren mit mindestens einem Kettenhotel: Marke als Antwort, Ablenker aus fester Länderliste (reale Budget-/Mittelklasse-Ketten), dann aus anderen Touren */
     if(bm.length){const rt=hLab(qzPick(bm,1)[0]),ls=(HL[c]||[]).filter(x=>!mL.has(x)),tt=[tl2(t1),tl2(t2),tl2(t3)];
     add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).filter(isB).concat(ls),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],[ls,...tt.map(l=>l.filter(isB))])}
-    hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) im Hotel ${h.n}?`,String(h.nights),w.map(String),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
+    hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) in „${h.n}“?`,String(h.nights),w.map(String),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
   /* Flüge: Airline */
   const AL=[...new Set(SRC.air||[])];
   T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4&&!(f.km>=3000))add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline&&!/emirates/i.test(a)),(f.d?fd(f.d)+': ':'')+apN(f.von)+' → '+apN(f.nach)+(f.nr?', '+f.nr:'')+(f.typ?', '+f.typ:'')+(f.dauer?', '+f.dauer+' h':'')+(f.km?', '+nf(f.km)+' km':''),['t:'+t.id])}));
