@@ -910,7 +910,7 @@ a.krow:active,button.krow:active{background:var(--sep)}
 
 <section class="view" id="v-songquiz">
   <div class="top"><a class="backbtn" href="#trips"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Alle Reisen</a></div>
-  <h1>Song-Quiz</h1>
+  <h1>RichterTunes Quiz</h1>
   <p class="sub">Welcher Park, welche Attraktion? Nur für Admins, zum Testen.</p>
   <div id="sqbody"></div>
 </section>
@@ -1106,7 +1106,7 @@ const renderList=()=>{
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
       `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a></div>`:'')+
-    (ME&&ME.is_admin?`<div class="mgrp"><a class="mrow" href="#songquiz"><span>Song-Quiz<small>Park-Soundtracks erraten</small></span>${chev}</a></div>`:'')+
+    (ME&&ME.is_admin?`<div class="mgrp"><a class="mrow" href="#songquiz"><span>RichterTunes Quiz<small>Park-Soundtracks erraten</small></span>${chev}</a></div>`:'')+
     `<div class="mgrp"><button class="mrow" type="button" id="settog" aria-expanded="false" aria-controls="setbox"><span>Einstellungen<small>Benachrichtigungen, Passwort</small></span>${chev}</button>
     <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
