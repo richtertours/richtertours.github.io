@@ -3811,6 +3811,7 @@ const qzBuild=()=>{
   const pcsAll=new Map();(SRC.parks||[]).forEach(x=>pcsAll.set(x.p,new Set(x.c||[])));const pool=[...pcsAll.keys()];
   const first=new Map(),cnt=new Map(),pcs=new Map();
   T.forEach(t=>{pVis(t).forEach(([p,n])=>{if(!first.has(p))first.set(p,t.start_date);cnt.set(p,(cnt.get(p)||0)+n);if(!pcs.has(p))pcs.set(p,new Set());(t.countries||[]).forEach(c=>pcs.get(p).add(c))})});
+  const pl=a=>a.length>8?a.slice(0,8).join(', ')+' … (+'+(a.length-8)+')':a.join(', ');
   const fd=d=>d.split('-').reverse().join('.'),firstT=new Map();T.forEach(t=>(t.parks||[]).forEach(p=>{if(!firstT.has(p))firstT.set(p,t)}));
   const years=[...new Set(T.map(t=>+t.start_date.slice(0,4)))].sort();
   const people=[...new Set(T.flatMap(t=>t.companions||[]))].filter(n=>!isMe(n));
@@ -3818,9 +3819,10 @@ const qzBuild=()=>{
   const C={};/* Fragetyp → Kandidaten {q,right,wrong[],x,k[]} */
   const add=(ty,q,right,wrong,x,k,tiers)=>{(C[ty]=C[ty]||[]).push({q,right,wrong,x:x||'',k,tiers})};
   const tl=t=>t.title+' ('+t.start_date.slice(0,4)+')';
-  const yopt=(y,n)=>qzPick(years.filter(v=>v!==y),n).map(String);
+  const yopt=(y,n)=>{const o=years.filter(v=>v!==y),near=o.filter(v=>Math.abs(v-y)<=2),pk=qzPick(near,Math.min(2,n));return pk.concat(qzPick(o.filter(v=>!pk.includes(v)),n-pk.length)).map(String)};
+  const GEN=/kirmes|foire|messe|volksfest|schützenfest|fête|frühling|herbstfest|foor\b|kermis|funfair|jahrmarkt|markt|pier\b|beach|rodelbahn|sommerrodel|lift|bahnen?\b|bergbahn|ski|bob\b|trampolin|restaurant|restauracja|osteria|summer|sommer(?!land)|sommerbend|minidorf|dom\b|oktober|oktoberfoor|vintage|global village/i;
   /* Erstbesuch-Jahr */
-  [...first.keys()].forEach(p=>{const y=+first.get(p).slice(0,4);if(years.length>=4)add('jahr',`In welchem Jahr wart ihr zum ersten Mal in ${p}?`,String(y),yopt(y,3),`Erstbesuch am ${fd(first.get(p))} bei „${firstT.get(p).title}“`,['p:'+p])});
+  [...first.keys()].filter(p=>!GEN.test(p)).forEach(p=>{const y=+first.get(p).slice(0,4);if(years.length>=4)add('jahr',`In welchem Jahr wart ihr zum ersten Mal in ${p}?`,String(y),yopt(y,3),`Erstbesuch am ${fd(first.get(p))} bei „${firstT.get(p).title}“${cnt.get(p)>1?' · insgesamt '+cnt.get(p)+' Besuche':''}`,['p:'+p])});
   /* meistbesucht (gesamt, pro Land, pro Jahr, pro Person) */
   const topQ=(ty,q,m,xs)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]);if(a.length>=4&&a[0][1]>a[1][1])add(ty,q,a[0][0],a.slice(1,8).map(x=>x[0]),'Besuche: '+a.slice(0,4).map(([k,v])=>k+' '+v+'×').join(' · '),['p:'+a[0][0]])};
   const cm=(f)=>{const m=new Map();T.filter(f).forEach(t=>pVis(t).forEach(([p,n])=>m.set(p,(m.get(p)||0)+n)));return m};
@@ -3829,7 +3831,7 @@ const qzBuild=()=>{
   years.forEach(y=>{const m=cm(t=>t.start_date.startsWith(y)),a=[...m.entries()].sort((x,z)=>z[1]-x[1]);if(a.length>=2&&a[0][1]>a[1][1]){const o=a.slice(1).map(x=>x[0]);[...first.keys()].filter(p=>!m.has(p)).forEach(p=>o.push(p));add('meistj',`Welchen dieser Orte habt ihr ${y} am häufigsten besucht?`,a[0][0],o,'Besuche '+y+': '+a.slice(0,4).map(([k,v])=>k+' '+v+'×').join(' · '),['y:m'+y])}});
   people.forEach(pn=>topQ('meist',`Welchen Ort hat ${pn} mit euch am häufigsten besucht?`,cm(t=>(t.companions||[]).includes(pn))));
   /* Kilometer / Orte je Tour: gesamt und pro Jahr, längste, zweitlängste, kürzeste */
-  const rk=(ty,q,arr,val,fmt,ix)=>{if(arr.length<4)return;const s=arr.slice().sort((a,b)=>val(b)-val(a)),d=ix<0?s.slice().reverse():s,i=ix<0?0:ix;const r=d[i];if(i===0&&Math.abs(val(r)-val(d[1]))<1e-9)return;if(i===1&&(Math.abs(val(r)-val(d[0]))<1e-9||Math.abs(val(r)-val(d[2]))<1e-9))return;if(Math.abs(val(r)-val(d[i+1]||{}))<1e-9&&i!==1)return;add(ty,q,tl(r),arr.filter(t=>t!==r).map(tl),(ix<0?'Von kurz nach lang: ':'Rangfolge: ')+d.slice(0,3).map((t,j)=>(j+1)+'. '+tl(t)+' '+fmt(val(t))).join(' · '),['t:'+r.id])};
+  const rk=(ty,q,arr,val,fmt,ix)=>{if(arr.length<4)return;const s=arr.slice().sort((a,b)=>val(b)-val(a)),d=ix<0?s.slice().reverse():s,i=ix<0?0:ix;const r=d[i];if(i===0&&Math.abs(val(r)-val(d[1]))<1e-9)return;if(i===1&&(Math.abs(val(r)-val(d[0]))<1e-9||Math.abs(val(r)-val(d[2]))<1e-9))return;if(Math.abs(val(r)-val(d[i+1]||{}))<1e-9&&i!==1)return;add(ty,q,tl(r),d.filter((t,j)=>t!==r&&Math.abs(j-i)<=8).map(tl),(ix<0?'Von kurz nach lang: ':'Rangfolge: ')+d.slice(0,3).map((t,j)=>(j+1)+'. '+tl(t)+' '+fmt(val(t))).join(' · '),['t:'+r.id])};
   const KT=T.filter(t=>t.km>0&&!(t.data&&t.data.km_geschaetzt)),kv=t=>t.km,kf=v=>nf(v)+' km',ov=t=>pVisN(t),of=v=>v+' Orte';
   [[KT,kv,kf,'km','Kilometer am Boden'],[T,ov,of,'orte','Orten']].forEach(([arr,v,f,ty,w])=>{const sc=[['']].concat(years.map(y=>[y]));sc.forEach(([y])=>{const A=y?arr.filter(t=>t.start_date.startsWith(y)):arr,ys=y?' '+y:'';
     rk(ty,ty==='km'?`Welche Tour war${ys?ys:''} die längste (${w})?`:`Bei welcher Tour wart ihr${ys} an den meisten Orten?`,A,v,f,0);
@@ -3842,30 +3844,30 @@ const qzBuild=()=>{
   const leaks=(t,names)=>{const tt=nrm(t.title);if(!tt)return false;const tw=tt.split(' ').filter(w=>w.length>=5&&!STOP.has(w));
     return names.some(n=>{const nn=nrm(n);return nn&&(tt.includes(nn)||(nn.length>=5&&nn.includes(tt)))})};
   const sameC=(t,out)=>{const c=(t.countries||[])[0],l=out.filter(p=>pcsAll.get(p)&&pcsAll.get(p).has(c));return l};
-  T.filter(t=>(t.parks||[]).length>=1&&pool.length>=8&&!leaks(t,t.parks)).forEach(t=>{const out=pool.filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
-  T.filter(t=>(t.parks||[]).length>=3&&pool.length>=8&&!leaks(t,t.parks)).forEach(t=>{const out=pool.filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
+  T.filter(t=>(t.parks||[]).length>=2&&pool.length>=8&&!leaks(t,t.parks)).forEach(t=>{const out=pool.filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'Orte der Tour: '+pl(t.parks),['t:'+t.id])});
+  T.filter(t=>(t.parks||[]).length>=3&&pool.length>=8&&!leaks(t,t.parks)).forEach(t=>{const out=pool.filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'Orte der Tour: '+pl(t.parks),['t:'+t.id])});
   /* zuerst besucht */
-  for(let n=0;n<8;n++){const g=qzPick([...first.entries()],4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),'Erstbesuch: '+s.map(([p,d])=>p+' '+fd(d)).join(' · '),['p:'+s[0][0]])}}
+  for(let n=0;n<8;n++){const g=qzPick([...first.entries()].filter(x=>!GEN.test(x[0])),4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),'Erstbesuch: '+s.map(([p,d])=>p+' '+fd(d)).join(' · '),['p:'+s[0][0]])}}
   /* Touren pro Jahr */
   years.forEach(y=>{const n=T.filter(t=>t.start_date.startsWith(y)).length;const w=[n-3,n-2,n-1,n+1,n+2,n+3].filter(v=>v>0);if(w.length>=3)add('proj',`Wie viele Touren hattet ihr ${y}?`,String(n),w.map(String),'Touren '+y+': '+T.filter(t=>t.start_date.startsWith(y)).slice(0,8).map(t=>t.title).join(' · '),['y:'+y])});
   /* Hotels */
   const NB={DE:['NL','BE','FR','PL','AT','CH','DK','CZ','LU'],NL:['BE','DE','LU','GB'],BE:['NL','FR','DE','LU'],FR:['BE','DE','ES','IT','CH','LU','GB'],ES:['FR','PT'],IT:['FR','CH','AT'],GB:['IE','FR','NL','BE'],AT:['DE','CH','IT','CZ'],CH:['DE','FR','IT','AT'],PL:['DE','CZ'],DK:['DE','SE'],SE:['DK','NO','FI'],CZ:['DE','PL','AT'],LU:['BE','DE','FR']};
   /* Ketten-Hotels nur mit Markenname zeigen, damit der Ortsname im Namen nichts verrät */
-  const BR=/^(B&B(?: Hotels?)?|Campanile(?: Prime)?|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Sleep Inn|Ibis(?: Styles| Budget)?|Novotel|Mercure|Kyriad(?: Prime)?|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Ibis)\b/i;
+  const BR=/^(B&B(?: Hotels?)?|Campanile|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Sleep Inn|Ibis|Novotel|Mercure|Kyriad|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Ibis)\b/i;
   /* Feste Liste real existierender Hotelketten je Land (vorab recherchiert, keine Websuche zur Laufzeit) */
-  const HL={DE:['Motel One','Maritim','Steigenberger','Leonardo','NH','Mercure','Ibis','B&B','Best Western','Novotel','Ramada','Park Inn','Holiday Inn Express','Hampton','Intercity Hotel','a&o','Meininger'],
-   PL:['Hotel Focus','Qubus Hotel','Campanile','Ibis','Mercure','Novotel','Hampton','Hilton Garden Inn','Radisson Blu','Golden Tulip','Best Western','Vienna House','Holiday Inn Express','Sleep Inn'],
+  const HL={DE:['Motel One','Leonardo','Mercure','Ibis','B&B','Best Western','Novotel','Ramada','Park Inn','Holiday Inn Express','Hampton','a&o','Meininger'],
+   PL:['Hotel Focus','Qubus Hotel','Campanile','Ibis','Mercure','Novotel','Hampton','Best Western','Holiday Inn Express','Sleep Inn'],
    FR:['Campanile','Kyriad','Ibis','Première Classe','B&B','Formule 1','Mercure','Novotel','Brit Hotel','Logis','Balladins','Best Western','Holiday Inn Express'],
-   NL:['Van der Valk','Fletcher','Bastion Hotel','Golden Tulip','NH','Ibis','Hampton','Holiday Inn Express','Postillion','Tulip Inn','Mercure','Best Western','Park Inn'],
-   BE:['Ibis','Novotel','Mercure','Martin\'s Hotel','Radisson Blu','Best Western','Van der Valk','Holiday Inn Express','Thon Hotel','NH','Hampton'],
-   ES:['NH','Meliá','Barceló','Sercotel','Eurostars','Catalonia','AC Hotels','Ibis','Silken','B&B','Best Western','Novotel','Hampton'],
-   AT:['Austria Trend','Arcotel','Novotel','Ibis','Motel One','Leonardo','Hotel Daniel','Best Western','Falkensteiner','Vienna House','Mercure','Holiday Inn Express'],
-   DK:['Scandic','Comwell','Radisson Blu','Cabinn','Zleep','Best Western','Milling Hotels','Wakeup','Hampton','Ibis','Clarion','Park Inn'],
-   IT:['NH','UNA Hotels','Starhotels','Best Western','Holiday Inn Express','Mercure','Novotel','Ibis','Hilton Garden Inn','B&B','Hampton'],
-   GB:['Premier Inn','Travelodge','Holiday Inn Express','Ibis','Britannia','Hampton','Mercure','Park Inn','Leonardo','Jurys Inn','Best Western'],
-   CH:['Ibis','Novotel','Mercure','Best Western','Radisson Blu','Hotel Sorell','Holiday Inn Express','Hampton','Park Inn'],
-   CZ:['Ibis','Orea','Vienna House','Clarion','Mercure','Novotel','Best Western','Park Inn','Hampton'],
-   SE:['Scandic','Clarion','Best Western','Quality Hotel','Elite Hotels','First Hotel','Radisson Blu','Ibis'],
+   NL:['Van der Valk','Fletcher','Bastion Hotel','Ibis','Hampton','Holiday Inn Express','Postillion','Tulip Inn','Mercure','Best Western','Park Inn'],
+   BE:['Ibis','Novotel','Mercure','Best Western','Van der Valk','Holiday Inn Express','Hampton'],
+   ES:['Sercotel','Ibis','Silken','B&B','Best Western','Novotel','Hampton','Holiday Inn Express'],
+   AT:['Motel One','Leonardo','Best Western','Ibis','Mercure','Holiday Inn Express','Hotel Daniel','Novotel'],
+   DK:['Cabinn','Zleep','Best Western','Ibis','Hampton','Park Inn','Milling Hotels'],
+   IT:['Best Western','Holiday Inn Express','Mercure','Novotel','Ibis','B&B','Hampton'],
+   GB:['Premier Inn','Travelodge','Holiday Inn Express','Ibis','Hampton','Mercure','Park Inn','Best Western','Britannia'],
+   CH:['Ibis','Novotel','Mercure','Best Western','Holiday Inn Express','Hampton','Park Inn'],
+   CZ:['Ibis','Mercure','Novotel','Best Western','Park Inn','Hampton','Orea'],
+   SE:['Best Western','Ibis','Scandic','Quality Hotel','Clarion'],
    LU:['Ibis','Novotel','Mercure','Best Western','Park Inn','Holiday Inn Express','Hampton']};
   const HL_ALL=new Set(Object.values(HL).flat());
   const hLab=n=>{const m=n.match(BR);return m?m[1]:n};
@@ -3874,15 +3876,14 @@ const qzBuild=()=>{
   const H=[...new Set((SRC.hotels||[]).map(h=>h.n))];
   T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4||leaks(t,hs.map(h=>h.n)))return;const mine=hs.map(h=>h.n),c=(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
     const t1=oth.filter(h=>hc.has(h)&&hc.get(h).has(c)),t2=oth.filter(h=>!t1.includes(h)&&hc.has(h)&&nb.some(n=>hc.get(h).has(n))),t3=oth.filter(h=>!t1.includes(h)&&!t2.includes(h));
-    const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x)),rt=hLab(qzPick(mine,1)[0]),br=rt!==qzPick(mine.filter(h=>hLab(h)===rt),1)[0],isB=x=>BR.test(x)||HL_ALL.has(x);
-    const ls=(HL[c]||[]).filter(x=>!mL.has(x)),tt=[tl2(t1),tl2(t2),tl2(t3)];
-    /* Marke als Antwort: Ablenker aus fester Länderliste (reale Ketten), dann aus anderen Touren; ohne Marke: erst andere Hotels aus Touren im gleichen Stil */
-    const tiers=br?[ls,...tt.map(l=>l.filter(isB))]:[tt[0].filter(x=>!isB(x)),ls,tt[1].filter(x=>!isB(x)),tt[2].filter(x=>!isB(x))];
-    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).concat(ls),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],tiers);
+    const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x)),isB=x=>BR.test(x)||HL_ALL.has(x),bm=mine.filter(h=>BR.test(h));
+    /* Nur Touren mit mindestens einem Kettenhotel: Marke als Antwort, Ablenker aus fester Länderliste (reale Budget-/Mittelklasse-Ketten), dann aus anderen Touren */
+    if(bm.length){const rt=hLab(qzPick(bm,1)[0]),ls=(HL[c]||[]).filter(x=>!mL.has(x)),tt=[tl2(t1),tl2(t2),tl2(t3)];
+    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).filter(isB).concat(ls),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],[ls,...tt.map(l=>l.filter(isB))])}
     hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) im Hotel ${h.n}?`,String(h.nights),w.map(String),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
   /* Flüge: Airline */
   const AL=[...new Set(SRC.air||[])];
-  T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4)add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline),(f.d?fd(f.d)+': ':'')+apN(f.von)+' → '+apN(f.nach)+(f.nr?', '+f.nr:'')+(f.km?', '+nf(f.km)+' km':''),['t:'+t.id])}));
+  T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4&&!(f.km>=3000))add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline&&!/emirates/i.test(a)),(f.d?fd(f.d)+': ':'')+apN(f.von)+' → '+apN(f.nach)+(f.nr?', '+f.nr:'')+(f.typ?', '+f.typ:'')+(f.dauer?', '+f.dauer+' h':'')+(f.km?', '+nf(f.km)+' km':''),['t:'+t.id])}));
   /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr); über Runden hinweg zuerst neue Fragen */
   let seen=[];try{seen=JSON.parse(localStorage.getItem('rt_qz_seen')||'[]')}catch(e){}
   const RARE={meist:.25,km:.25,orte:.25,zuerst:.3},CAP={jahr:3,flug:3,dabei:2,nicht:2,meistj:2},used=new Set(),Q=[],n={},ids=[];
