@@ -34,6 +34,8 @@ main{height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 22p
 .view{display:none}.view.on{display:block;animation:in .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes berry{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
 .berry{position:fixed;z-index:9999;width:30px;height:30px;pointer-events:none;animation:berry 1.5s ease-out forwards}
+@keyframes mack{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.95)}}
+.mack{position:fixed;z-index:9999;left:50%;top:40%;width:200px;height:200px;border-radius:50%;object-fit:cover;background:#cfd3da;box-shadow:0 8px 30px rgba(0,0,0,.35);pointer-events:none;animation:mack 1.8s ease-out forwards}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 h1{font:700 30px/1.1 Unbounded,Inter,sans-serif;letter-spacing:-.02em;margin:4px 2px 4px}
 .sub{color:var(--mute);margin:0 2px 18px;font-size:15px}
@@ -2615,6 +2617,24 @@ document.addEventListener('click',e=>{
   const d=document.createElement('div');d.className='berry';d.innerHTML=BERRY;
   d.style.left=(b.left+b.width/2)+'px';d.style.top=(b.top+b.height/2)+'px';
   document.body.appendChild(d);setTimeout(()=>d.remove(),1600);
+},true);
+/* Easteregg (nur Admin): Tippen auf „Mack“ / „Europa-Park“ blendet kurz ein Gesicht ein. Bild: mack.jpg im Repo-Hauptordner (rund, 256 px); fehlt es, kommt ein neutrales Platzhalterbild */
+const MACK_IMG='mack.jpg',MACK_PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cfd3da"/><circle cx="32" cy="25" r="11" fill="#8d94a1"/><path d="M10 64c0-14 10-22 22-22s22 8 22 22z" fill="#8d94a1"/></svg>');
+document.addEventListener('click',e=>{
+  if(!ME||!isAdm())return;
+  let n,o;const x=e.clientX,y=e.clientY;
+  if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){n=p.offsetNode;o=p.offset}}
+  else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
+  if(!n||n.nodeType!==3)return;
+  const t=n.textContent,re=/Europa[- ]?Park|Mack/gi;let m,hit=0;
+  while((m=re.exec(t))){if(o>=m.index&&o<=m.index+m[0].length){hit=1;break}}
+  if(!hit)return;
+  const rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);
+  const b=rg.getBoundingClientRect();
+  if(x<b.left-8||x>b.right+8||y<b.top-8||y>b.bottom+8)return;
+  document.querySelectorAll('.mack').forEach(q=>q.remove());
+  const d=document.createElement('img');d.className='mack';d.alt='';d.src=MACK_IMG;d.onerror=()=>{d.onerror=null;d.src=MACK_PH};
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1800);
 },true);
 /* Kopfstand: Handy überall in der App auf den Kopf drehen. Lagesensor (beta) oder, falls das Handy
    keinen Kreisel hat und beta leer bleibt, die Schwerkraft aus dem Beschleunigungssensor.
