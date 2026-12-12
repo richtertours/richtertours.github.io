@@ -702,6 +702,7 @@ body.ptron main{overscroll-behavior-y:contain}
 .qzop.ok{border-color:var(--lag);background:var(--lsoft)}.qzop.no{border-color:var(--acc);background:var(--soft)}
 .qzm{margin:4px 0;color:var(--mute);font-size:15px}
 .qzs{font:700 64px Unbounded,sans-serif}.qzs small{font-size:24px;color:var(--mute)}
+.qzx{font-size:13px;margin-top:0}
 .qzgo{margin:0 0 12px;width:100%}
 .wr{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;animation:fade .2s;touch-action:manipulation}
 .wr.wa{--wra:color-mix(in srgb,var(--acc) 78%,#000);background:var(--wra);color:#fff}
@@ -3807,6 +3808,7 @@ const qzBuild=()=>{
   const T=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length);
   const first=new Map(),cnt=new Map(),pcs=new Map();
   T.forEach(t=>{pVis(t).forEach(([p,n])=>{if(!first.has(p))first.set(p,t.start_date);cnt.set(p,(cnt.get(p)||0)+n);if(!pcs.has(p))pcs.set(p,new Set());(t.countries||[]).forEach(c=>pcs.get(p).add(c))})});
+  const fd=d=>d.split('-').reverse().join('.'),firstT=new Map();T.forEach(t=>(t.parks||[]).forEach(p=>{if(!firstT.has(p))firstT.set(p,t)}));
   const years=[...new Set(T.map(t=>+t.start_date.slice(0,4)))].sort();
   const people=[...new Set(T.flatMap(t=>t.companions||[]))].filter(n=>!isMe(n));
   const ctry=[...new Set(T.flatMap(t=>t.countries||[]))];
@@ -3815,16 +3817,16 @@ const qzBuild=()=>{
   const tl=t=>t.title+' ('+t.start_date.slice(0,4)+')';
   const yopt=(y,n)=>qzPick(years.filter(v=>v!==y),n).map(String);
   /* Erstbesuch-Jahr */
-  [...first.keys()].forEach(p=>{const y=+first.get(p).slice(0,4);if(years.length>=4)add('jahr',`In welchem Jahr wart ihr zum ersten Mal in ${p}?`,String(y),yopt(y,3),'',['p:'+p])});
+  [...first.keys()].forEach(p=>{const y=+first.get(p).slice(0,4);if(years.length>=4)add('jahr',`In welchem Jahr wart ihr zum ersten Mal in ${p}?`,String(y),yopt(y,3),`Erstbesuch am ${fd(first.get(p))} bei „${firstT.get(p).title}“`,['p:'+p])});
   /* meistbesucht (gesamt, pro Land, pro Jahr, pro Person) */
-  const topQ=(ty,q,m,xs)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]);if(a.length>=4&&a[0][1]>a[1][1])add(ty,q,a[0][0],a.slice(1,8).map(x=>x[0]),a[0][1]+' Besuche',['p:'+a[0][0]])};
+  const topQ=(ty,q,m,xs)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]);if(a.length>=4&&a[0][1]>a[1][1])add(ty,q,a[0][0],a.slice(1,8).map(x=>x[0]),'Besuche: '+a.slice(0,4).map(([k,v])=>k+' '+v+'×').join(' · '),['p:'+a[0][0]])};
   const cm=(f)=>{const m=new Map();T.filter(f).forEach(t=>pVis(t).forEach(([p,n])=>m.set(p,(m.get(p)||0)+n)));return m};
   topQ('meist','Welcher Ort wurde am häufigsten besucht?',cm(()=>true));
   ctry.forEach(c=>topQ('meist',`Welchen Ort in ${cName(c)} habt ihr am häufigsten besucht?`,(()=>{const m=new Map();T.forEach(t=>pVis(t).forEach(([p,n])=>{if(pcs.get(p)&&pcs.get(p).size===1&&pcs.get(p).has(c))m.set(p,(m.get(p)||0)+n)}));return m})()));
-  years.forEach(y=>{const m=cm(t=>t.start_date.startsWith(y)),a=[...m.entries()].sort((x,z)=>z[1]-x[1]);if(a.length>=2&&a[0][1]>a[1][1]){const o=a.slice(1).map(x=>x[0]);[...first.keys()].filter(p=>!m.has(p)).forEach(p=>o.push(p));add('meistj',`Welchen dieser Orte habt ihr ${y} am häufigsten besucht?`,a[0][0],o,a[0][1]+' Besuche',['y:m'+y])}});
+  years.forEach(y=>{const m=cm(t=>t.start_date.startsWith(y)),a=[...m.entries()].sort((x,z)=>z[1]-x[1]);if(a.length>=2&&a[0][1]>a[1][1]){const o=a.slice(1).map(x=>x[0]);[...first.keys()].filter(p=>!m.has(p)).forEach(p=>o.push(p));add('meistj',`Welchen dieser Orte habt ihr ${y} am häufigsten besucht?`,a[0][0],o,'Besuche '+y+': '+a.slice(0,4).map(([k,v])=>k+' '+v+'×').join(' · '),['y:m'+y])}});
   people.forEach(pn=>topQ('meist',`Welchen Ort hat ${pn} mit euch am häufigsten besucht?`,cm(t=>(t.companions||[]).includes(pn))));
   /* Kilometer / Orte je Tour: gesamt und pro Jahr, längste, zweitlängste, kürzeste */
-  const rk=(ty,q,arr,val,fmt,ix)=>{if(arr.length<4)return;const s=arr.slice().sort((a,b)=>val(b)-val(a)),d=ix<0?s.slice().reverse():s,i=ix<0?0:ix;const r=d[i];if(i===0&&Math.abs(val(r)-val(d[1]))<1e-9)return;if(i===1&&(Math.abs(val(r)-val(d[0]))<1e-9||Math.abs(val(r)-val(d[2]))<1e-9))return;if(Math.abs(val(r)-val(d[i+1]||{}))<1e-9&&i!==1)return;add(ty,q,tl(r),arr.filter(t=>t!==r).map(tl),fmt(val(r)),['t:'+r.id])};
+  const rk=(ty,q,arr,val,fmt,ix)=>{if(arr.length<4)return;const s=arr.slice().sort((a,b)=>val(b)-val(a)),d=ix<0?s.slice().reverse():s,i=ix<0?0:ix;const r=d[i];if(i===0&&Math.abs(val(r)-val(d[1]))<1e-9)return;if(i===1&&(Math.abs(val(r)-val(d[0]))<1e-9||Math.abs(val(r)-val(d[2]))<1e-9))return;if(Math.abs(val(r)-val(d[i+1]||{}))<1e-9&&i!==1)return;add(ty,q,tl(r),arr.filter(t=>t!==r).map(tl),(ix<0?'Von kurz nach lang: ':'Rangfolge: ')+d.slice(0,3).map((t,j)=>(j+1)+'. '+tl(t)+' '+fmt(val(t))).join(' · '),['t:'+r.id])};
   const KT=T.filter(t=>t.km>0&&!(t.data&&t.data.km_geschaetzt)),kv=t=>t.km,kf=v=>nf(v)+' km',ov=t=>pVisN(t),of=v=>v+' Orte';
   [[KT,kv,kf,'km','Kilometer am Boden'],[T,ov,of,'orte','Orten']].forEach(([arr,v,f,ty,w])=>{const sc=[['']].concat(years.map(y=>[y]));sc.forEach(([y])=>{const A=y?arr.filter(t=>t.start_date.startsWith(y)):arr,ys=y?' '+y:'';
     rk(ty,ty==='km'?`Welche Tour war${ys?ys:''} die längste (${w})?`:`Bei welcher Tour wart ihr${ys} an den meisten Orten?`,A,v,f,0);
@@ -3837,12 +3839,12 @@ const qzBuild=()=>{
   const leaks=(t,names)=>{const tt=nrm(t.title);if(!tt)return false;const tw=tt.split(' ').filter(w=>w.length>=5&&!STOP.has(w));
     return names.some(n=>{const nn=nrm(n);return nn&&(tt.includes(nn)||(nn.length>=5&&nn.includes(tt)))})};
   const sameC=(t,out)=>{const c=(t.countries||[])[0],l=out.filter(p=>pcs.get(p)&&pcs.get(p).has(c));return l};
-  T.filter(t=>(t.parks||[]).length>=1&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'',['t:'+t.id])});
-  T.filter(t=>(t.parks||[]).length>=3&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'',['t:'+t.id])});
+  T.filter(t=>(t.parks||[]).length>=1&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=3)add('dabei',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) dabei?`,qzPick(t.parks,1)[0],sc.length>=3?sc:out,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
+  T.filter(t=>(t.parks||[]).length>=3&&first.size>=8&&!leaks(t,t.parks)).forEach(t=>{const out=[...first.keys()].filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'Orte der Tour: '+t.parks.join(', '),['t:'+t.id])});
   /* zuerst besucht */
-  for(let n=0;n<8;n++){const g=qzPick([...first.entries()],4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),s[0][1].slice(0,4),['p:'+s[0][0]])}}
+  for(let n=0;n<8;n++){const g=qzPick([...first.entries()],4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),'Erstbesuch: '+s.map(([p,d])=>p+' '+fd(d)).join(' · '),['p:'+s[0][0]])}}
   /* Touren pro Jahr */
-  years.forEach(y=>{const n=T.filter(t=>t.start_date.startsWith(y)).length;const w=[n-3,n-2,n-1,n+1,n+2,n+3].filter(v=>v>0);if(w.length>=3)add('proj',`Wie viele Touren hattet ihr ${y}?`,String(n),w.map(String),'',['y:'+y])});
+  years.forEach(y=>{const n=T.filter(t=>t.start_date.startsWith(y)).length;const w=[n-3,n-2,n-1,n+1,n+2,n+3].filter(v=>v>0);if(w.length>=3)add('proj',`Wie viele Touren hattet ihr ${y}?`,String(n),w.map(String),'Touren '+y+': '+T.filter(t=>t.start_date.startsWith(y)).slice(0,8).map(t=>t.title).join(' · '),['y:'+y])});
   /* Hotels */
   const NB={DE:['NL','BE','FR','PL','AT','CH','DK','CZ','LU'],NL:['BE','DE','LU','GB'],BE:['NL','FR','DE','LU'],FR:['BE','DE','ES','IT','CH','LU','GB'],ES:['FR','PT'],IT:['FR','CH','AT'],GB:['IE','FR','NL','BE'],AT:['DE','CH','IT','CZ'],CH:['DE','FR','IT','AT'],PL:['DE','CZ'],DK:['DE','SE'],SE:['DK','NO','FI'],CZ:['DE','PL','AT'],LU:['BE','DE','FR']};
   /* Ketten-Hotels nur mit Markenname zeigen, damit der Ortsname im Namen nichts verrät */
@@ -3873,11 +3875,11 @@ const qzBuild=()=>{
     const ls=(HL[c]||[]).filter(x=>!mL.has(x)),tt=[tl2(t1),tl2(t2),tl2(t3)];
     /* Marke als Antwort: Ablenker aus fester Länderliste (reale Ketten), dann aus anderen Touren; ohne Marke: erst andere Hotels aus Touren im gleichen Stil */
     const tiers=br?[ls,...tt.map(l=>l.filter(isB))]:[tt[0].filter(x=>!isB(x)),ls,tt[1].filter(x=>!isB(x)),tt[2].filter(x=>!isB(x))];
-    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).concat(ls),'',['t:'+t.id],tiers);
-    hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) im Hotel ${h.n}?`,String(h.nights),w.map(String),'',['t:'+t.id])})});
+    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).concat(ls),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],tiers);
+    hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) im Hotel ${h.n}?`,String(h.nights),w.map(String),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
   /* Flüge: Airline */
   const AL=[...new Set(T.flatMap(t=>((t.data&&t.data.flights)||[]).map(f=>f.airline).filter(Boolean)))];
-  T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4)add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline),'',['t:'+t.id])}));
+  T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4)add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline),(f.d?fd(f.d)+': ':'')+apN(f.von)+' → '+apN(f.nach)+(f.nr?', '+f.nr:'')+(f.km?', '+nf(f.km)+' km':''),['t:'+t.id])}));
   /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr); über Runden hinweg zuerst neue Fragen */
   let seen=[];try{seen=JSON.parse(localStorage.getItem('rt_qz_seen')||'[]')}catch(e){}
   const RARE={meist:.25,km:.25,orte:.25,zuerst:.3},CAP={jahr:3,flug:3,dabei:2,nicht:2,meistj:2},used=new Set(),Q=[],n={},ids=[];
@@ -3899,7 +3901,7 @@ const qzDraw=()=>{const d=QZ.el,i=QZ.i,n=QZ.Q.length;
   if(i>=n){const s=QZ.pts,m=s>=n?'Perfekt.':s>=n*.7?'Stark.':s>=n*.4?'Ordentlich.':'Da ist noch Luft nach oben.';
     d.innerHTML=head+`<div class="qzb"><div class="qzk">Ergebnis</div><div class="qzs">${s}<small> / ${n}</small></div><p class="qzm">${m}</p><button type="button" class="btn" data-qzagain>Nochmal</button><button type="button" class="btn ghost" data-qzx>Schließen</button></div>`;return}
   const q=QZ.Q[i],ans=QZ.sel!=null;
-  d.innerHTML=head+`<div class="qzb"><div class="qzk">Frage ${i+1} von ${n}</div><h2 class="qzq">${esc(q.q)}</h2><div class="qzo">${q.o.map((o,j)=>`<button type="button" class="qzop${ans?(j===q.a?' ok':j===QZ.sel?' no':''):''}" data-qzo="${j}"${ans?' disabled':''}>${esc(o)}</button>`).join('')}</div>${ans?`<p class="qzm">${QZ.sel===q.a?'Richtig.':'Leider falsch.'}${q.x?' '+esc(q.x)+'.':''}</p><button type="button" class="btn" data-qzn>${i+1<n?'Weiter':'Ergebnis'}</button>`:''}</div>`};
+  d.innerHTML=head+`<div class="qzb"><div class="qzk">Frage ${i+1} von ${n}</div><h2 class="qzq">${esc(q.q)}</h2><div class="qzo">${q.o.map((o,j)=>`<button type="button" class="qzop${ans?(j===q.a?' ok':j===QZ.sel?' no':''):''}" data-qzo="${j}"${ans?' disabled':''}>${esc(o)}</button>`).join('')}</div>${ans?`<p class="qzm">${QZ.sel===q.a?'Richtig.':'Leider falsch.'}</p>${q.x?'<p class="qzm qzx">'+esc(q.x)+'</p>':''}<button type="button" class="btn" data-qzn>${i+1<n?'Weiter':'Ergebnis'}</button>`:''}</div>`};
 const qzClose=fromPop=>{if(!QZ)return;QZ.el.remove();QZ=null;if(!fromPop)history.back()};
 const qzStart=async()=>{if(QZ||!isAdm())return;
   if(!STATS){try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=(r.data||[]).filter(t=>!(t.data&&t.data.nie))}catch(e){toast('Daten nicht verfügbar');return}}
