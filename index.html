@@ -2621,7 +2621,7 @@ document.addEventListener('click',e=>{
 /* Easteregg (nur Admin): Tippen auf „Mack“ / „Europa-Park“ blendet kurz ein Gesicht ein. Bild: mack.jpg im Repo-Hauptordner (rund, 256 px); fehlt es, kommt ein neutrales Platzhalterbild */
 const MACK_IMG='mack.jpg',MACK_PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cfd3da"/><circle cx="32" cy="25" r="11" fill="#8d94a1"/><path d="M10 64c0-14 10-22 22-22s22 8 22 22z" fill="#8d94a1"/></svg>');
 document.addEventListener('click',e=>{
-  if(!ME||!isAdm())return;
+  if(!ME)return;
   let n,o;const x=e.clientX,y=e.clientY;
   if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){n=p.offsetNode;o=p.offset}}
   else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
