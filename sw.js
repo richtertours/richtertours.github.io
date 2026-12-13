@@ -37,8 +37,20 @@ const netFirst = (req, key) => new Promise(resolve => {
   });
 });
 // Gespeichert zuerst, im Hintergrund auffrischen (Bibliothek, Schriften)
+const okRes = res => res && res.status === 200 && !/text\/html/i.test(res.headers.get('content-type') || '');
+// Gespeichert zuerst; ohne gespeicherte Datei bis zu 3 Versuche (Seite wird gerade veröffentlicht)
 const cacheFirst = req => caches.match(req).then(hit => {
-  const net = fetch(req).then(res => { /* nur echte Dateien speichern, keine Fehler-/HTML-Seiten (sonst bleibt die Bibliothek kaputt) */ if (res && res.status === 200 && !/text\/html/i.test(res.headers.get('content-type') || '')) { const c = res.clone(); caches.open(SHELL).then(x => x.put(req, c)); } return res; });
+  const get = async n => {
+    let last = null;
+    for (let i = 0; i < 3; i++) {
+      try { const res = await fetch(i ? new Request(req.url + '?r=' + Date.now() + i) : req); last = res; if (okRes(res)) return res; } catch (_) {}
+      if (n) break;
+      await new Promise(r => setTimeout(r, 400));
+    }
+    return last || Response.error();
+  };
+  // Mit gespeicherter Datei: Hintergrund-Auffrischung (ein Versuch), Antwort sofort aus dem Speicher
+  const net = get(!!hit).then(res => { if (okRes(res)) { const c = res.clone(); caches.open(SHELL).then(x => x.put(req, c)); } return res; });
   return hit || net;
 });
 

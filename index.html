@@ -984,6 +984,10 @@ a.krow:active,button.krow:active{background:var(--sep)}
 
 <script src="vendor/supabase-js-2.49.4.js"></script>
 <script>
+/* Falls die Bibliothek beim Veröffentlichen kurz nicht lieferbar ist: bis zu 3 Versuche mit umgangenem Cache */
+if(!window.supabase){for(var _i=0;_i<3&&!window.supabase;_i++){try{var _x=new XMLHttpRequest();_x.open('GET','vendor/supabase-js-2.49.4.js?r='+Date.now()+'_'+_i,false);_x.send();if(_x.status===200&&_x.responseText.length>50000)(0,eval)(_x.responseText)}catch(e){}}}
+</script>
+<script>
 {
 
 /* ===== Daten kommen jetzt aus Supabase (Tabellen trips, blocks, people). =====
@@ -2462,7 +2466,9 @@ const boot=async()=>{
   if(INVITE){setData({});route();return}
   const c=readCache();
   if(c&&c.me){setData(c);route()}
-  if(!sb){if(!c)showLogin(),$('lerr').textContent='Keine Verbindung. Bitte später nochmal öffnen.';return}
+  if(!sb){if(!c){let tried=false;try{tried=sessionStorage.getItem('rt-libretry')==='1';sessionStorage.setItem('rt-libretry','1')}catch(e){}
+      if(!tried){setTimeout(()=>location.reload(),1500);return}
+      showLogin(),$('lerr').textContent='Keine Verbindung. Bitte später nochmal öffnen.'}return}
   let session=null;
   try{session=(await sb.auth.getSession()).data.session}catch(e){}
   if(!session){setData({});writeCache(null);route();return}
