@@ -3871,9 +3871,9 @@ const qzBuild=()=>{
   T.filter(t=>(t.parks||[]).length>=3&&pool.length>=8&&!leaks(t,t.parks)).forEach(t=>{const out=pool.filter(p=>!t.parks.includes(p)),sc=sameC(t,out);if(out.length>=1)add('nicht',`Welcher dieser Orte war bei „${t.title}“ (${t.start_date.slice(0,4)}) NICHT dabei?`,qzPick(sc.length?sc:out,1)[0],t.parks,'Orte der Tour: '+pl(t.parks),['t:'+t.id])});
   /* zuerst besucht */
   for(let n=0;n<8;n++){const g=qzPick([...first.entries()].filter(x=>!GEN.test(x[0])),4);if(g.length===4&&new Set(g.map(x=>x[1])).size===4){const s=g.slice().sort((a,b)=>a[1].localeCompare(b[1]));add('zuerst','Welchen dieser Orte habt ihr zuerst besucht?',s[0][0],s.slice(1).map(x=>x[0]),'Erstbesuch: '+s.map(([p,d])=>p+' '+fd(d)).join(' · '),['p:'+s[0][0]])}}
-  /* Welche Tour war zuerst: A oder B (nur eigene Touren, mind. 60 Tage Abstand, Titel+Jahr eindeutig) */
-  for(let n=0;n<80&&T.length>=6;n++){const [a,b]=qzPick(T,2),d=Math.abs(Date.parse(a.start_date)-Date.parse(b.start_date))/864e5;if(d<60||tl(a)===tl(b))continue;const e=a.start_date<b.start_date?a:b,l=e===a?b:a;
-    add('reihe','Welche dieser beiden Touren war zuerst?',tl(e),[tl(l)],tl(e)+': '+fd(e.start_date)+' · '+tl(l)+': '+fd(l.start_date),['t:'+a.id,'t:'+b.id],null,1)}
+  /* Welche Tour war zuerst: A oder B (nur eigene Touren, mind. 60 Tage Abstand, Titel verschieden, Antworten ohne Jahr) */
+  for(let n=0;n<80&&T.length>=6;n++){const [a,b]=qzPick(T,2),d=Math.abs(Date.parse(a.start_date)-Date.parse(b.start_date))/864e5;if(d<60||a.title===b.title)continue;const e=a.start_date<b.start_date?a:b,l=e===a?b:a;
+    add('reihe','Welche dieser beiden Touren war zuerst?',e.title,[l.title],tl(e)+': '+fd(e.start_date)+' · '+tl(l)+': '+fd(l.start_date),['t:'+a.id,'t:'+b.id],null,1)}
   /* Erstbesuch eines Landes */
   {const fc=new Map();T.forEach(t=>(t.countries||[]).forEach(c=>{if(!fc.has(c))fc.set(c,t)}));
    fc.forEach((t,c)=>{const y=+t.start_date.slice(0,4);if(!CN[c]||years.length<4||y===years[0])return;add('landj',`Wann wart ihr zum ersten Mal in ${cName(c)}?`,String(y),yopt(y,3),`Erstbesuch am ${fd(t.start_date)} bei „${t.title}“`,['c:'+c])})}
