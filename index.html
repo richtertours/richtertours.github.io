@@ -3749,7 +3749,10 @@ const renderStats=()=>{
   else{const mo=Array.from({length:12},(_,i)=>use.filter(t=>+t.start_date.slice(5,7)===i+1).length),mx=Math.max(1,...mo);
     h+='<div class="slab">Touren pro Monat</div><div class="sc"><div class="sbars">'+mo.map((n,i)=>`<div class="${n&&n===mx?'on':''}"><b>${n||''}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${'JFMAMJJASOND'[i]}</em></div>`).join('')+'</div></div>'}
   if(parks.size)h+='<div class="slab">Meiste Besuche<small>Besuche</small></div>'+sRank(parks,0,k=>cName(pc.get(k)||''));
-  if(lands.size)h+='<div class="slab">Länder<small>Touren</small></div>'+sRank(lands,0,null,6);
+  if(lands.size){const lf=new Map(),ln=new Map();use.forEach(t=>{(t.countries||[]).forEach(c=>{const k=cName(c),d=t.start_date;if(!lf.has(k)||d<lf.get(k))lf.set(k,d)});
+      ((t.data&&t.data.hotels)||[]).forEach(x=>{const c=x.c||((t.countries||[]).length===1?t.countries[0]:null);if(c)ln.set(cName(c),(ln.get(cName(c))||0)+(Math.max(0,Math.round(+x.nights)||0)))})});
+    const mo=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],fm=d=>mo[+d.slice(5,7)-1]+' '+d.slice(0,4);
+    h+='<div class="slab">Länder<small>Touren</small></div>'+sRank(lands,0,isAdm()?(k=>'seit '+fm(lf.get(k))+(ln.get(k)?' · '+ln.get(k)+(ln.get(k)===1?' Übernachtung':' Übernachtungen'):'')):null,isAdm()?60:6)}
   if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
   const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
   if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
