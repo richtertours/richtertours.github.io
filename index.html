@@ -3728,8 +3728,9 @@ const renderStats=()=>{
   if(SYEAR!=='alle'&&!years.includes(SYEAR))SYEAR='alle';
   const inP=t=>SWHO==='alle'||(t.companions||[]).includes(SWHO),inY=all.filter(t=>(SYEAR==='alle'||t.start_date.startsWith(SYEAR))&&inP(t)),use=inY.filter(t=>!(t.data&&t.data.skip));
   const parks=new Map(),lands=new Map(),pc=new Map(),with_=new Map();let days=0;
+  const sPCm=new Map();all.forEach(t=>{if((t.countries||[]).length===1)(t.parks||[]).forEach(p=>{if(!sPCm.has(p))sPCm.set(p,t.countries[0])})});const sPC=p=>sPCm.get(p);
   use.forEach(t=>{days+=sDays(t);pVis(t).forEach(([p,n])=>parks.set(p,(parks.get(p)||0)+n));(t.countries||[]).forEach(c=>lands.set(cName(c),(lands.get(cName(c))||0)+1));
-    (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>{if(!isMe(n)&&n!==SWHO)with_.set(n,(with_.get(n)||0)+1)})});
+    (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,sPC(p)||(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>{if(!isMe(n)&&n!==SWHO)with_.set(n,(with_.get(n)||0)+1)})});
   const isEv=t=>!!(t.data&&t.data.event);
   const miss=use.filter(t=>!(t.parks||[]).length&&!isEv(t)).length;
   const km=use.reduce((n,t)=>n+(t.km||0),0),withP=use.filter(t=>(t.parks||[]).length).length,parkVisits=use.reduce((n,t)=>n+pVisN(t),0);
