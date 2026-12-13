@@ -3749,11 +3749,11 @@ const renderStats=()=>{
   if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
   const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
   if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
-  if(isAdm()){const hr=use.flatMap(t=>((t.data&&t.data.hotels)||[]).filter(h=>h&&h.n).map(h=>({n:h.n,k:Math.max(0,Math.round(+h.nights)||0),t,b:hBrand(h.n)})));
+  if(isAdm()){const hr=use.flatMap(t=>((t.data&&t.data.hotels)||[]).filter(h=>h&&h.n).map(h=>({n:h.n,k:Math.max(0,Math.round(+h.nights)||0),t,c:h.c||null,b:hBrand(h.n)})));
     if(hr.length){const nights=hr.reduce((a,x)=>a+x.k,0),hm=new Map(),hs=new Map(),bm=new Map(),bs=new Map(),cm=new Map(),ym=new Map(),nm=new Map();
       hr.forEach(x=>{const key=hKey(x.n);if(!nm.has(key))nm.set(key,x.n);hm.set(key,(hm.get(key)||0)+x.k);hs.set(key,(hs.get(key)||0)+1);
         if(x.b){bm.set(x.b,(bm.get(x.b)||0)+x.k);bs.set(x.b,(bs.get(x.b)||0)+1)}
-        const c=(x.t.countries||[]).length===1?x.t.countries[0]:null;if(c)cm.set(cName(c),(cm.get(cName(c))||0)+x.k);
+        const c=x.c||((x.t.countries||[]).length===1?x.t.countries[0]:null);if(c)cm.set(cName(c),(cm.get(cName(c))||0)+x.k);
         const y=x.t.start_date.slice(0,4);ym.set(y,(ym.get(y)||0)+x.k)});
       const named=new Map([...hm.entries()].map(([k,v])=>[nm.get(k),v])),ns=k=>{const key=[...nm.entries()].find(e=>e[1]===k)[0];return hs.get(key)+(hs.get(key)===1?' Aufenthalt':' Aufenthalte')};
       const branded=hr.filter(x=>x.b).reduce((a,x)=>a+x.k,0);
