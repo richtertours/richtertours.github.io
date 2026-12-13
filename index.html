@@ -3662,7 +3662,7 @@ $('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.
 let STATS=null,SYEAR='alle',SMISS=false,SFLO=false,SWHO='alle',STAT_OK=false,STAT_CK=null,STAT_WHO=null;
 /* Statistik für Nicht-Admins nur, wenn die Datenbank (RLS) Zeilen liefert */
 const statCheck=()=>STAT_CK||(STAT_CK=(async()=>{try{const r=await sb.from('stat_tours').select('id',{count:'exact',head:true});STAT_OK=!r.error&&(r.count||0)>0}catch(e){STAT_OK=false}return STAT_OK})());
-const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn'};
+const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn',SK:'Slowakei',AD:'Andorra',SM:'San Marino'};
 const cName=c=>CN[c]||c;
 const AP={DUS:'Düsseldorf',CGN:'Köln/Bonn',DTM:'Dortmund',NRN:'Weeze',FRA:'Frankfurt',MAD:'Madrid',SVQ:'Sevilla',BCN:'Barcelona',BGY:'Bergamo',NYO:'Stockholm Skavsta',ARN:'Stockholm Arlanda',GOT:'Göteborg',KTW:'Kattowitz',VIE:'Wien',HEL:'Helsinki',MAN:'Manchester',DXB:'Dubai',DUB:'Dublin',LHR:'London Heathrow',BHX:'Birmingham',SZY:'Olsztyn'};
 const apN=c=>AP[c]||c;
