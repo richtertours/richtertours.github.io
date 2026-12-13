@@ -113,6 +113,8 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .bento .tile .v{font:600 17px/1.25 Inter,sans-serif}
 .bento .tile .big2{font:700 21px/1.15 Unbounded,sans-serif!important}
 .bento .tile .s{font-size:13px;line-height:1.35}
+.bento .tile .v.vs1{font-size:14px;line-height:1.35;font-weight:500}
+.bento .tile .v.vs2{font-size:12.5px;line-height:1.4;font-weight:500;opacity:.9}
 .bento .tile.next{background:color-mix(in srgb,var(--acc) 9%,var(--card))}
 .bento .tile.next .v{font-size:18px}
 .nextw{grid-column:span 2;display:grid;border-radius:20px;overflow:hidden;background:color-mix(in srgb,var(--acc) 9%,var(--card))}
@@ -1153,7 +1155,7 @@ const ico=n=>`<span class="ico"><svg viewBox="0 0 24 24">${IC[n]||IC.info}</svg>
 const card=o=>`<a class="tile${o.wide?' wide':''}" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}><span class="th">${ico(o.ic)}${o.tag?`<span class="tg">${esc(o.tag)}</span>`:''}</span><span class="tb"><span class="k">${esc(o.k)}</span><span class="v${o.big?' big2':''}">${esc(o.v)}</span>${o.s?`<span class="s${o.warn?' warn':''}">${esc(o.s)}</span>`:''}</span></a>`;
 const tile=x=>card({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s});
 /* Kachel neu: Symbol + Überschrift in einer Zeile, darunter Wert */
-const btile=o=>`<a class="tile${o.wide?' wide':' half'}${o.cls?' '+o.cls:''}" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}><span class="th">${ico(o.ic)}<span class="k">${esc(o.k)}</span>${o.tag?`<span class="tg">${esc(o.tag)}</span>`:''}</span><span class="tb"><span class="v${o.big?' big2':''}">${esc(o.v)}</span>${o.s?`<span class="s${o.warn?' warn':''}">${esc(o.s)}</span>`:''}</span></a>`;
+const btile=o=>`<a class="tile${o.wide?' wide':' half'}${o.cls?' '+o.cls:''}" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}><span class="th">${ico(o.ic)}<span class="k">${esc(o.k)}</span>${o.tag?`<span class="tg">${esc(o.tag)}</span>`:''}</span><span class="tb"><span class="v${o.big?' big2':(o.v||'').length>60?' vs2':(o.v||'').length>28?' vs1':''}">${esc(o.v)}</span>${o.s?`<span class="s${o.warn?' warn':''}">${esc(o.s)}</span>`:''}</span></a>`;
 const brow=o=>`<a class="brow" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}>${ico(o.ic)}<span><b>${esc(o.k)}${o.beta?'<span class="sbeta">Beta</span>':''}</b>${o.s?`<small${o.warn?' class="warn"':''}>${esc(o.s)}</small>`:''}</span>${CHEV}</a>`;
 /* Rückseite: Stationen der Reise. Mehrere Tage am selben Ort werden zusammengefasst. */
 const stopsOf=t=>{
