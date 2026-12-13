@@ -130,11 +130,6 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .nextw .rbtn{border:0;font:600 15px Inter,sans-serif;width:auto;cursor:pointer;margin-bottom:6px}
 .nextw .rbtn[disabled]{opacity:.6}
 .nextw .navbtn.nsec{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acct);margin-bottom:10px}
-.etav{margin:0 16px 12px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--acc) 12%,transparent);display:grid;gap:6px;grid-column:1/-1}
-.etav .etavt{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--acct)}
-.etav b{font:600 20px Unbounded,Inter,sans-serif}.etav small{font-size:13px;opacity:.8}
-.etav label{display:grid;gap:4px;font-size:13px;font-weight:600;margin-top:4px}
-.etav input{font:600 17px Inter,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acct) 30%,transparent);background:var(--bg,#fff);color:inherit;width:100%;box-sizing:border-box}
 .eta3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
 .eta3 button{border:0;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acct);padding:12px 4px;display:grid;gap:2px;cursor:pointer;font:inherit}
 .eta3 button.on{background:var(--accb);color:#fff}
@@ -1426,13 +1421,13 @@ const rideOf=(t,nu)=>{
   if(nu&&nu.d&&nu.d.d&&rideOn()&&arriveOn()&&dayKey(Date.now())===nu.d.d){
     /* Unterwegs, aber noch nicht angekommen: diese Fahrt bleibt in der Kachel, auch wenn schon der nächste Punkt dran ist */
     const open=nu.d.it.find(it=>{if(!it[5]||!isMe(it[5])||!waitOf(it).length)return false;const l=losOf(t,losKey(nu.d,it));return l&&!l.an&&Date.now()-Date.parse(l.at)<3*36e5});
-    if(open&&open!==nu.it){const k=losKey(nu.d,open);return {f:open[5],wait:waitOf(open),k,los:losOf(t,k),title:open[1],time:open[0],link:open[3],ready:true,from:0,day:nu.d,other:1}}
+    if(open&&open!==nu.it){const k=losKey(nu.d,open);return {f:open[5],wait:waitOf(open),k,los:losOf(t,k),title:open[1],time:open[0],ready:true,from:0,day:nu.d,other:1}}
   }
   if(!nu||!nu.it||!nu.it[5]||!nu.d||!nu.d.d||!rideOn()||!isMe(nu.it[5]))return null;
   const k=losKey(nu.d,nu.it),tm=/^\d\d:\d\d$/.test(nu.it[0]||'')?nu.it[0]:null;
   /* Antippbar nur am Fahrtag, ab 2 Std. vor der geplanten Zeit (ohne Uhrzeit: ganzer Tag) */
   const from=tm?at(nu.d.d,tm).getTime()-2*36e5:at(nu.d.d,'00:00').getTime();
-  return {f:nu.it[5],wait:waitOf(nu.it),k,los:losOf(t,k),title:nu.it[1],time:nu.it[0],link:nu.it[3],ready:Date.now()>=from,from,day:nu.d};
+  return {f:nu.it[5],wait:waitOf(nu.it),k,los:losOf(t,k),title:nu.it[1],time:nu.it[0],ready:Date.now()>=from,from,day:nu.d};
 };
 /* Warte-Teil: Fahrten am gleichen Tag, bei denen ich unter „Bescheid an“ stehe */
 const waitsFor=(t,nu)=>{
@@ -1446,33 +1441,12 @@ const losTxt=(who,l)=>l.eta?`${who} unterwegs${etaTxt(l)}`:`${who} seit ${hmT(hm
 /* Losgefahren sofort senden, Ankunftszeit danach optional (Janek 6.12.2026, erst nur Admin) */
 const sofortOn=()=>true;
 const etaOpts=r=>{const base=/^\d\d:\d\d$/.test(r.time||'')?r.time:null;return base?[[-5,'−5 Min'],[0,'Pünktlich'],[5,'+5 Min'],[10,'+10 Min']].map(([n,l])=>[addMin(base,n),l]):[15,30,45].map(n=>[plusMin(n),'+'+n+' Min'])};
-/* Ankunftszeit vorschlagen (Janek 13.12.2026, erst nur Admin): Standort nur auf Tipp, nichts gespeichert, Route ohne Stau (Photon + OSRM wie im Editor).
-   Der Fahrer muss den Vorschlag bestätigen oder die Zeit ändern; erst dann geht der zweite Push raus. */
-const ETAV_ALLE=false;const etaVOn=()=>ETAV_ALLE||isAdm();
-const ETAV={};
-const etaVStart=r=>{
-  if(!etaVOn()||!navigator.geolocation||!r.link||ETAV[r.k])return;
-  const to=placeOf(r.link);if(!to)return;
-  ETAV[r.k]={busy:1};
-  const done=v=>{ETAV[r.k]=v;try{renderBento()}catch(e){}};
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    try{const B=await fzGeo(to);if(!B)return done({});
-      const j=await fetch(`https://router.project-osrm.org/route/v1/driving/${pos.coords.longitude},${pos.coords.latitude};${B.lon},${B.lat}?overview=false`).then(x=>x.json());
-      const q=j.routes&&j.routes[0];if(!q)return done({});
-      const min=Math.ceil(q.duration/300)*5;done({min,km:Math.round(q.distance/1000),at:plusMin(min),to})}
-    catch(e){done({})}
-  },()=>done({}),{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
-};
-const etaVorschlag=r=>{const v=ETAV[r.k];if(!v)return '';
-  if(v.busy)return '<p class="rhint">Standort wird abgefragt …</p>';
-  if(!v.at)return '';
-  return `<div class="etav"><span class="etavt">Vorschlag, noch nicht gesendet</span><b>Ankunft ca. ${hmT(v.at)}</b><small>Von deinem Standort zu „${esc(v.to)}“: ca. ${durTxt(v.min)}, ${v.km} km, ohne Stau.</small><label>Stimmt die Zeit? Sonst hier ändern<input type="time" id="retax" value="${v.at}"></label><button type="button" class="btn" data-reta="own" data-rk="${esc(r.k)}">Zeit bestätigen und senden</button></div>`};
-const etaChips=(r)=>{const o=etaOpts(r);return `<p class="rhint">${ETAV[r.k]&&ETAV[r.k].at?'Oder selbst wählen:':'Optional: Wann bist du ungefähr da?'}</p><div class="eta3" style="grid-template-columns:repeat(${o.length},minmax(0,1fr))">${o.map(([t,l])=>`<button type="button" data-reta="${t}" data-rk="${esc(r.k)}"><b>${l}</b><small>${hmT(t)}</small></button>`).join('')}</div>`};
+const etaChips=(r)=>{const o=etaOpts(r);return `<p class="rhint">Optional: Wann bist du ungefähr da?</p><div class="eta3" style="grid-template-columns:repeat(${o.length},minmax(0,1fr))">${o.map(([t,l])=>`<button type="button" data-reta="${t}" data-rk="${esc(r.k)}"><b>${l}</b><small>${hmT(t)}</small></button>`).join('')}</div>`};
 const rideExtra=(t,r,ws)=>{
   let h='';
   if(r&&r.los&&r.los.an)h+=`<div class="rlos rdone">✓ Du bist um ${hmT(hmOf(r.los.an))} bei ${esc(andJoin(r.wait))} angekommen<button type="button" class="rundo" data-rarr="${esc(r.k)}" data-undo="1">Zurücksetzen</button></div>`;
   else if(r&&r.los){h+=`<div class="rlos"><i></i>${esc(r.other?'Unterwegs zu '+andJoin(r.wait)+etaTxt(r.los):losTxt('Du bist',r.los))}<button type="button" class="rundo" data-rundo="${esc(r.k)}">Zurücksetzen</button></div>`;
-    if(sofortOn()&&!r.los.eta&&!r.los.an&&r.wait.length&&!r.other)h+=etaVorschlag(r)+etaChips(r);
+    if(sofortOn()&&!r.los.eta&&!r.los.an&&r.wait.length&&!r.other)h+=etaChips(r);
     if(arriveOn()&&r.wait.length)h+=`<button type="button" class="navbtn rbtn" data-rarr="${esc(r.k)}"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Angekommen</button><p class="rhint">${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} Bescheid, dass du da bist</p>`}
   else if(r&&r.wait.length&&!r.ready)h+=`<p class="rhint">${dayKey(Date.now())===r.day.d?'Ab '+hmT(hmOf(new Date(r.from).toISOString())):'Am '+esc(fmt(r.day.d,{weekday:'long'}))+' ab '+hmT(hmOf(new Date(r.from).toISOString()))} kannst du hier auf „Losgefahren“ tippen. ${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} dann Bescheid.</p>`;
   else if(r&&r.wait.length)h+=`<button type="button" class="navbtn rbtn" data-rlos="${esc(r.k)}"><svg viewBox="0 0 24 24"><path d="M5 16.5V12l2-5h10l2 5v4.5M3.5 16.5h17v2h-17zM5 12h14"/></svg>Losgefahren</button><p class="rhint">${esc(andJoin(r.wait))} ${r.wait.length===1?'bekommt':'bekommen'} Bescheid</p>`;
@@ -1491,7 +1465,6 @@ const plusMin=n=>{const d=new Date(Date.now()+n*6e4),t=d.toLocaleTimeString('de-
 const rideGo=async(k,eta)=>{
   const r=rideOf(T,nextUp(T));if(!r||r.k!==k||!r.ready)throw 0;
   await rideSet(k,eta);
-  if(!eta)etaVStart(r);
   try{navigator.vibrate&&navigator.vibrate(20)}catch(err){}
   toast(andJoin(r.wait)+' '+(r.wait.length===1?'bekommt':'bekommen')+' Bescheid.');
   renderBento();
@@ -2220,7 +2193,6 @@ const dsOpen=()=>dlg(`<h2 id="welh">Datenschutz</h2>
   <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen${kostenOn()?`, die Ausgaben, die ihr bei „${KOSTEN_NAME}“ eintragt (keine Kontodaten),`:''} und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
   <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise. Wartezeiten kommen von Queue-Times, Wechselkurse (nur bei Fremdwährung in ${KOSTEN_NAME}) von Frankfurter, jeweils ohne persönliche Daten. Für Benachrichtigungen läuft die Zustellung über den Push-Dienst deines Geräts (Google, Apple oder Mozilla). Janek nutzt beim Planen der Fahrzeit außerdem Kartendienste (Photon, Nominatim, OSRM), dorthin gehen nur Ortsnamen.</p>
   <p><b>Fahrten und Gäste:</b> „Losgefahren“ und „Angekommen“ speichern Name und Uhrzeit bei der Reise, keinen Standort. Gäste ohne App werden nur mit Vornamen bei den Ausgaben geführt.</p>
-  <p><b>Tour-Historie:</b> Für Wrapped und Quiz nutzt die App die gespeicherte Tour-Historie (Termine, Orte, Mitreisende, Unterkünfte, Flüge); sie ist nur für eingeloggte Personen sichtbar.</p>
   <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer${kostenOn()?' und die gemeinsamen Ausgaben der Reise':''}. Janek verwaltet die App und sieht alles außer deinen privaten Notizen.</p>
   <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr. Tageszahlen der Nutzung werden nach 90 Tagen zu Monatssummen zusammengefasst.</p>
   <p>Du willst etwas wissen, ändern oder löschen lassen? Sag einfach Janek Bescheid.</p>
@@ -3689,7 +3661,7 @@ $('epub').addEventListener('click',()=>{if(!EDK||$('esave').disabled)return;EDK.
 let STATS=null,SYEAR='alle',SMISS=false,SFLO=false,SWHO='alle',STAT_OK=false,STAT_CK=null,STAT_WHO=null;
 /* Statistik für Nicht-Admins nur, wenn die Datenbank (RLS) Zeilen liefert */
 const statCheck=()=>STAT_CK||(STAT_CK=(async()=>{try{const r=await sb.from('stat_tours').select('id',{count:'exact',head:true});STAT_OK=!r.error&&(r.count||0)>0}catch(e){STAT_OK=false}return STAT_OK})());
-const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn',SK:'Slowakei',AD:'Andorra',SM:'San Marino'};
+const CN={DE:'Deutschland',NL:'Niederlande',BE:'Belgien',FR:'Frankreich',ES:'Spanien',IT:'Italien',GB:'Großbritannien',IE:'Irland',AT:'Österreich',CH:'Schweiz',PL:'Polen',DK:'Dänemark',SE:'Schweden',NO:'Norwegen',FI:'Finnland',US:'USA',CZ:'Tschechien',PT:'Portugal',LU:'Luxemburg',TR:'Türkei',AE:'Emirate',JP:'Japan',CN:'China',HU:'Ungarn'};
 const cName=c=>CN[c]||c;
 const AP={DUS:'Düsseldorf',CGN:'Köln/Bonn',DTM:'Dortmund',NRN:'Weeze',FRA:'Frankfurt',MAD:'Madrid',SVQ:'Sevilla',BCN:'Barcelona',BGY:'Bergamo',NYO:'Stockholm Skavsta',ARN:'Stockholm Arlanda',GOT:'Göteborg',KTW:'Kattowitz',VIE:'Wien',HEL:'Helsinki',MAN:'Manchester',DXB:'Dubai',DUB:'Dublin',LHR:'London Heathrow',BHX:'Birmingham',SZY:'Olsztyn'};
 const apN=c=>AP[c]||c;
@@ -3707,9 +3679,7 @@ const HBR=/^(B&B(?: Hotels?)?|Campanile|Premier Inn|Holiday Inn Express|Holiday 
 const hbk=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ hotels?$/,'');
 const HB_LIST=['B&B','Campanile','Premier Inn','Holiday Inn Express','Holiday Inn','Best Western','Motel One','Sleep Inn','Ibis','Novotel','Mercure','Kyriad','Première Classe','Formule 1','Hotel F1','Travelodge','Travel Inn','Park Inn','Radisson Blu','Radisson','Hampton','Hilton Garden Inn','Hilton','Marriott','Courtyard','Leonardo','NH','Maritim','Comfort Hotel','Quality Hotel','Days Inn','Super 8','Ramada','Mövenpick','Intercity Hotel','a&o','Meininger','Generator','Clarion','Moxy','ACHAT','La Quinta','AC Hotel','Forenom'];
 const HB_MAP=new Map(HB_LIST.map(x=>[hbk(x),x]));
-/* Unterkunftsart: Airbnb/Ferienwohnung/Apartment/Ferienhaus = false, alles andere (auch Aparthotel) = Hotel */
-const hIsH=n=>/aparthotel/i.test(n)||!/airbnb|\bapartments?\b|fewo|ferienwohnung|holiday (home|$)|green corner|tiny house|cabins?|^unterkunft|stugan|casa vacanza|little italy|ferienpark|ferienhaus/i.test(n);
-const hBrand=n=>{const m=n.match(HBR);if(!m)return null;const b=HB_MAP.get(hbk(m[1]))||m[1];/* Untermarken zählen zur Kette */return b==='Holiday Inn Express'?'Holiday Inn':b==='Hilton Garden Inn'?'Hilton':b};
+const hBrand=n=>{const m=n.match(HBR);return m?(HB_MAP.get(hbk(m[1]))||m[1]):null};
 /* gleiches Hotel trotz Namensvarianten: Kleinschreibung, ohne Akzente, ohne „Hotel“/„Restaurant“ */
 const hKey=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(hotel|hotels|restaurant)\b/g,' ').replace(/[^a-z0-9&]+/g,' ').trim();
 const sRank=(m,max,sub,n)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,n||5);if(!a.length)return '';const top=a[0][1];
@@ -3758,9 +3728,8 @@ const renderStats=()=>{
   if(SYEAR!=='alle'&&!years.includes(SYEAR))SYEAR='alle';
   const inP=t=>SWHO==='alle'||(t.companions||[]).includes(SWHO),inY=all.filter(t=>(SYEAR==='alle'||t.start_date.startsWith(SYEAR))&&inP(t)),use=inY.filter(t=>!(t.data&&t.data.skip));
   const parks=new Map(),lands=new Map(),pc=new Map(),with_=new Map();let days=0;
-  const sPCm=new Map();all.forEach(t=>{if((t.countries||[]).length===1)(t.parks||[]).forEach(p=>{if(!sPCm.has(p))sPCm.set(p,t.countries[0])})});const sPC=p=>sPCm.get(p);
   use.forEach(t=>{days+=sDays(t);pVis(t).forEach(([p,n])=>parks.set(p,(parks.get(p)||0)+n));(t.countries||[]).forEach(c=>lands.set(cName(c),(lands.get(cName(c))||0)+1));
-    (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,sPC(p)||(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>{if(!isMe(n)&&n!==SWHO)with_.set(n,(with_.get(n)||0)+1)})});
+    (t.parks||[]).forEach(p=>{if(!pc.has(p))pc.set(p,(t.countries||[])[0]||'')});(t.companions||[]).forEach(n=>{if(!isMe(n)&&n!==SWHO)with_.set(n,(with_.get(n)||0)+1)})});
   const isEv=t=>!!(t.data&&t.data.event);
   const miss=use.filter(t=>!(t.parks||[]).length&&!isEv(t)).length;
   const km=use.reduce((n,t)=>n+(t.km||0),0),withP=use.filter(t=>(t.parks||[]).length).length,parkVisits=use.reduce((n,t)=>n+pVisN(t),0);
@@ -3776,30 +3745,23 @@ const renderStats=()=>{
   else{const mo=Array.from({length:12},(_,i)=>use.filter(t=>+t.start_date.slice(5,7)===i+1).length),mx=Math.max(1,...mo);
     h+='<div class="slab">Touren pro Monat</div><div class="sc"><div class="sbars">'+mo.map((n,i)=>`<div class="${n&&n===mx?'on':''}"><b>${n||''}</b><i style="height:${Math.round(n/mx*85)}%"></i><em>${'JFMAMJJASOND'[i]}</em></div>`).join('')+'</div></div>'}
   if(parks.size)h+='<div class="slab">Meiste Besuche<small>Besuche</small></div>'+sRank(parks,0,k=>cName(pc.get(k)||''));
-  if(lands.size){const lf=new Map(),ln=new Map();use.forEach(t=>{(t.countries||[]).forEach(c=>{const k=cName(c),d=t.start_date;if(!lf.has(k)||d<lf.get(k))lf.set(k,d)});
-      ((t.data&&t.data.hotels)||[]).forEach(x=>{const c=x.c||((t.countries||[]).length===1?t.countries[0]:null);if(c)ln.set(cName(c),(ln.get(cName(c))||0)+(Math.max(0,Math.round(+x.nights)||0)))})});
-    const mo=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],fm=d=>mo[+d.slice(5,7)-1]+' '+d.slice(0,4);
-    h+='<div class="slab">Länder<small>Touren</small></div>'+sRank(lands,0,isAdm()?(k=>'seit '+fm(lf.get(k))+(ln.get(k)?' · '+ln.get(k)+(ln.get(k)===1?' Übernachtung':' Übernachtungen'):'')):null,isAdm()?60:6)}
+  if(lands.size)h+='<div class="slab">Länder<small>Touren</small></div>'+sRank(lands,0,null,6);
   if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
   const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
   if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
-  if(isAdm()){const hr=use.flatMap(t=>((t.data&&t.data.hotels)||[]).filter(h=>h&&h.n).map(h=>({n:h.n,k:Math.max(0,Math.round(+h.nights)||0),t,c:h.c||null,b:hBrand(h.n)})));
+  if(isAdm()){const hr=use.flatMap(t=>((t.data&&t.data.hotels)||[]).filter(h=>h&&h.n).map(h=>({n:h.n,k:Math.max(0,Math.round(+h.nights)||0),t,b:hBrand(h.n)})));
     if(hr.length){const nights=hr.reduce((a,x)=>a+x.k,0),hm=new Map(),hs=new Map(),bm=new Map(),bs=new Map(),cm=new Map(),ym=new Map(),nm=new Map();
       hr.forEach(x=>{const key=hKey(x.n);if(!nm.has(key))nm.set(key,x.n);hm.set(key,(hm.get(key)||0)+x.k);hs.set(key,(hs.get(key)||0)+1);
         if(x.b){bm.set(x.b,(bm.get(x.b)||0)+x.k);bs.set(x.b,(bs.get(x.b)||0)+1)}
-        const c=x.c||((x.t.countries||[]).length===1?x.t.countries[0]:null);if(c)cm.set(cName(c),(cm.get(cName(c))||0)+x.k);
+        const c=(x.t.countries||[]).length===1?x.t.countries[0]:null;if(c)cm.set(cName(c),(cm.get(cName(c))||0)+x.k);
         const y=x.t.start_date.slice(0,4);ym.set(y,(ym.get(y)||0)+x.k)});
       const named=new Map([...hm.entries()].map(([k,v])=>[nm.get(k),v])),ns=k=>{const key=[...nm.entries()].find(e=>e[1]===k)[0];return hs.get(key)+(hs.get(key)===1?' Aufenthalt':' Aufenthalte')};
       const branded=hr.filter(x=>x.b).reduce((a,x)=>a+x.k,0);
-      h+=`<div class="slab">Unterkünfte<small>Nächte</small></div><div class="sc sbig"><div><b>${nights}</b><span>Übernachtungen</span></div><div><b>${hr.length}</b><span>Aufenthalte</span></div><div><b>${hm.size}</b><span>verschiedene Unterkünfte</span></div><div><b>${nights?Math.round(branded/nights*100):0} %</b><span>in Ketten</span></div></div>`;
-      {const nH=hr.filter(x=>hIsH(x.n)).reduce((a,x)=>a+x.k,0),nA=nights-nH;if(nA>0&&nH>0)h+=`<div class="sc sbig"><div><b>${Math.round(nH/nights*100)} %</b><span>Hotel</span></div><div><b>${100-Math.round(nH/nights*100)} %</b><span>Airbnb &amp; Ferienwohnung</span></div></div>`}
-      {const vm=new Map(),dm=new Map();hr.forEach(x=>{const k=hKey(x.n);vm.set(nm.get(k),hs.get(k))});const ra=new Map([...vm.entries()].filter(([,v])=>v>1));if(ra.size)h+='<div class="slab">Unterkünfte mit den meisten Besuchen<small>Aufenthalte</small></div>'+sRank(ra,0,null,5);
-        hr.forEach(x=>{if(!dm.has(x.t.id))dm.set(x.t.id,{t:x.t,s:new Set()});dm.get(x.t.id).s.add(hKey(x.n))});const bt=[...dm.values()].sort((a,b)=>b.s.size-a.s.size||b.t.start_date.localeCompare(a.t.start_date))[0];
-        if(bt&&bt.s.size>1)h+=`<div class="slab">Tour mit den meisten Unterkünften</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(bt.t.title)}</b><small>${sDate(bt.t)}${SYEAR==='alle'?bt.t.start_date.slice(0,4):''}</small></div><span class="sct">${bt.s.size}</span></div></div>`}
-      if(bm.size)h+='<div class="slab">Ketten<small>Nächte</small></div>'+sRank(bm,0,k=>bs.get(k)+(bs.get(k)===1?' Aufenthalt':' Aufenthalte'),6)+'<p class="hintx">Untermarken zählen zur Kette, z. B. Ibis Budget und Ibis Styles zu Ibis, Holiday Inn Express zu Holiday Inn.</p>';
-      h+='<div class="slab">Meiste Nächte in einer Unterkunft<small>Nächte</small></div>'+sRank(named,0,ns,5);
-      if(cm.size>1)h+='<div class="slab">Übernachtungen pro Land<small>Nächte</small></div>'+sRank(cm,0,null,6);
-      if(SYEAR==='alle'&&ym.size>1){const yy=[...ym.entries()].sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0];h+=`<div class="slab">Jahr mit den meisten Übernachtungen</div><div class="sc"><div class="srow"><div class="snm"><b>${yy[0]}</b></div><span class="sct">${yy[1]}</span></div></div>`}}}
+      h+=`<div class="slab">Hotels<small>Nächte</small></div><div class="sc sbig"><div><b>${nights}</b><span>Hotelnächte</span></div><div><b>${hr.length}</b><span>Aufenthalte</span></div><div><b>${hm.size}</b><span>verschiedene Hotels</span></div><div><b>${nights?Math.round(branded/nights*100):0} %</b><span>in Ketten</span></div></div>`;
+      if(bm.size)h+='<div class="slab">Ketten<small>Nächte</small></div>'+sRank(bm,0,k=>bs.get(k)+(bs.get(k)===1?' Aufenthalt':' Aufenthalte'),6);
+      h+='<div class="slab">Meiste Nächte im Hotel<small>Nächte</small></div>'+sRank(named,0,ns,5);
+      if(cm.size>1)h+='<div class="slab">Hotelnächte pro Land<small>Nächte</small></div>'+sRank(cm,0,null,6);
+      if(SYEAR==='alle'&&ym.size>1){const yy=[...ym.entries()].sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0];h+=`<div class="slab">Jahr mit den meisten Hotelnächten</div><div class="sc"><div class="srow"><div class="snm"><b>${yy[0]}</b></div><span class="sct">${yy[1]}</span></div></div>`}}}
   const ft=use.filter(t=>t.data&&t.data.flights&&t.data.flights.length).reverse(),fl=ft.flatMap(t=>t.data.flights);
   if(fl.length){const fkm=fl.reduce((n,f)=>n+(f.km||0),0);
     const alm=new Map();fl.forEach(f=>{if(f.airline)alm.set(f.airline,(alm.get(f.airline)||0)+1)});const alh=alm.size?`<p class="sfal">${[...alm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([k,v])=>`<span>${esc(k)} <b>${v}</b></span>`).join(' · ')}</p>`:'';
@@ -3942,27 +3904,19 @@ const qzBuild=()=>{
   const hc=new Map();/* Hotel → Länder (nur aus Touren mit genau einem Land) */
   (SRC.hotels||[]).forEach(h=>{if(h.c&&h.c.length===1){if(!hc.has(h.n))hc.set(h.n,new Set());hc.get(h.n).add(h.c[0])}});
   const H=[...new Set((SRC.hotels||[]).map(h=>h.n))];
-  T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4||leaks(t,hs.map(h=>h.n)))return;const mine=hs.map(h=>h.n),c=((hs.find(h=>BR.test(h.n)&&h.c)||{}).c)||(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
+  T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];if(!hs.length||H.length<4||leaks(t,hs.map(h=>h.n)))return;const mine=hs.map(h=>h.n),c=(t.countries||[])[0],nb=NB[c]||[],oth=H.filter(h=>!mine.includes(h));
     const t1=oth.filter(h=>hc.has(h)&&hc.get(h).has(c)),t2=oth.filter(h=>!t1.includes(h)&&hc.has(h)&&nb.some(n=>hc.get(h).has(n))),t3=oth.filter(h=>!t1.includes(h)&&!t2.includes(h));
     const mL=new Set(mine.map(hLab)),tl2=l=>[...new Set(l.map(hLab))].filter(x=>!mL.has(x)),isB=x=>BR.test(x)||HL_ALL.has(x),bm=mine.filter(h=>BR.test(h));
     /* Nur Touren mit mindestens einem Kettenhotel: Marke als Antwort, Ablenker aus fester Länderliste (reale Budget-/Mittelklasse-Ketten), dann aus anderen Touren */
     if(bm.length){const rt=hLab(qzPick(bm,1)[0]),ls=(HL[c]||[]).filter(x=>!mL.has(x)),tt=[tl2(t1),tl2(t2),tl2(t3)];
-    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).filter(isB).concat(ls),'Unterkünfte bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],[ls,...tt.map(l=>l.filter(isB))])}
-    hs.filter(h=>h.nights>0&&hIsH(h.n)).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) in „${h.n}“?`,String(h.nights),w.map(String),'Unterkünfte bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
+    add('hotel',`Wo habt ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) übernachtet?`,rt,oth.map(hLab).filter(isB).concat(ls),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(h=>h.n+(h.nights?' ('+h.nights+' N.)':'')).join(', '),['t:'+t.id],[ls,...tt.map(l=>l.filter(isB))])}
+    hs.filter(h=>h.nights>0).forEach(h=>{const w=[h.nights-2,h.nights-1,h.nights+1,h.nights+2].filter(v=>v>0);if(w.length>=3)add('nacht',`Wie viele Nächte wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) in „${h.n}“?`,String(h.nights),w.map(String),'Hotels bei dieser Tour ('+fd(t.start_date)+'): '+hs.map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])})});
   /* Flüge: Airline */
   const AL=[...new Set(SRC.air||[])];
   T.forEach(t=>((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline&&f.von&&f.nach&&AL.length>=4&&!(f.km>=3000))add('flug',`Mit welcher Airline seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) von ${apN(f.von)} nach ${apN(f.nach)} geflogen?`,f.airline,AL.filter(a=>a!==f.airline&&!/emirates/i.test(a)),(f.d?fd(f.d)+': ':'')+apN(f.von)+' → '+apN(f.nach)+(f.nr?', '+f.nr:'')+(f.typ?', '+f.typ:'')+(f.dauer?', '+f.dauer+' h':'')+(f.km?', '+nf(f.km)+' km':''),['t:'+t.id])}));
-  /* Unterkunft ohne Hotel (Airbnb/FeWo): lieber nach dem Land fragen als Namen raten */
-  const cNm=c=>cName(c);
-  if(ctry.length>=4)T.forEach(t=>((t.data&&t.data.hotels)||[]).forEach(h=>{const c=h.c||((t.countries||[]).length===1?t.countries[0]:null);if(!c||hIsH(h.n))return;
-    add('land',`In welchem Land war euer Quartier „${h.n.replace(/\s*\(.*?\)/,'')}“ bei „${t.title}“ (${t.start_date.slice(0,4)})?`,cNm(c),ctry.filter(x=>x!==c).map(cNm),'Unterkünfte bei dieser Tour ('+fd(t.start_date)+'): '+((t.data&&t.data.hotels)||[]).map(g=>g.n+(g.nights?' ('+g.nights+' N.)':'')).join(', '),['t:'+t.id])}));
-  /* Schätzfragen (Janek 13.12.): Antwort in Spannen, Auflösung mit genauem Wert */
-  const spans=(v,step,unit)=>{const lo=Math.floor(v/step)*step,f=l=>nf(l)+'–'+nf(l+step)+' '+unit,o=[-2,-1,1,2].map(i=>lo+i*step).filter(l=>l>=0);return{right:f(lo),wrong:o.map(f)}};
-  T.forEach(t=>{if(t.km>=100&&!(t.data&&t.data.km_geschaetzt)){const st=t.km<400?100:t.km<1500?250:500,r=spans(t.km,st,'km');add('schaetz',`Wie viele Kilometer seid ihr bei „${t.title}“ (${t.start_date.slice(0,4)}) ungefähr am Boden gefahren?`,r.right,r.wrong,'Genau: '+nf(t.km)+' km (Straße)',['t:'+t.id])}
-    const on=pVisN(t);if(on>=6){const r=spans(on,on<15?4:8,'Orte');add('schaetz',`An wie vielen Orten wart ihr bei „${t.title}“ (${t.start_date.slice(0,4)})?`,r.right,r.wrong,'Genau: '+on+' Orte',['t:'+t.id])}});
   /* Auswahl: Fragetypen mischen, höchstens 2 pro Typ, nichts doppelt (Tour/Ort/Jahr); über Runden hinweg zuerst neue Fragen */
   let seen=[];try{seen=JSON.parse(localStorage.getItem('rt_qz_seen')||'[]')}catch(e){}
-  const RARE={meist:.25,km:.25,orte:.25,zuerst:.3},CAP={schaetz:2,jahr:3,flug:3,dabei:2,nicht:2,meistj:2,reihe:2},used=new Set(),Q=[],n={},ids=[];
+  const RARE={meist:.25,km:.25,orte:.25,zuerst:.3},CAP={jahr:3,flug:3,dabei:2,nicht:2,meistj:2,reihe:2},used=new Set(),Q=[],n={},ids=[];
   let rec=[];try{rec=JSON.parse(localStorage.getItem('rt_qz_keys')||'[]')}catch(e){}
   const blk=new Set(rec.flat());let strict=true;
   const ok=c=>c.k.every(k=>!used.has(k)&&!(strict&&blk.has(k)))&&[...new Set(c.wrong)].filter(w=>w!==c.right).length>=c.nw;
@@ -3987,7 +3941,7 @@ const qzClose=fromPop=>{if(!QZ)return;QZ.el.remove();QZ=null;if(!fromPop)history
 const QUIZ_ALLE=false,qzOn=()=>isAdm()||QUIZ_ALLE;let QZ_SRC=null;
 const qzSrcFromStats=()=>{const TA=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length),pm=new Map(),hm=new Map(),air=new Set();
   TA.forEach(t=>{(t.parks||[]).forEach(p=>{if(!pm.has(p))pm.set(p,new Set());(t.countries||[]).forEach(c=>pm.get(p).add(c))});
-    ((t.data&&t.data.hotels)||[]).forEach(h=>{if(h.n&&!hm.has(h.n))hm.set(h.n,h.c?[h.c]:(t.countries||[]).length===1?[t.countries[0]]:null)});((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline)air.add(f.airline)})});
+    ((t.data&&t.data.hotels)||[]).forEach(h=>{if(h.n&&!hm.has(h.n))hm.set(h.n,(t.countries||[]).length===1?[t.countries[0]]:null)});((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline)air.add(f.airline)})});
   return{own:TA.filter(t=>(t.companions||[]).some(isMe)),parks:[...pm.entries()].map(([p,c])=>({p,c:[...c]})),hotels:[...hm.entries()].map(([n,c])=>({n,c})),air:[...air]}};
 const qzStart=async()=>{if(QZ||!qzOn())return;
   if(isAdm()){if(!STATS){try{const r=await sb.from('stat_tours').select('*').order('start_date');if(r.error)throw r.error;STATS=(r.data||[]).filter(t=>!(t.data&&t.data.nie))}catch(e){toast('Daten nicht verfügbar');return}}QZ_SRC=qzSrcFromStats()}
@@ -4053,7 +4007,7 @@ const wrSlides=(y,who,src,cst)=>{
   const hm=new Map(),hc=new Set();T.forEach(t=>{const hs=(t.data&&t.data.hotels)||[];hs.forEach(x=>hm.set(x.n,(hm.get(x.n)||0)+(+x.nights||0)));if(hs.length)(t.countries||[]).forEach(c=>hc.add(c))});
   const hn=[...hm.values()].reduce((n,v)=>n+v,0);
   if(hn){const hr=[...hm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-    S.push({c:'wd',h:`<span class="k">Hotels</span><span class="n">${hn}</span><span class="l">${hn===1?'Übernachtung':'Übernachtungen'}</span><p>In <b>${hr.length} ${hr.length===1?'Hotel':'Hotels'}</b>${hc.size>1?` in <b>${hc.size} Ländern</b>`:''}.</p><div class="wrl">${hr.map(([n,v])=>`<span>${esc(n)} · ${v} ${v===1?'Nacht':'Nächte'}</span>`).join('')}</div>`})}
+    S.push({c:'wd',h:`<span class="k">Hotels</span><span class="n">${hn}</span><span class="l">${hn===1?'Hotelnacht':'Hotelnächte'}</span><p>In <b>${hr.length} ${hr.length===1?'Hotel':'Hotels'}</b>${hc.size>1?` in <b>${hc.size} Ländern</b>`:''}.</p><div class="wrl">${hr.map(([n,v])=>`<span>${esc(n)} · ${v} ${v===1?'Nacht':'Nächte'}</span>`).join('')}</div>`})}
   /* Kosten (RichterSplit): nur Summen pro Tour/gesamt und Kategorien, nie pro Person */
   let cs=0,cn=0,cd=0;
   if(who==='alle'&&CO){const tc=T.filter(t=>t.data&&t.data.trip).map(t=>({t,ex:CO.filter(x=>x.kind==='ausgabe'&&x.trip_id===t.data.trip)})).filter(o=>o.ex.length);
@@ -4079,7 +4033,7 @@ const wrSlides=(y,who,src,cst)=>{
   S.push({c:'',h:`<span class="k">Alle Touren</span><div class="wrr">${T.map(t=>`<div><span class="t">${esc(t.title)}<small>${[sDate(t),sDays(t)>1?sDays(t)+' Tage':'',[...new Set(t.countries||[])].map(cName).join(', ')].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</div>`});
   /* Zusammenfassung */
   const fp=tp&&tp[1]>1?tp:null;
-  S.push({c:'wa',h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Übernachtungen</span></div>`:''}${cs?`<div><b>${nfc(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}${lcnt>2?`<div><b>${lcnt}</b><span>Ladestopps (ca.)</span></div>`:''}</div>`+
+  S.push({c:'wa',h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${W.s}</span><div class="wrg"><div><b>${T.length}</b><span>Touren</span></div><div><b>${nf(days)}</b><span>Tage</span></div><div><b>${parks.size}</b><span>Orte</span></div><div><b>${lands.size}</b><span>Länder</span></div><div><b>${nf(km)}</b><span>km Straße (ca.)</span></div><div><b>${fl.length?nf(fkm):'–'}</b><span>km Flug</span></div>${hn?`<div><b>${hn}</b><span>Hotelnächte</span></div>`:''}${cs?`<div><b>${nfc(cs)} €</b><span>Ausgaben erfasst</span></div>`:''}${lcnt>2?`<div><b>${lcnt}</b><span>Ladestopps (ca.)</span></div>`:''}</div>`+
     `${fp?`<p>Lieblingspark <b>${esc(fp[0])}</b></p>`:''}`});
   /* Spaßfolie: Toverland Halloween Nights 2026 (nur wenn wirklich niemand dort war) */
   if(y==='2026'&&!(ST||[]).some(t=>t.start_date>='2026-10-01'&&t.start_date<='2026-11-08'&&(t.parks||[]).includes('Toverland')))
@@ -4111,12 +4065,12 @@ const wrMix=(y,ts,nm)=>{
     S.svv=sv;
     if(sv>0)S.push({c:'wd',h:`<span class="k">CO₂</span><span class="n m" data-cu="${Math.round(sv/10)*10}" data-pre="ca. " data-suf=" kg">ca. ${nf(Math.round(sv/10)*10)} kg</span><span class="l">CO₂ gespart</span><p>Gegenüber einem durchschnittlichen Verbrenner auf deinen <b>${nf(ke+kh)} km</b> Straße.</p><p>Das wiegt so viel wie <b class="cu">${Math.max(1,Math.round(sv/50))}</b> ${Math.max(1,Math.round(sv/50))===1?'Capybara':'Capybaras'}.</p><p><small>E-Auto 70 g/km, Hybrid 120 g/km, Verbrenner-Durchschnitt 165 g/km (inkl. Stromerzeugung, laut Umweltbundesamt).</small></p>`})}
   const hot=ts2=>{const m=new Map();ts2.forEach(t=>((t.data&&t.data.hotels)||[]).forEach(x=>m.set(x.n,(m.get(x.n)||0)+(+x.nights||0))));return m},hA=hot(T),hM=hot(Tm),sum=m=>[...m.values()].reduce((n,v)=>n+v,0);
-  if(sum(hM))S.push({c:'',h:`<span class="k">Hotels</span><span class="n">${sum(hM)}</span><span class="l">${sum(hM)===1?'Übernachtung':'Übernachtungen'}</span><span class="of">von ${sum(hA)} ${sum(hA)===1?'Nacht':'Nächten'} gesamt</span>${chips(new Set(hA.keys()),new Set(hM.keys()))}`});
+  if(sum(hM))S.push({c:'',h:`<span class="k">Hotels</span><span class="n">${sum(hM)}</span><span class="l">${sum(hM)===1?'Hotelnacht':'Hotelnächte'}</span><span class="of">von ${sum(hA)} ${sum(hA)===1?'Nacht':'Nächten'} gesamt</span>${chips(new Set(hA.keys()),new Set(hM.keys()))}`});
   const esc0=ts2=>ts2.flatMap(t=>((t.data&&t.data.escape)||[]).filter(x=>!x.online)),eA=esc0(T),eM=esc0(Tm);
   if(eM.length)S.push({c:'wa',h:`<span class="k">Escape Rooms</span><span class="n">${eM.length}</span><span class="l">${eM.length===1?'Raum':'Räume'} geknackt</span><span class="of">von ${eA.length} ${eA.length===1?'Raum':'Räumen'} gesamt</span>${(()=>{const mine0=eM.map(x=>x.raum||'?'),rest=eA.filter(x=>!eM.includes(x)).map(x=>x.raum||'?'),a=mine0.map(x=>[x,1]).concat(rest.map(x=>[x,0])).slice(0,10);return `<div class="wrl">${a.map(([x,m])=>`<span${m?'':' class="dim"'}>${esc(x)}</span>`).join('')}${eA.length>a.length?`<span class="dim">+ ${eA.length-a.length}</span>`:''}</div>`})()}`});
   const mates=new Set(Tm.flatMap(t=>t.companions||[]).filter(n=>n!==nm));
   if(mates.size)S.push({c:'wd',h:`<span class="n">${mates.size}</span><span class="l">${mates.size===1?'Mitreisender':'Mitreisende'}</span><p>So viele verschiedene Leute waren mit dir unterwegs.</p>`})
-  const sumKg=Math.round((S.svv||0)/10)*10,grid=[[Tm.length,'Touren','von '+T.length],[nf(days),'Tage','von '+nf(dayT)],[pMy.size,'Orte','von '+pAll.size],[cMy.size,'Länder','von '+cAll.size],[km?nf(km):'','km Straße (ca.)','von '+nf(kmT)],[sum(hM)||'','Übernachtungen','von '+sum(hA)],[eM.length||'','Escape Rooms','von '+eA.length],[sumKg||'','kg CO₂ gespart','']].filter(g=>g[0]!=='');
+  const sumKg=Math.round((S.svv||0)/10)*10,grid=[[Tm.length,'Touren','von '+T.length],[nf(days),'Tage','von '+nf(dayT)],[pMy.size,'Orte','von '+pAll.size],[cMy.size,'Länder','von '+cAll.size],[km?nf(km):'','km Straße (ca.)','von '+nf(kmT)],[sum(hM)||'','Hotelnächte','von '+sum(hA)],[eM.length||'','Escape Rooms','von '+eA.length],[sumKg||'','kg CO₂ gespart','']].filter(g=>g[0]!=='');
   S.sum={c:'wa',h:`<span class="k">RichterTours Wrapped ${y}</span><span class="l">${esc(nm)}s Jahr</span><div class="wrg">${grid.map(g=>`<div><b>${g[0]}</b><span>${g[1]}</span>${g[2]?`<em>${g[2]}</em>`:''}</div>`).join('')}</div>`};}
   return S};
 /* Wrapped für alle (Test, nur Admin): Teil 1 „Unser Jahr“, Teil 2 „Dein Jahr“; Daten über RPC wrapped_data (SQL 13) */
