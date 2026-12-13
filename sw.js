@@ -1,7 +1,7 @@
 // RichterTours: Benachrichtigungen + Offline-Zwischenspeicher für die App selbst.
 // Die Seite wird immer zuerst frisch geladen; nur wenn das Netz fehlt oder zu langsam ist,
 // kommt der zuletzt gespeicherte Stand. Reisedaten speichert die App selbst (localStorage).
-const SHELL = 'rt-shell-v5';
+const SHELL = 'rt-shell-v6';
 // Bibliothek und Schriften liegen auf der eigenen Seite (keine fremden Server)
 const STATIC = [
   'vendor/supabase-js-2.49.4.js',
@@ -38,7 +38,7 @@ const netFirst = (req, key) => new Promise(resolve => {
 });
 // Gespeichert zuerst, im Hintergrund auffrischen (Bibliothek, Schriften)
 const cacheFirst = req => caches.match(req).then(hit => {
-  const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) { const c = res.clone(); caches.open(SHELL).then(x => x.put(req, c)); } return res; });
+  const net = fetch(req).then(res => { /* nur echte Dateien speichern, keine Fehler-/HTML-Seiten (sonst bleibt die Bibliothek kaputt) */ if (res && res.status === 200 && !/text\/html/i.test(res.headers.get('content-type') || '')) { const c = res.clone(); caches.open(SHELL).then(x => x.put(req, c)); } return res; });
   return hit || net;
 });
 
