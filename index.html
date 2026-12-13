@@ -3672,6 +3672,14 @@ const loadStats=async()=>{
   catch(e){$('sbody').innerHTML='<p class="hintx">Konnte die Statistik nicht laden. Bitte später nochmal.</p>'}
 };
 const pVis=t=>{const v=(t.data&&t.data.visits)||{};return (t.parks||[]).map(p=>[p,Math.max(1,Math.round(+v[p])||1)])},pVisN=t=>pVis(t).reduce((n,x)=>n+x[1],0);
+/* Hotel-Marken (Quiz + Statistik): Namensvarianten wie „IBIS“/„Ibis“ oder „B&B Hotel“/„B&B“ zusammenführen */
+const HBR=/^(B&B(?: Hotels?)?|Campanile|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Sleep Inn|Ibis|Novotel|Mercure|Kyriad|Premi[eè]re Classe|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Clarion|Moxy|ACHAT|La Quinta|AC Hotel|Forenom|Ibis)\b/i;
+const hbk=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ hotels?$/,'');
+const HB_LIST=['B&B','Campanile','Premier Inn','Holiday Inn Express','Holiday Inn','Best Western','Motel One','Sleep Inn','Ibis','Novotel','Mercure','Kyriad','Première Classe','Formule 1','Hotel F1','Travelodge','Travel Inn','Park Inn','Radisson Blu','Radisson','Hampton','Hilton Garden Inn','Hilton','Marriott','Courtyard','Leonardo','NH','Maritim','Comfort Hotel','Quality Hotel','Days Inn','Super 8','Ramada','Mövenpick','Intercity Hotel','a&o','Meininger','Generator','Clarion','Moxy','ACHAT','La Quinta','AC Hotel','Forenom'];
+const HB_MAP=new Map(HB_LIST.map(x=>[hbk(x),x]));
+const hBrand=n=>{const m=n.match(HBR);return m?(HB_MAP.get(hbk(m[1]))||m[1]):null};
+/* gleiches Hotel trotz Namensvarianten: Kleinschreibung, ohne Akzente, ohne „Hotel“/„Restaurant“ */
+const hKey=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(hotel|hotels|restaurant)\b/g,' ').replace(/[^a-z0-9&]+/g,' ').trim();
 const sRank=(m,max,sub,n)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,n||5);if(!a.length)return '';const top=a[0][1];
   return '<div class="sc">'+a.map(([k,v],i)=>`<div class="srow"><span class="srk">${i+1}</span><div class="snm"><b>${esc(k)}</b>${sub?`<small>${esc(sub(k))}</small>`:''}<div class="str"><i style="width:${Math.max(4,Math.round(v/top*100))}%"></i></div></div><span class="sct">${v}</span></div>`).join('')+'</div>'};
 /* Automatik (Janek 2.12.2026): Reisen, die ins Archiv wandern (3 Tage nach Ende), landen von selbst in der Statistik.
@@ -3740,6 +3748,19 @@ const renderStats=()=>{
   if(with_.size)h+='<div class="slab">Unterwegs mit<small>Touren</small></div>'+sRank(with_,0,null,6);
   const longest=use.slice().sort((a,b)=>sDays(b)-sDays(a))[0];
   if(longest&&sDays(longest)>1)h+=`<div class="slab">Längste Tour</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(longest.title)}</b><small>${sDate(longest)}${SYEAR==='alle'?longest.start_date.slice(0,4):''} · ${sDays(longest)} Tage</small></div></div></div>`;
+  if(isAdm()){const hr=use.flatMap(t=>((t.data&&t.data.hotels)||[]).filter(h=>h&&h.n).map(h=>({n:h.n,k:Math.max(0,Math.round(+h.nights)||0),t,b:hBrand(h.n)})));
+    if(hr.length){const nights=hr.reduce((a,x)=>a+x.k,0),hm=new Map(),hs=new Map(),bm=new Map(),bs=new Map(),cm=new Map(),ym=new Map(),nm=new Map();
+      hr.forEach(x=>{const key=hKey(x.n);if(!nm.has(key))nm.set(key,x.n);hm.set(key,(hm.get(key)||0)+x.k);hs.set(key,(hs.get(key)||0)+1);
+        if(x.b){bm.set(x.b,(bm.get(x.b)||0)+x.k);bs.set(x.b,(bs.get(x.b)||0)+1)}
+        const c=(x.t.countries||[]).length===1?x.t.countries[0]:null;if(c)cm.set(cName(c),(cm.get(cName(c))||0)+x.k);
+        const y=x.t.start_date.slice(0,4);ym.set(y,(ym.get(y)||0)+x.k)});
+      const named=new Map([...hm.entries()].map(([k,v])=>[nm.get(k),v])),ns=k=>{const key=[...nm.entries()].find(e=>e[1]===k)[0];return hs.get(key)+(hs.get(key)===1?' Aufenthalt':' Aufenthalte')};
+      const branded=hr.filter(x=>x.b).reduce((a,x)=>a+x.k,0);
+      h+=`<div class="slab">Hotels<small>Nächte</small></div><div class="sc sbig"><div><b>${nights}</b><span>Hotelnächte</span></div><div><b>${hr.length}</b><span>Aufenthalte</span></div><div><b>${hm.size}</b><span>verschiedene Hotels</span></div><div><b>${nights?Math.round(branded/nights*100):0} %</b><span>in Ketten</span></div></div>`;
+      if(bm.size)h+='<div class="slab">Ketten<small>Nächte</small></div>'+sRank(bm,0,k=>bs.get(k)+(bs.get(k)===1?' Aufenthalt':' Aufenthalte'),6);
+      h+='<div class="slab">Meiste Nächte im Hotel<small>Nächte</small></div>'+sRank(named,0,ns,5);
+      if(cm.size>1)h+='<div class="slab">Hotelnächte pro Land<small>Nächte</small></div>'+sRank(cm,0,null,6);
+      if(SYEAR==='alle'&&ym.size>1){const yy=[...ym.entries()].sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0];h+=`<div class="slab">Jahr mit den meisten Hotelnächten</div><div class="sc"><div class="srow"><div class="snm"><b>${yy[0]}</b></div><span class="sct">${yy[1]}</span></div></div>`}}}
   const ft=use.filter(t=>t.data&&t.data.flights&&t.data.flights.length).reverse(),fl=ft.flatMap(t=>t.data.flights);
   if(fl.length){const fkm=fl.reduce((n,f)=>n+(f.km||0),0);
     const alm=new Map();fl.forEach(f=>{if(f.airline)alm.set(f.airline,(alm.get(f.airline)||0)+1)});const alh=alm.size?`<p class="sfal">${[...alm.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([k,v])=>`<span>${esc(k)} <b>${v}</b></span>`).join(' · ')}</p>`:'';
@@ -3859,7 +3880,7 @@ const qzBuild=()=>{
   /* Hotels */
   const NB={DE:['NL','BE','FR','PL','AT','CH','DK','CZ','LU'],NL:['BE','DE','LU','GB'],BE:['NL','FR','DE','LU'],FR:['BE','DE','ES','IT','CH','LU','GB'],ES:['FR','PT'],IT:['FR','CH','AT'],GB:['IE','FR','NL','BE'],AT:['DE','CH','IT','CZ'],CH:['DE','FR','IT','AT'],PL:['DE','CZ'],DK:['DE','SE'],SE:['DK','NO','FI'],CZ:['DE','PL','AT'],LU:['BE','DE','FR']};
   /* Ketten-Hotels nur mit Markenname zeigen, damit der Ortsname im Namen nichts verrät */
-  const BR=/^(B&B(?: Hotels?)?|Campanile|Premier Inn|Holiday Inn Express|Holiday Inn|Best Western(?: Plus)?|Motel One|Sleep Inn|Ibis|Novotel|Mercure|Kyriad|Premi[eè]re Classe|Formule 1|Hotel F1|Travelodge|Travel ?Inn|Park Inn|Radisson Blu|Radisson|Hampton|Hilton Garden Inn|Hilton|Marriott|Courtyard|Leonardo|NH|Maritim|Comfort Hotel|Quality Hotel|Days Inn|Super 8|Ramada|Mövenpick|Intercity ?Hotel|a&o|Meininger|Generator|Ibis)\b/i;
+  const BR=HBR;
   /* Feste Liste real existierender Hotelketten je Land (vorab recherchiert, keine Websuche zur Laufzeit) */
   const HL={DE:['Motel One','Leonardo','Mercure','Ibis','B&B','Best Western','Novotel','Ramada','Park Inn','Holiday Inn Express','Hampton','a&o','Meininger'],
    PL:['Hotel Focus','Qubus Hotel','Campanile','Ibis','Mercure','Novotel','Hampton','Best Western','Holiday Inn Express','Sleep Inn'],
