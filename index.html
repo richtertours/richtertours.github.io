@@ -3682,7 +3682,7 @@ const HB_LIST=['B&B','Campanile','Premier Inn','Holiday Inn Express','Holiday In
 const HB_MAP=new Map(HB_LIST.map(x=>[hbk(x),x]));
 /* Unterkunftsart: Airbnb/Ferienwohnung/Apartment/Ferienhaus = false, alles andere (auch Aparthotel) = Hotel */
 const hIsH=n=>/aparthotel/i.test(n)||!/airbnb|\bapartments?\b|fewo|ferienwohnung|holiday (home|$)|green corner|tiny house|cabins?|^unterkunft|stugan|casa vacanza|little italy|ferienpark|ferienhaus/i.test(n);
-const hBrand=n=>{const m=n.match(HBR);return m?(HB_MAP.get(hbk(m[1]))||m[1]):null};
+const hBrand=n=>{const m=n.match(HBR);if(!m)return null;const b=HB_MAP.get(hbk(m[1]))||m[1];/* Untermarken zählen zur Kette */return b==='Holiday Inn Express'?'Holiday Inn':b==='Hilton Garden Inn'?'Hilton':b};
 /* gleiches Hotel trotz Namensvarianten: Kleinschreibung, ohne Akzente, ohne „Hotel“/„Restaurant“ */
 const hKey=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(hotel|hotels|restaurant)\b/g,' ').replace(/[^a-z0-9&]+/g,' ').trim();
 const sRank=(m,max,sub,n)=>{const a=[...m.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,n||5);if(!a.length)return '';const top=a[0][1];
@@ -3766,7 +3766,7 @@ const renderStats=()=>{
       {const vm=new Map(),dm=new Map();hr.forEach(x=>{const k=hKey(x.n);vm.set(nm.get(k),hs.get(k))});const ra=new Map([...vm.entries()].filter(([,v])=>v>1));if(ra.size)h+='<div class="slab">Unterkünfte mit den meisten Besuchen<small>Aufenthalte</small></div>'+sRank(ra,0,null,5);
         hr.forEach(x=>{if(!dm.has(x.t.id))dm.set(x.t.id,{t:x.t,s:new Set()});dm.get(x.t.id).s.add(hKey(x.n))});const bt=[...dm.values()].sort((a,b)=>b.s.size-a.s.size||b.t.start_date.localeCompare(a.t.start_date))[0];
         if(bt&&bt.s.size>1)h+=`<div class="slab">Tour mit den meisten Unterkünften</div><div class="sc"><div class="srow"><div class="snm"><b>${esc(bt.t.title)}</b><small>${sDate(bt.t)}${SYEAR==='alle'?bt.t.start_date.slice(0,4):''}</small></div><span class="sct">${bt.s.size}</span></div></div>`}
-      if(bm.size)h+='<div class="slab">Ketten<small>Nächte</small></div>'+sRank(bm,0,k=>bs.get(k)+(bs.get(k)===1?' Aufenthalt':' Aufenthalte'),6);
+      if(bm.size)h+='<div class="slab">Ketten<small>Nächte</small></div>'+sRank(bm,0,k=>bs.get(k)+(bs.get(k)===1?' Aufenthalt':' Aufenthalte'),6)+'<p class="hintx">Untermarken zählen zur Kette, z. B. Ibis Budget und Ibis Styles zu Ibis, Holiday Inn Express zu Holiday Inn.</p>';
       h+='<div class="slab">Meiste Nächte in einer Unterkunft<small>Nächte</small></div>'+sRank(named,0,ns,5);
       if(cm.size>1)h+='<div class="slab">Übernachtungen pro Land<small>Nächte</small></div>'+sRank(cm,0,null,6);
       if(SYEAR==='alle'&&ym.size>1){const yy=[...ym.entries()].sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0];h+=`<div class="slab">Jahr mit den meisten Übernachtungen</div><div class="sc"><div class="srow"><div class="snm"><b>${yy[0]}</b></div><span class="sct">${yy[1]}</span></div></div>`}}}
