@@ -1410,12 +1410,12 @@ const nextUp=(t=T)=>{
   /* Admin-Test: Steht im Park „Abfahrt HH:MM“ in der Notiz, bleibt die Kachel bis dahin beim Park, danach „Fahrt nach …“ mit Ankunft */
   if(s.k!=='soon'&&isAdm()){const now=Date.now();let j=-1;flat.forEach((x,k)=>{if(x.at<=now)j=k});
     if(j>=0){const m=ABRE.exec(flat[j].it[2]||'');
-      if(m){const ab=at(flat[j].d.d,m[1]);if(now<ab)ix=j;else if(flat[j+1])ix=j+1,drive=flat[j+1]}}}
+      if(m&&flat[j+1])ix=j+1,drive={n:flat[j+1],ab:m[1]}}}
   const f=flat[ix];
   let [v,su]=noPruef(f.it[1],f.it[2]);
   const abM=ABRE.exec(su||'');
   if(isAdm()&&abM&&!drive)return {tag:'Abfahrt '+abM[1],v,s:stripAb(su),nav:navUrl(f.it[3]),it:f.it,d:f.d};
-  if(drive){const tm=/^\d\d:\d\d$/.test(f.it[0])?f.it[0]:'';return {tag:tm?'Ankunft '+tm:`${f.d.k} ${f.d.n}.`,v:'Fahrt nach '+v,s:stripAb(su),nav:navUrl(f.it[3]),it:f.it,d:f.d}}
+  if(drive){const tm=/^\d\d:\d\d$/.test(f.it[0])?f.it[0]:'';return {tag:'Abfahrt '+drive.ab,v:'Fahrt nach '+v,s:tm?'Ankunft '+tm:'',nav:navUrl(f.it[3]),it:f.it,d:f.d}}
   return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v,s:su,nav:navUrl(f.it[3]),it:f.it,d:f.d};
 };
 /* Fahrten: Programmpunkt mit Fahrer (it[5]) und „Bescheid an“ (it[6], wer wartet bzw. abgeholt wird).
