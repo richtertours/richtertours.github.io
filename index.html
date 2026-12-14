@@ -1410,7 +1410,7 @@ const nextUp=(t=T)=>{
   /* Steht im Park „Abfahrt HH:MM“ in der Notiz, bleibt die Kachel bis dahin beim Park, danach „Fahrt nach …“ mit Ankunft */
   if(s.k!=='soon'){const now=Date.now();let j=-1;flat.forEach((x,k)=>{if(x.at<=now)j=k});
     if(j>=0){const m=ABRE.exec(flat[j].it[2]||'');
-      if(m&&flat[j+1])ix=j+1,drive={n:flat[j+1],ab:m[1]}}}
+      if(m&&flat[j+1]&&at(flat[j].d.d,m[1])>flat[j].at)ix=j+1,drive={n:flat[j+1],ab:m[1]}}}
   const f=flat[ix];
   let [v,su]=noPruef(f.it[1],f.it[2]);
   const abM=ABRE.exec(su||'');
