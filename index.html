@@ -1398,14 +1398,24 @@ const itAt=(d,its)=>{let last='07:00';return its.map(it=>{let t=/^\d\d:\d\d$/.te
 const pickIx=(ats,now)=>{let i=ats.findIndex(a=>a>now);if(i===-1)return ats.length-1;if(i>0&&now-ats[i-1]<60*6e4&&ats[i]-now>45*6e4)i--;return i};
 /* Im Ablauf: der zuletzt begonnene Punkt ist „jetzt“, außer der nächste kommt in weniger als 45 Min */
 const nowIx=(ats,now)=>{const i=ats.findIndex(a=>a>now);if(i===-1)return ats.length-1;if(i===0||ats[i]-now<=45*6e4)return i;return i-1};
+const ABRE=/\bAbfahrt\s+(\d\d:\d\d)\b/;
+const stripAb=su=>String(su||'').split(/\s·\s/).filter(g=>!ABRE.test(g)).join(' · ');
 const nextUp=(t=T)=>{
   const s=state(t),days=t.days.filter(d=>d.d);
   if(s.k==='past')return {tag:'Vorbei',v:'Die Reise ist vorbei',s:'Bis zum nächsten Mal'};
   const flat=[];
   days.forEach(d=>{const its=d.it.filter(forMe);itAt(d,its).forEach((a,k)=>flat.push({d,it:its[k],at:a}))});
   if(!flat.length)return null;
-  const f=flat[s.k==='soon'?0:pickIx(flat.map(x=>x.at),Date.now())];
-  const [v,su]=noPruef(f.it[1],f.it[2]);
+  let ix=s.k==='soon'?0:pickIx(flat.map(x=>x.at),Date.now()),drive=null;
+  /* Admin-Test: Steht im Park „Abfahrt HH:MM“ in der Notiz, bleibt die Kachel bis dahin beim Park, danach „Fahrt nach …“ mit Ankunft */
+  if(s.k!=='soon'&&isAdm()){const now=Date.now();let j=-1;flat.forEach((x,k)=>{if(x.at<=now)j=k});
+    if(j>=0){const m=ABRE.exec(flat[j].it[2]||'');
+      if(m){const ab=at(flat[j].d.d,m[1]);if(now<ab)ix=j;else if(flat[j+1])ix=j+1,drive=flat[j+1]}}}
+  const f=flat[ix];
+  let [v,su]=noPruef(f.it[1],f.it[2]);
+  const abM=ABRE.exec(su||'');
+  if(isAdm()&&abM&&!drive)return {tag:'Abfahrt '+abM[1],v,s:stripAb(su),nav:navUrl(f.it[3]),it:f.it,d:f.d};
+  if(drive){const tm=/^\d\d:\d\d$/.test(f.it[0])?f.it[0]:'';return {tag:tm?'Ankunft '+tm:`${f.d.k} ${f.d.n}.`,v:'Fahrt nach '+v,s:stripAb(su),nav:navUrl(f.it[3]),it:f.it,d:f.d}}
   return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v,s:su,nav:navUrl(f.it[3]),it:f.it,d:f.d};
 };
 /* Fahrten: Programmpunkt mit Fahrer (it[5]) und „Bescheid an“ (it[6], wer wartet bzw. abgeholt wird).
