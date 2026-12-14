@@ -2125,7 +2125,7 @@ const showDay=i=>{
     const [ti,su0,open]=noPruef(x[1],x[2]);
     const oe=oeffOf(x,su0),oz=ozRows(oe.o,x[8]);
     const ab=abfOf(x,ti,oe.su),su=ab.su,ti2=ab.ti,dep=ab.dep;
-    const lab=dep||!/^\d{1,2}:\d{2}$/.test(x[0]||'')?'':LABAN.test(ti2)?'an':LABAB.test(ti2)?'ab':'';
+    const lab=dep||!/^\d{1,2}:\d{2}$/.test(x[0]||'')?'':LABAN.test(ti2)?'an':LABAB.test(ti2)?'ab':oe.o?'an':'';
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
     const inner=kompOn()?`<span class="t${dep||lab?' ab2':''}">${lab?`<span><i>${lab}</i>${lab==='ab'?'<u>':'<em>'}${esc(x[0])}${lab==='ab'?'</u>':'</em>'}</span>`:dep?(x[0]&&x[0]!==dep&&!ab.solo?(hmMin(dep)>=0&&hmMin(dep)<hmMin(x[0])?`<span><i>ab</i><u>${esc(dep)}</u></span><span><i>an</i><em>${esc(x[0])}</em></span>`:`<span><i>an</i><em>${esc(x[0])}</em></span><span><i>ab</i><u>${esc(dep)}</u></span>`):`<span><i>ab</i><u>${esc(dep)}</u></span>`):esc(x[0]||'')}${who.length&&!(grouped&&who.length<2)?`<span class="wp">${whoPills(who)}</span>`:''}</span><span class="bd"><b>${esc(ti2)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}</span>${x[3]?`<span class="map ic" aria-label="${maps?'Navigation':'Öffnen'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></span>`:''}`:`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
