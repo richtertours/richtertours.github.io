@@ -214,6 +214,8 @@ button.ev{width:100%;border:0;text-align:left;font:inherit;color:inherit;cursor:
 a.ev:active{transform:scale(.98)}
 .tl li.night::before{background:var(--bg);border-color:var(--mute);border-style:dashed}
 .tl li.night .ev{background:transparent;box-shadow:inset 0 0 0 1px var(--sep)}
+.tl.k .ev .t.ab2{width:56px;display:flex;flex-direction:column;gap:1px;padding-top:0}.ab2 em{font-style:normal;font-size:15px;line-height:1.2;font-weight:600;color:var(--ink)}.ab2 u{text-decoration:none;font-size:15px;line-height:1.2;font-weight:700;color:var(--acct)}.ab2 i{font-style:normal;font-size:10px;font-weight:600;color:var(--mute);margin-top:2px}
+.tl li.fz{padding-bottom:6px}.tl li.fz::before{display:none}.fzr{display:flex;align-items:center;gap:7px;padding:0 4px 0 8px;font-size:12px;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}.fzr svg{color:var(--acct)}
 /* Unterkunft */
 .stays{grid-column:span 2;display:grid;background:var(--card);border-radius:20px;overflow:hidden}
 .stay{padding:12px 14px;border-top:1px solid var(--sep)}
@@ -2086,6 +2088,14 @@ const planNames=()=>[...new Set(T.days.flatMap(d=>d.it.flatMap(whoOf)))];
 const drawPfil=on=>{const el=$('pfil'),ns=on?planNames():[];el.hidden=!ns.length;if(!ns.length)return;
   if(PFIL&&!ns.includes(PFIL))PFIL='';
   el.innerHTML=`<div class="pf" role="group" aria-label="Person"><button type="button" data-pf="" aria-pressed="${!PFIL}">Alle</button>${ns.map(n=>`<button type="button" data-pf="${esc(n)}" aria-pressed="${PFIL===n}">${esc(isMe(n)?'Ich':n)}</button>`).join('')}</div><button type="button" class="pg" data-pg="1" aria-pressed="${PGRP}"${PFIL?' disabled':''}>Nach Person</button>`};
+/* Abfahrt: „Abfahrt 14:53“ in der Notiz oder Punkt „Abfahrt: 09:00 Uhr“ → eigene Zeit in der Zeitspalte (an / ab), dazu Fahrzeit bis zum nächsten Punkt */
+const ABFRE=/(?:\s*·\s*)?\bAbfahrt\s+(\d{1,2}:\d{2})\b/i,ABFTI=/^Abfahrt:?\s*(\d{1,2}:\d{2})(?:\s*Uhr)?$/i;
+const abfOf=(x,ti,su)=>{su=su||'';let m=ABFTI.exec((ti||'').trim());
+  if(m)return {dep:m[1].replace(/^(\d):/,'0$1:'),ti:su||'Abfahrt',su:su?'Abfahrt':'',solo:1};
+  m=ABFRE.exec(su);if(m)return {dep:m[1].replace(/^(\d):/,'0$1:'),ti,su:su.replace(ABFRE,'').replace(/^\s*·\s*/,'')};
+  return {dep:'',ti,su}};
+const hmMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());return m?+m[1]*60+ +m[2]:-1};
+const fahrtMin=(d,a)=>{const x=hmMin(d),y=hmMin(a);if(x<0||y<0)return 0;const r=(y-x+1440)%1440;return r>0&&r<=720?r:0};
 const showDay=i=>{
   DAYI=i;drawSeg();
   const d=T.days[i];let its=d.it.filter(x=>PALL||$('pseg').hidden||forMe(x));
@@ -2102,15 +2112,17 @@ const showDay=i=>{
   const view=grouped&&its.some(x=>whoOf(x).length)?(()=>{const o=[];planNames().filter(n=>its.some(x=>whoOf(x).includes(n))).forEach(n=>{o.push({h:isMe(n)?'Ich':n});its.filter(x=>whoOf(x).includes(n)).forEach(x=>o.push(x))});const c=its.filter(x=>!whoOf(x).length);if(c.length){o.push({h:'Gemeinsam'});c.forEach(x=>o.push(x))}return o})():its;
   $('tl').innerHTML=(its.length?'':'<li class="none"><div class="ev"><small>Für dich steht an diesem Tag nichts Eigenes an.</small></div></li>')+view.map((x,k)=>{if(x.h)return `<li class="gh">${esc(x.h)}</li>`;
     const [ti,su0,open]=noPruef(x[1],x[2]);
-    const oe=oeffOf(x,su0),su=oe.su,oz=ozRows(oe.o,x[8]);
+    const oe=oeffOf(x,su0),oz=ozRows(oe.o,x[8]);
+    const ab=abfOf(x,ti,oe.su),su=ab.su,ti2=ab.ti,dep=ab.dep;
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
-    const inner=kompOn()?`<span class="t">${esc(x[0]||'')}${who.length&&!(grouped&&who.length<2)?`<span class="wp">${whoPills(who)}</span>`:''}</span><span class="bd"><b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}</span>${x[3]?`<span class="map ic" aria-label="${maps?'Navigation':'Öffnen'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></span>`:''}`:`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
+    const inner=kompOn()?`<span class="t${dep?' ab2':''}">${dep?(x[0]&&x[0]!==dep&&!ab.solo?`<em>${esc(x[0])}</em><u>${esc(dep)}</u><i>an / ab</i>`:`<u>${esc(dep)}</u><i>ab</i>`):esc(x[0]||'')}${who.length&&!(grouped&&who.length<2)?`<span class="wp">${whoPills(who)}</span>`:''}</span><span class="bd"><b>${esc(ti2)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}</span>${x[3]?`<span class="map ic" aria-label="${maps?'Navigation':'Öffnen'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></span>`:''}`:`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
     const cls=[mine?'':'other',cur<0?'':k<cur?'done':k===cur?'now':''].filter(Boolean).join(' ');
     /* Verweist ein Punkt auf die Ideen (z. B. „eine Idee von der Liste“), direkt dorthin springen */
     const ii=!x[3]&&!d.idea&&/\bIdee/i.test(x[1]+' '+(x[2]||''))?T.days.findIndex(y=>y.idea):-1;
     if(ii>=0)return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}><button type="button" class="ev" data-idea="${ii}">${inner}${kompOn()?'<span class="map ic" aria-label="Ideen ansehen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>':'<span class="map">Ideen ansehen →</span>'}</button></li>`;
-    return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`;
+    const nx=view[k+1],fz=dep&&nx&&!nx.h&&kompOn()?fahrtMin(dep,nx[0]):0;
+    return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}>${x[3]?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`+(fz?`<li class="fz"><div class="fzr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Fahrt ${Math.floor(fz/60)}:${String(fz%60).padStart(2,'0')} Std.</div></li>`:'');
   }).join('')+(()=>{const s=d.d&&stayOn(T,d.d);return s?`<li class="night"><a class="ev" href="${esc(stayNav(s))}" target="_blank" rel="noopener">${kompOn()?`<span class="t" aria-label="Übernachtung"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/></svg></span><span class="bd"><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}</span><span class="map ic" aria-label="Navigation"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></span>`:`<span class="t">Übernachtung</span><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<span class="map">Navigation →</span>`}</a></li>`:''})();
 };
 $('pfil').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.pg){PGRP=!PGRP;try{localStorage.setItem('rt-plan-grp',PGRP?'1':'0')}catch(err){}}else{PFIL=b.dataset.pf||'';try{localStorage.setItem('rt-plan-fil',PFIL)}catch(err){}}showDay(DAYI)});
