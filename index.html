@@ -2115,8 +2115,12 @@ const showDay=i=>{
   const grouped=opt&&PGRP&&!PFIL;
   /* Am Reisetag: Erledigtes blass, aktueller Punkt markiert */
   const live=d.d&&its.length&&state(T).k==='now'&&d.d===dayKey(Date.now()),cur0=live?nowIx(itAt(d,its),Date.now()):-1,cur=grouped?-1:cur0;
-  $('chips').innerHTML=T.days.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===i}" class="chip${j===i?' on':''}${x.con?' con':''}${x.idea?' idea':''}" data-i="${j}">${x.idea?`<b style="font-size:13px">${esc(x.k)}</b>`:`<small>${esc(x.k)}</small><b>${esc(x.n)}</b>`}</button>`).join('');
-  {const c=$('chips').querySelector('.on');if(c&&$('chips').scrollWidth>$('chips').clientWidth)$('chips').scrollLeft=c.offsetLeft-$('chips').offsetLeft-2}
+  {const ch=$('chips'),sl=ch.scrollLeft;ch.innerHTML=T.days.map((x,j)=>`<button type="button" role="tab" aria-selected="${j===i}" class="chip${j===i?' on':''}${x.con?' con':''}${x.idea?' idea':''}" data-i="${j}">${x.idea?`<b style="font-size:13px">${esc(x.k)}</b>`:`<small>${esc(x.k)}</small><b>${esc(x.n)}</b>`}</button>`).join('');
+  /* Scrollposition behalten; aktiven Tag nur bei Bedarf sanft in Sicht holen */
+  ch.scrollLeft=sl;const c=ch.querySelector('.on');
+  if(c&&ch.scrollWidth>ch.clientWidth){const l=c.offsetLeft-ch.offsetLeft,r=l+c.offsetWidth,pad=24;
+    if(l-pad<ch.scrollLeft)ch.scrollTo({left:Math.max(0,l-pad),behavior:'smooth'});
+    else if(r+pad>ch.scrollLeft+ch.clientWidth)ch.scrollTo({left:r+pad-ch.clientWidth,behavior:'smooth'})}}
   $('dh').textContent=d.w;
   $('dp').textContent=d.tag;$('dp').className='pill'+(d.con?' con':'');
   $('tl').className='tl'+(d.con?' con':'')+(kompOn()?' k':'');
