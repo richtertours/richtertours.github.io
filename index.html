@@ -2152,8 +2152,8 @@ const SWIPE_ALLE=false,swipeOn=()=>SWIPE_ALLE||isAdm();
  v.addEventListener('touchend',e=>{if(!ok)return;ok=0;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-st>700)return;
   const j=DAYI+(dx<0?1:-1);if(j<0||j>=T.days.length)return;
-  showDay(j);window.scrollTo(0,0);const m=document.querySelector('main');if(m)m.scrollTop=0;
-  const c=$('chips').querySelector('.chip.on');if(c&&c.scrollIntoView)c.scrollIntoView({inline:'center',block:'nearest'})},{passive:true});
+  showDay(j);/* Position ruhig lassen; nur wenn die Tage-Leiste oben aus dem Bild ist, sanft hochholen */
+  const ch=$('chips');if(ch.getBoundingClientRect().top<0)ch.scrollIntoView({block:'start',behavior:'smooth'})},{passive:true});
 })();
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showDay(+b.dataset.i)});
 /* Während der Reise startet der Ablauf beim heutigen Tag */
