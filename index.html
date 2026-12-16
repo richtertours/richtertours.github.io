@@ -2111,7 +2111,7 @@ const abfOf=(x,ti,su)=>{su=su||'';let m=ABFTI.exec((ti||'').trim());
   m=ABFRE.exec(su);if(m)return {dep:m[1].replace(/^(\d):/,'0$1:'),ti,su:su.replace(ABFRE,'').replace(/^\s*·\s*/,'')};
   return {dep:'',ti,su}};
 const hmMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());return m?+m[1]*60+ +m[2]:-1};
-const fahrtMin=(d,a)=>{const x=hmMin(d),y=hmMin(a);if(x<0||y<0)return 0;const r=(y-x+1440)%1440;return r>0&&r<=720?Math.ceil(r/5)*5:0};
+const fahrtMin=(d,a)=>{const x=hmMin(d),y=hmMin(a);if(x<0||y<0)return 0;const r=(y-x+1440)%1440;return r>0&&r<=720?r:0};
 const showDay=i=>{
   DAYI=i;drawSeg();
   const d=T.days[i];let its=d.it.filter(x=>PALL||$('pseg').hidden||forMe(x));
@@ -3013,7 +3013,7 @@ const fzBox=(c,it)=>{if(!fzOn()||!isDrive(it))return '';const to=placeOf(it[3]);
   let body;
   if(r instanceof Promise)body='<span class="hintx">Fahrzeit wird berechnet …</span>';
   else if(r.err)body='<span class="hintx">Fahrzeit nicht gefunden. Ort im Link genauer schreiben?</span>';
-  else{const at=/^\d\d:\d\d$/.test(it[0]||'')?addMin(it[0],r.min):'';
+  else{const at=/^\d\d:\d\d$/.test(it[0]||'')?addMin(it[0],r.min+(5-(hmMin(it[0])+r.min)%5)%5):'';
     body=`<b>ca. ${durTxt(r.min)}</b> <span class="hintx" style="font-weight:400">· ${r.km} km, ohne Stau</span>`+(at?(()=>{const k=parts(c),j=k.pop(),a=getP(ED,k.join('.')),m=fzArr(a,j);return `<button type="button" class="addl" data-fzset="${c}" data-at="${at}">Ankunft ${hmT(at)} eintragen</button><span class="hintx fzw" style="font-weight:400">${m>=0?'setzt die Zeit von „'+esc(a[m][1])+'“':'schreibt „an ca. '+hmT(at)+'“ in die Notiz'}</span>`})():'');}
   return `<div class="fzb" data-fzbox="${c}"><span>Fahrzeit (Test) ab</span>${sel}<div class="fzr">${body}</div></div>`};
 const whoChips=(c,it)=>{
