@@ -277,6 +277,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .status{font-size:13px;color:var(--mute)}
 .mini{display:block;position:relative;border-radius:20px;color:#fff;padding:16px 18px;margin-bottom:12px;overflow:hidden;transition:transform .2s;-webkit-mask:radial-gradient(circle 11px at 0 64%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 64%,#0000 98%,#000) right/51% 100% no-repeat}
 .mini:active{transform:scale(.98)}
+.mini.planned::after{content:'';position:absolute;inset:6px;border:1.5px dashed rgba(255,255,255,.55);border-radius:15px;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 10px,transparent 10px 20px)}
 .mini .trow{margin-bottom:8px}
 .mini .code{font-size:15px}
 .mini .nm{font:700 24px/1.1 Unbounded,sans-serif;letter-spacing:-.02em;margin:4px 0 0;text-wrap:balance}
@@ -1069,9 +1070,9 @@ const neuSeen=id=>{const o=neuLoad();if(!o||o.k.includes(id))return;o.k.push(id)
 document.addEventListener('click',e=>{const a=e.target.closest('a.mini[data-neu]');if(a){neuSeen(a.dataset.neu);a.classList.remove('nglow')}});
 const miniTicket=(t,fresh)=>{
   const s=state(t),b=boarding(t),p=s.k==='past'?0:loadOf(t),nw=isNeu(t);
-  return `<a class="mini${s.k==='past'&&fresh!==true?' past':''}${b?' board':''}${nw&&NGL.has(t.id)?' nglow':''}" href="#${esc(t.id)}-reise"${nw?` data-neu="${esc(t.id)}"`:''} style="background:${esc(t.color)}"><div class="perf"></div>
-    <div class="trow"><span>${nw?`<i class="nb" style="color:${esc(t.color)}">Neu</i>`:''}${esc(t.sub)}</span><span>${t.draft?'Entwurf · ':''}${b?'<i class="bdot"></i>Boarding':esc(s.st)}</span></div>
-    <div class="nm">${esc(t.name||t.title)}${planB(t)}</div>
+  return `<a class="mini${planOn(t)?' planned':''}${s.k==='past'&&fresh!==true?' past':''}${b?' board':''}${nw&&NGL.has(t.id)?' nglow':''}" href="#${esc(t.id)}-reise"${nw?` data-neu="${esc(t.id)}"`:''} style="background:${esc(t.color)}"><div class="perf"></div>
+    <div class="trow"><span>${nw?`<i class="nb" style="color:${esc(t.color)}">Neu</i>`:''}${esc(t.sub)}${planB(t)}</span><span>${t.draft?'Entwurf · ':''}${b?'<i class="bdot"></i>Boarding':esc(s.st)}</span></div>
+    <div class="nm">${esc(t.name||t.title)}</div>
     <div class="foot"><div class="route"><div class="code">${esc(t.from[0])}</div><div class="track"${p?` data-p="${b?1:p.toFixed(3)}"${b?' data-b':''}`:''}><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${TRK}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>${p?`<path d="${TRK}" pathLength="100" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="${(b?100:p*100).toFixed(1)} 200" vector-effect="non-scaling-stroke"/>`:''}</svg>${p&&(s.k==='soon'||b)?'<i class="ld"></i>':''}</div><div class="code">${esc(t.to[0])}</div></div><span>${esc(t.mode)}</span></div></a>`;
 };
 const fmt=(d,o)=>at(d,'12:00').toLocaleDateString('de-DE',{timeZone:TZ,...o});
@@ -1195,7 +1196,7 @@ const VEH={
   flug:'<path d="M10 0Q10-1.6 7.5-1.6H3L-1.5-8H-3.6L-1.2-1.6H-6.5L-8.6-4.4H-10.2L-9 0L-10.2 4.4H-8.6L-6.5 1.6H-1.2L-3.6 8H-1.5L3 1.6H7.5Q10 1.6 10 0Z" fill="#fff"/>'};
 const renderReise=()=>{
   $('car').innerHTML=VEH[T.veh]||VEH.auto;
-  $('tkn').textContent=T.sub;$('tkm').textContent=T.mode;$('tnm').innerHTML=esc(T.name||T.title)+planB(T);$('bkn').textContent=T.name||T.title;
+  $('tkn').textContent=T.sub;$('tkm').textContent=T.mode;$('tnm').textContent=T.name||T.title;$('tkn').insertAdjacentHTML('beforeend',planB(T));$('bkn').textContent=T.name||T.title;
   $('fc').innerHTML=`${esc(T.from[0])}<small>${esc(T.from[1])}</small>`;
   $('tc').innerHTML=`${esc(T.to[0])}<small>${esc(T.to[1])}</small>`;
   drawStops();
