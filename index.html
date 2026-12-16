@@ -2145,7 +2145,7 @@ $('pfil').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('pseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PALL=b.dataset.all==='1';try{localStorage.setItem('rt-plan-all',PALL?'1':'0')}catch(err){}showDay(DAYI)});
 $('tl').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){showDay(+b.dataset.idea);document.querySelector('main').scrollTop=0;window.scrollTo(0,0)}});
 /* Wischen zwischen Tagen im Ablauf (nur Admin) */
-const SWIPE_ALLE=false,swipeOn=()=>SWIPE_ALLE||isAdm();
+const SWIPE_ALLE=true,swipeOn=()=>SWIPE_ALLE||isAdm();
 (()=>{const v=$('v-plan');let sx=0,sy=0,st=0,ok=0;
  const skip=t=>{for(let n=t;n&&n!==v;n=n.parentElement){if(/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)||n.id==='chips')return true;if(n.scrollWidth>n.clientWidth+2&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return true}return false};
  v.addEventListener('touchstart',e=>{ok=0;if(!swipeOn()||e.touches.length!==1||!T||!T.days||T.days.length<2||document.querySelector('.wel,.wr,[aria-modal="true"]')||skip(e.target))return;ok=1;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
