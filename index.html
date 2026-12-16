@@ -2110,7 +2110,7 @@ const drawPfil=on=>{const el=$('pfil'),ns=on?planNames():[];el.hidden=!ns.length
 const ABFRE=/(?:\s*·\s*)?\bAbfahrt\s+(\d{1,2}:\d{2})\b/i,ABFTI=/^Abfahrt:?\s*(\d{1,2}:\d{2})(?:\s*Uhr)?$/i;
 const LABAN=/^(?:Hotel:\s*)?(?:Landung|Ankunft|Ankommen|Check-?in|Zugankunft)\b/i,LABAB=/^(?:Abflug|Abfahrt|Abholung|Rückflug|Check-?out|Abreise|Zugabfahrt)\b/i;
 const abfOf=(x,ti,su)=>{su=su||'';let m=ABFTI.exec((ti||'').trim());
-  if(m)return {dep:m[1].replace(/^(\d):/,'0$1:'),ti:su||'Abfahrt',su:su?'Abfahrt':'',solo:1};
+  if(m)return {dep:m[1].replace(/^(\d):/,'0$1:'),ti:'Abfahrt',su:su||'',solo:1};
   m=ABFRE.exec(su);if(m)return {dep:m[1].replace(/^(\d):/,'0$1:'),ti,su:su.replace(ABFRE,'').replace(/^\s*·\s*/,'')};
   return {dep:'',ti,su}};
 const hmMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());return m?+m[1]*60+ +m[2]:-1};
@@ -2142,7 +2142,7 @@ const showDay=i=>{
     const [ti,su0,open]=noPruef(x[1],x[2]);
     const oe=oeffOf(x,su0),oz=ozRows(oe.o,x[8]);
     const ab=abfOf(x,ti,oe.su),su=ab.su,ti2=ab.ti,dep=ab.dep;
-    const lab=dep||!/^\d{1,2}:\d{2}$/.test(x[0]||'')?'':LABAN.test(ti2)?'an':LABAB.test(ti2)?'ab':oe.o?'an':'';
+    const lab=dep||!/^\d{1,2}:\d{2}$/.test(x[0]||'')?'':LABAN.test(ti2)?'an':LABAB.test(ti2)?'ab':oe.o?'an':x[3]&&!/\b(ab|nach|zum|zur|Fahrt|Shuttle|Umstieg|Rückfahrt|Heimfahrt|Weiterfahrt|Navigation)\b/i.test(ti2)?'an':'';
     const who=whoOf(x),mine=forMe(x);
     const maps=MAPS.test(x[3]||''),href=maps?navUrl(x[3]):x[3];
     const inner=kompOn()?`<span class="t${dep||lab?' ab2':''}">${lab?`<span><i>${lab}</i>${lab==='ab'?'<u>':'<em>'}${esc(x[0])}${lab==='ab'?'</u>':'</em>'}</span>`:dep?(x[0]&&x[0]!==dep&&!ab.solo?(hmMin(dep)>=0&&hmMin(dep)<hmMin(x[0])&&hmMin(x[0])-hmMin(dep)<=720?`<span><i>ab</i><u>${esc(dep)}</u></span><span><i>an</i><em>${esc(x[0])}</em></span>`:`<span><i>an</i><em>${esc(x[0])}</em></span><span><i>ab</i><u>${esc(dep)}</u></span>`):`<span><i>ab</i><u>${esc(dep)}</u></span>`):esc(x[0]||'')}${who.length&&!(grouped&&who.length<2)?`<span class="wp">${whoPills(who)}</span>`:''}</span><span class="bd"><b>${esc(ti2)}</b>${su?(d.idea&&su.length>150?`<small class="clamp">${esc(durFix(su))}</small><span class="more" role="button" tabindex="0" data-more>Mehr</span>`:`<small>${esc(durFix(su))}</small>`):''}${oz}${open?'<span class="tg2">noch offen</span>':''}</span>${x[3]?`<a class="map ic" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${maps?'Navigation starten':'Öffnen'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></a>`:''}`:`${x[0]||who.length?`<span class="t">${esc(x[0]||'')}${who.length?`<span class="who">${esc(whoTxt(who))}</span>`:''}</span>`:''}<b>${esc(ti)}</b>${su?`<small>${esc(su)}</small>`:''}${oz}${open?'<span class="tg2">noch offen</span>':''}${x[3]?`<span class="map">${maps?'Navigation':'Öffnen'} →</span>`:''}`;
