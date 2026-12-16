@@ -519,7 +519,7 @@ a.btn{display:grid;place-content:center;text-decoration:none}
 .shiftq{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:14px;padding:12px}
 .shiftq span{grid-column:1/-1;font-size:14px;font-weight:500}
 .whof{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--mute)}
-.fzb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 8px;font-size:12px;font-weight:600;color:var(--mute)}.fzb select{min-width:0;font:inherit;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--sep);border-radius:8px;padding:5px 6px}.fzr{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--ink);font-size:13px}.fzr .addl{margin-left:auto}.fzw{flex-basis:100%;text-align:right;margin-top:-4px}
+.fzb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 8px;font-size:12px;font-weight:600;color:var(--mute)}.fzb select{min-width:0;font:inherit;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--sep);border-radius:8px;padding:5px 6px}.fzr{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--ink);font-size:13px}.fzr .addl{margin-left:auto}.fzw{flex-basis:100%;text-align:right;margin-top:-4px}.itrow.ihr .wa{font-weight:600}
 .itrow{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:var(--bg);border:0;border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
 .itrow .tm{font-size:13px;font-weight:600;color:var(--mute);width:58px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .itrow .wa{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1406,6 +1406,19 @@ const itAt=(d,its)=>{let last='07:00';return its.map(it=>{let t=/^\d\d:\d\d$/.te
 const pickIx=(ats,now)=>{let i=ats.findIndex(a=>a>now);if(i===-1)return ats.length-1;if(i>0&&now-ats[i-1]<60*6e4&&ats[i]-now>45*6e4)i--;return i};
 /* Im Ablauf: der zuletzt begonnene Punkt ist „jetzt“, außer der nächste kommt in weniger als 45 Min */
 const nowIx=(ats,now)=>{const i=ats.findIndex(a=>a>now);if(i===-1)return ats.length-1;if(i===0||ats[i]-now<=45*6e4)return i;return i-1};
+/* Dauer (it[9]) und Abfahrt (it[10]) sind im Editor eigene Felder (16.12.2026). Für die Anzeige stehen sie wie bisher in der Notiz:
+   „Ort · 1,5 Std. · Abfahrt 20:00 · Rest“. Alte Notizen mit diesem Text bleiben gültig. */
+const DURSEG=/^(?:ca\.\s*)?(?:\d+(?:[,.:]\d+)?\s*(?:Std\.?|Stunden?|h)(?:\s+\d+\s*Min\.?)?|\d+\s*Min\.?)$/i,ABSEG=/^Abfahrt\s+(\d{1,2}:\d{2})$/i;
+const hm2=t=>String(t||'').trim().replace(/^(\d)[:.](\d\d)$/,'0$1:$2').replace(/^(\d\d)\.(\d\d)$/,'$1:$2');
+const noteJoin=(n,du,ab)=>{n=String(n||'');const g=n.split(/\s·\s/).map(x=>x.trim()).filter(Boolean),x=[];du=String(du||'').trim();ab=hm2(ab);
+  if(du)x.push(du);if(/^\d\d:\d\d$/.test(ab))x.push('Abfahrt '+ab);if(!x.length)return n;return (g.length?[g[0],...x,...g.slice(1)]:x).join(' · ')};
+const foldIt=it=>{if(Array.isArray(it)&&(it[9]||it[10])){it[2]=noteJoin(it[2],it[9],it[10]);it[9]='';it[10]=''}return it};
+const foldTrip=t=>{(t&&t.days||[]).forEach(d=>(d.it||[]).forEach(foldIt));return t};
+const durMin=s=>{s=String(s||'').replace(/^ca\.\s*/i,'').trim();let m;
+  if((m=/^(\d+)[,.](\d+)\s*(?:Std|Stunden?|h)/i.exec(s)))return Math.round(parseFloat(m[1]+'.'+m[2])*60);
+  if((m=/^(\d+):(\d{2})(?:\s*(?:Std|Stunden?|h))?/i.exec(s)))return +m[1]*60+ +m[2];
+  if((m=/^(\d+)\s*(?:Std|Stunden?|h)\.?(?:\s+(\d+)\s*Min)?/i.exec(s)))return +m[1]*60+(+m[2]||0);
+  if((m=/^(\d+)\s*Min/i.exec(s)))return +m[1];return -1};
 const ABRE=/\bAbfahrt\s+(\d\d:\d\d)\b/;
 const stripAb=su=>String(su||'').split(/\s·\s/).filter(g=>!ABRE.test(g)).join(' · ');
 const nextUp=(t=T)=>{
@@ -2138,7 +2151,7 @@ const showDay=i=>{
   $('tl').className='tl'+(d.con?' con':'')+(kompOn()?' k':'');
   const view=grouped&&its.some(x=>whoOf(x).length)?(()=>{const o=[];planNames().filter(n=>its.some(x=>whoOf(x).includes(n))).forEach(n=>{o.push({h:isMe(n)?'Ich':n});its.filter(x=>whoOf(x).includes(n)).forEach(x=>o.push(x))});const c=its.filter(x=>!whoOf(x).length);if(c.length){o.push({h:'Gemeinsam'});c.forEach(x=>o.push(x))}return o})():its;
   $('tl').innerHTML=(its.length?'':'<li class="none"><div class="ev"><small>Für dich steht an diesem Tag nichts Eigenes an.</small></div></li>')+view.map((x,k)=>{if(x.h)return `<li class="gh">${esc(x.h)}</li>`;
-    if(d.idea&&!x[3]&&IDEAH.test(x[1]||''))return `<li class="gh ih">${esc(x[1])}${x[2]?`<small>${esc(durFix(x[2]))}</small>`:''}</li>`;
+    if(d.idea&&!x[3]&&IDEAH.test((x[1]||'')+' '))return `<li class="gh ih">${esc(String(x[1]).replace(/ ·$/,''))}${x[2]?`<small>${esc(durFix(x[2]))}</small>`:''}</li>`;
     const [ti,su0,open]=noPruef(x[1],x[2]);
     const oe=oeffOf(x,su0),oz=ozRows(oe.o,x[8]);
     const ab=abfOf(x,ti,oe.su),su=ab.su,ti2=ab.ti,dep=ab.dep;
@@ -2334,7 +2347,7 @@ const route=()=>{
 
 /* ===== Anmeldung und Laden ===== */
 const setData=d=>{
-  TRIPS=(d.trips||[]).filter(t=>t&&/^[a-z0-9]+$/.test(t.id||''));BLOCKS=d.blocks||[];ME=d.me||null;
+  TRIPS=(d.trips||[]).filter(t=>t&&/^[a-z0-9]+$/.test(t.id||''));TRIPS.forEach(foldTrip);BLOCKS=d.blocks||[];ME=d.me||null;
   DATA=d.me?d:null;INFO=d.info||{};NOTES=d.notes||{};PERS=!!d.pers;MEMAIL=d.email||'';
   POLLS=d.polls||[];POPTS=d.popts||[];MYV=d.myv||{};HASPOLL=!!d.hp;
   byStart=[...TRIPS].sort((a,b)=>atISO(a.start)-atISO(b.start));
@@ -2940,7 +2953,7 @@ const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],
 const fixTrip=d=>{
   d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
   ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
-  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','','','',''].slice(0,9));if(x.idea)x.d=''});
+  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','','','','','',''].slice(0,11));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
   d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:'',...s}));
   d.geo=Object.assign({q:''},d.geo||{});
@@ -3014,26 +3027,68 @@ const fzFroms=(c,to)=>{const k=parts(c),j=k[3],di=k[1];const order=ED.days.map((
 /* Ankunft-Punkt direkt nach der Fahrt (bis zur nächsten Fahrt), sonst -1 */
 const fzArr=(a,j)=>{for(let i=j+1;i<a.length;i++){if(/^ankunft/i.test(T_(a[i][1])))return i;if(isDrive(a[i]))return -1}return -1};
 const durTxt=m=>m<60?m+' Min.':Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' Std.';
-const fzBox=(c,it)=>{if(!fzOn()||!isDrive(it))return '';const to=placeOf(it[3]);if(!to)return '';
+/* Weiterfahrt (16.12.2026): Punkt mit Abfahrt-Feld oder „Abfahrt: 09:00 Uhr“ ohne eigenen Maps-Link → Ziel = nächster Punkt mit Maps-Link am selben Tag */
+const fzNext=(c,it)=>{const k=parts(c);if(ED.days[k[1]]&&ED.days[k[1]].idea)return null;if(/^(?:ICE|IC|EC|RE|RB|IRE|RJX?|FEX|S)\s?\d+\b|\b(?:Zug|Flug|Bahn)/i.test(T_(it[1])))return null;const ti=ABFTI.test(T_(it[1]));
+  const dep=/^\d\d:\d\d$/.test(hm2(it[10]))?hm2(it[10]):ti&&!placeOf(it[3])?hm2(it[0]):'';if(!/^\d\d:\d\d$/.test(dep))return null;
+  const a=ED.days[k[1]].it;let m=-1;for(let i=k[3]+1;i<a.length;i++){if(placeOf(a[i][3])){m=i;break}}
+  if(m<0)return null;const to=placeOf(a[m][3]),d=ED.days[k[1]].d||'';
+  const own=placeOf(it[3]),note=T_(String(it[2]||'').split(/\s·\s/)[0]),sq=x=>T_(x.q)||T_(x.n)+(T_(x.x)?' '+T_(x.x):'');
+  const st=(ED.stays||[]).filter(x=>T_(x.n)&&d&&x.in<d&&x.out>=d).map(sq),st2=(ED.stays||[]).filter(x=>T_(x.n)&&d&&x.in===d).map(sq);
+  const same=a.slice(0,k[3]).map(x=>placeOf(x[3])).filter(Boolean).reverse();
+  const fr=[...new Set([own,...st,...same,ti?note:'',...fzFroms(c,to),...st2].filter(x=>x&&x!==to))];if(!fr.length)return null;
+  return {dep,to,m,fr,tn:T_(a[m][1])}};
+const fzBox=(c,it)=>{if(!fzOn())return '';const nx=fzNext(c,it);if(nx)return fzBoxN(c,it,nx);if(it[10]||!isDrive(it))return '';const to=placeOf(it[3]);if(!to)return '';
   const fr=fzFroms(c,to);EDK.fz=EDK.fz||{};const from=fr.includes(EDK.fz[c])?EDK.fz[c]:fr[0];if(!from)return '';
   const r=FZR[from+'→'+to]||fzRoute(from,to);
-  const sel=`<select data-fzfrom="${c}" aria-label="Start">${fr.map(p=>`<option${p===from?' selected':''}>${esc(p)}</option>`).join('')}</select>`;
+  const sel=`<select data-fzfrom="${c}" aria-label="Start">${fr.map(p=>`<option value="${esc(p)}"${p===from?' selected':''}>${esc(plLbl(p))}</option>`).join('')}</select>`;
   let body;
   if(r instanceof Promise)body='<span class="hintx">Fahrzeit wird berechnet …</span>';
   else if(r.err)body='<span class="hintx">Fahrzeit nicht gefunden. Ort im Link genauer schreiben?</span>';
   else{const at=/^\d\d:\d\d$/.test(it[0]||'')?addMin(it[0],r.min):'';
     body=`<b>ca. ${durTxt(r.min)}</b> <span class="hintx" style="font-weight:400">· ${r.km} km, ohne Stau</span>`+(at?(()=>{const k=parts(c),j=k.pop(),a=getP(ED,k.join('.')),m=fzArr(a,j);return `<button type="button" class="addl" data-fzset="${c}" data-at="${at}">Ankunft ${hmT(at)} eintragen</button><span class="hintx fzw" style="font-weight:400">${m>=0?'setzt die Zeit von „'+esc(a[m][1])+'“':'schreibt „an ca. '+hmT(at)+'“ in die Notiz'}</span>`})():'');}
   return `<div class="fzb" data-fzbox="${c}"><span>Fahrzeit (Test) ab</span>${sel}<div class="fzr">${body}</div></div>`};
+/* Anzeigename für einen Ort im Fahrzeit-Helfer: Titel des Punkts bzw. Name der Unterkunft statt Koordinaten */
+const plLbl=q=>{for(const d of ED.days)for(const x of d.it)if(placeOf(x[3])===q&&T_(x[1]))return T_(x[1]);const s=(ED.stays||[]).find(x=>T_(x.q)===q||T_(x.n)===q);return s?T_(s.n):q};
+const fzBoxN=(c,it,nx)=>{EDK.fz=EDK.fz||{};const from=nx.fr.includes(EDK.fz[c])?EDK.fz[c]:nx.fr[0];
+  const r=FZR[from+'→'+nx.to]||fzRoute(from,nx.to);
+  const sel=`<select data-fzfrom="${c}" aria-label="Start">${nx.fr.map(p=>`<option value="${esc(p)}"${p===from?' selected':''}>${esc(plLbl(p))}</option>`).join('')}</select>`;
+  let body;
+  if(r instanceof Promise)body='<span class="hintx">Fahrzeit wird berechnet …</span>';
+  else if(r.err)body='<span class="hintx">Fahrzeit nicht gefunden. Ort im Link genauer schreiben?</span>';
+  else{const at=addMin(nx.dep,r.min),k=parts(c),cur=hm2(ED.days[k[1]].it[nx.m][0]);
+    body=`<b>ca. ${durTxt(r.min)}</b> <span class="hintx" style="font-weight:400">· ${r.km} km, ohne Stau</span>`+(cur===at?`<span class="hintx fzw" style="font-weight:400">„${esc(nx.tn)}“ steht schon auf ${hmT(at)}</span>`:`<button type="button" class="addl" data-fzset="${c}" data-fzto="${nx.m}" data-at="${at}">Ankunft ${hmT(at)} eintragen</button><span class="hintx fzw" style="font-weight:400">setzt die Zeit von „${esc(nx.tn)}“ (Abfahrt ${hmT(nx.dep)})</span>`)}
+  return `<div class="fzb" data-fzbox="${c}"><span>Fahrzeit (Test) ab</span>${sel}<div class="fzr"><span class="hintx" style="font-weight:400;flex-basis:100%">nach ${esc(nx.tn||nx.to)}</span>${body}</div></div>`};
 const whoChips=(c,it)=>{
   const sel=whoOf(it).map(x=>x.toLowerCase()),names=tripNames();
   const all=[...names,...whoOf(it).filter(n=>!names.some(m=>m.toLowerCase()===n.toLowerCase()))];
   return `<div class="whof"><span>Nur für</span><div class="chk">${all.map(n=>`<label><input type="checkbox" data-who="${c}" data-n="${esc(n)}"${sel.includes(n.toLowerCase())?' checked':''}>${esc(n)}</label>`).join('')||'<span class="hintx">Erst unter „Wer ist dabei“ Personen anhaken.</span>'}</div><span class="hintx" style="font-weight:400">Niemand angehakt = für alle.</span></div>`;
 };
+/* Dauer/Abfahrt aus der Notiz in eigene Felder holen. Nur wenn die Notiz danach exakt gleich angezeigt wird. */
+const splitDA=it=>{if(it[9]||it[10])return false;const n=String(it[2]||''),g=n.split(/\s·\s/).map(x=>x.trim());let du='',ab='';const rest=[];
+  g.forEach(x=>{let m;if(!ab&&(m=ABSEG.exec(x)))ab=hm2(m[1]);else if(!du&&DURSEG.test(x))du=x;else rest.push(x)});
+  if(!du&&!ab)return false;const r=rest.filter(Boolean).join(' · ');if(noteJoin(r,du,ab)!==n)return false;it[2]=r;it[9]=du;it[10]=ab;return true};
+const isIdeaC=c=>{const k=parts(c);return !!(ED.days[k[1]]&&ED.days[k[1]].idea)};
+const dayLbl=d=>wdShort(d)+' '+(+d.slice(8))+'.'+(+d.slice(5,7))+'.';
+const IHRE=/^((?:Mo|Di|Mi|Do|Fr|Sa|So)\.? \d{1,2}\.\d{1,2}\.?) · ?(.*)$/;
+const isHead=(c,it)=>isIdeaC(c)&&!T_(it[3])&&IDEAH.test(String(it[1]||'')+' ');
+/* Vorschläge aus Zeit + Dauer bzw. Zeit + Abfahrt (ohne Rundung) */
+const daSug=(c,it)=>{const t=hm2(it[0]);if(!/^\d\d:\d\d$/.test(t))return '';const du=durMin(it[9]),ab=hm2(it[10]);
+  if(du>0&&!it[10]){const v=addMin(t,du);return `<div class="fzr"><button type="button" class="addl" data-dasug="${c}" data-k="10" data-v="${v}">Abfahrt ${hmT(v)} eintragen</button><span class="hintx fzw" style="font-weight:400">Zeit + Dauer</span></div>`}
+  if(!T_(it[9])&&/^\d\d:\d\d$/.test(ab)){const m=fahrtMin(t,ab);if(m>0)return `<div class="fzr"><button type="button" class="addl" data-dasug="${c}" data-k="9" data-v="${esc(dauer(m))}">Dauer ${esc(dauer(m))} eintragen</button><span class="hintx fzw" style="font-weight:400">Zeit bis Abfahrt</span></div>`}
+  return ''};
+const headHTML=(c,it,j)=>{const m=IHRE.exec(T_(it[1]))||['','',''];
+  if(!EDIT_OPEN.has(c))return `<button type="button" class="itrow ihr" data-io="${c}"><span class="wa"><b>${esc(m[1])}</b> · ${esc(m[2]||'Überschrift')}</span><span class="wh">Überschrift</span></button>`;
+  const ds=ED.days.filter(d=>d.d).map(d=>d.d).sort(),opts=[...new Set(ds.map(dayLbl))];if(m[1]&&!opts.includes(m[1]))opts.unshift(m[1]);
+  return `<div class="it"><label class="f">Tag<select data-ihd="${c}">${opts.map(o=>`<option${o===m[1]?' selected':''}>${esc(o)}</option>`).join('')}</select></label><label class="f">Überschrift<input data-iht="${c}" value="${esc(m[2])}" placeholder="z. B. Parc Spirou → Fabrikus"></label>${inp('Notiz (klein darunter)',c+'.2')}<p class="hintx">Steht in den Ideen als Zwischenüberschrift. Mit ↑ an die richtige Stelle schieben.</p><div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`};
 const itemHTML=(c,it,j)=>{
+  if(isHead(c,it))return headHTML(c,it,j);
   if(!EDIT_OPEN.has(c)){const w=whoOf(it);
     return `<button type="button" class="itrow" data-io="${c}"><span class="tm">${esc(it[0]||'–')}</span><span class="wa">${esc(it[1]||'Neuer Programmpunkt')}</span>${w.length?`<span class="wh">${esc(w.join(', '))}</span>`:''}</button>`}
   if(!it[7]){const m=OFFRE.exec(it[2]||'');if(m){it[7]=oTxt(m[1]);it[2]=it[2].replace(OFFRE,'');if(EDK)EDK.dirty=1}}
-  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}<div class="g2">${inp('Öffnungszeit',c+'.7',{ph:'z. B. 10–18'})}${inp('Eintritt',c+'.8',{ph:'z. B. 18 €'})}</div>${whoChips(c,it)}${fahrerSel(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}${fzBox(c,it)}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
+  if(splitDA(it)&&EDK)EDK.dirty=1;
+  const idea=isIdeaC(c),abTi=ABFTI.test(T_(it[1]));
+  const da=abTi?'':idea?inp('Dauer',c+'.9',{ph:'z. B. 1,5 Std.'}):`<div class="g2">${inp('Dauer',c+'.9',{ph:'z. B. 1,5 Std.'})}${inp('Abfahrt',c+'.10',{type:'time'})}</div>${daSug(c,it)}`;
+  return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${da}<div class="g2">${inp('Öffnungszeit',c+'.7',{ph:'z. B. 10–18'})}${inp('Eintritt',c+'.8',{ph:'z. B. 18 €'})}</div>${whoChips(c,it)}${fahrerSel(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}${fzBox(c,it)}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
 /* Links: zugeklappt eine Zeile */
 const linkHTML=(c,l,j)=>{
@@ -3098,7 +3153,7 @@ const drawTrip=()=>{
   const dayIx=ED.days.map((d,i)=>[d,i]).filter(([d])=>!d.idea).sort((a,b)=>(a[0].d?0:1)-(b[0].d?0:1)||(a[0].d||'').localeCompare(b[0].d||'')||a[1]-b[1]);
   const ideaIx=ED.days.findIndex(d=>d.idea);
   const ideas=ideaIx<0?'<p class="hintx">Sachen ohne festen Tag, z. B. Escape Rooms oder Restaurants. Sie stehen im Ablauf unter „Ideen“.</p><button type="button" class="addl" data-addidea>+ Idee</button>':
-    `<div class="its">${ED.days[ideaIx].it.map((it,j)=>itemHTML(`days.${ideaIx}.it.${j}`,it,j)).join('')}</div>${addb('Idee','days.'+ideaIx+'.it','item')}`;
+    `<div class="its">${ED.days[ideaIx].it.map((it,j)=>itemHTML(`days.${ideaIx}.it.${j}`,it,j)).join('')}</div>${addb('Idee','days.'+ideaIx+'.it','item')}${ED.days.some(d=>d.d)?`<button type="button" class="addl" data-addh="${ideaIx}">+ Überschrift</button>`:''}`;
   const nIdeas=ideaIx<0?0:ED.days[ideaIx].it.length;
   const plan=`<div class="its">${dayIx.map(([d,i])=>dayHTML(d,i)).join('')}</div>`+addb('Tag','days','day')+(ED.days.some(d=>d.con)?inp('Grüne Tage heißen','conLabel',{ph:'Besonderer Tag'})+'<p class="hintx">Steht im Ablauf als Erklärung, z. B. Convention-Tag, Hochzeit, Konzert.</p>':'')+(dayIx.length?'<p class="hintx">Tag und Programmpunkt antippen zum Bearbeiten. Beim „Fertig“ rutscht ein Punkt mit Uhrzeit an die richtige Stelle.</p>':'');
   const tiles=ED.tiles.map((t,i)=>{const b='tiles.'+i;return `<div class="grp"><div class="g2x">${inp('Titel',b+'.t')}${inp('Text',b+'.s')}${xb(b)}</div><div class="g2">${inp('Link',b+'.u',{type:'url',ph:'https://'})}<label class="f">Symbol<select data-p="${b}.ic">${Object.entries(IC_N).map(([k,v])=>`<option value="${k}"${t.ic===k?' selected':''}>${v}</option>`).join('')}</select></label></div></div>`}).join('')+addb('Kachel','tiles','tile')+'<p class="hintx">Nur für Infos, die nicht schon als Link dastehen.</p>';
@@ -3133,7 +3188,7 @@ let PV=false,pvT=0;
 const drawPreview=()=>{
   const b=$('pvbox');if(!b||!EDK||EDK.kind!=='reise'){PV=false;return}
   let d;try{d=normTrip()}catch(e){b.innerHTML=`<p class="hintx">${esc(typeof e==='string'?e:'Vorschau geht gerade nicht.')}</p>`;return}
-  d.id=EDK.id||'vorschau';
+  d.id=EDK.id||'vorschau';foldTrip(d);
   b.innerHTML=miniTicket(d)+`<div class="bento">${bentoHTML(d,0,0)}</div>${staysHTML(d)}<p class="hintx" style="margin-top:10px">So sehen es alle in der App. Antippen geht hier nicht.</p>`;
   placeLoad();
 };
@@ -3643,6 +3698,8 @@ const edInput=e=>{
   const el=e.target;if(!ED)return;
   if(el.dataset.mem!=null){el.checked?EDK.mem.add(el.dataset.mem):EDK.mem.delete(el.dataset.mem);EDK.dirty=1;pvLater();if(e.type==='change'&&EDK.kind==='reise')drawTrip();return}
   if(el.dataset.fzfrom!=null){if(e.type==='change'){EDK.fz=EDK.fz||{};EDK.fz[el.dataset.fzfrom]=el.value;const b=document.querySelector(`[data-fzbox="${el.dataset.fzfrom}"]`),it=getP(ED,el.dataset.fzfrom);if(b&&it)b.outerHTML=fzBox(el.dataset.fzfrom,it)}return}
+  if(el.dataset.ihd!=null||el.dataset.iht!=null){const c=el.dataset.ihd||el.dataset.iht,it=getP(ED,c),m=IHRE.exec(T_(it[1]))||['','',''];
+    const dl=el.dataset.ihd!=null?el.value:m[1],tx=el.dataset.iht!=null?el.value:m[2];it[1]=dl+' · '+tx;EDK.dirty=1;pvLater();return}
   if(el.dataset.wait!=null){const it=getP(ED,el.dataset.wait),n=el.dataset.n,names=tripNames();
     let w=waitOf(it).filter(x=>x.toLowerCase()!==n.toLowerCase());if(el.checked)w.push(n);
     const ix=x=>{const i=names.indexOf(x);return i<0?99:i};
@@ -3678,6 +3735,10 @@ $('eform').addEventListener('change',e=>{
     return}
   edInput(e);
   if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.(d|con)$/.test(e.target.dataset.p||''))drawTrip();
+  if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.it\.\d+\.9$/.test(e.target.dataset.p||'')){let v=T_(e.target.value);
+    if(/^\d+(?:[,.]\d+)?$/.test(v)||/^\d+:\d\d$/.test(v))v+=' Std.';else if(/^\d+\s*m(?:in)?\.?$/i.test(v))v=parseInt(v)+' Min.';else if(/^\d+\s*(?:h|std)\.?$/i.test(v))v=parseInt(v)+' Std.';
+    setP(ED,e.target.dataset.p,v);drawTrip()}
+  else if(EDK&&EDK.kind==='reise'&&/^days\.\d+\.it\.\d+\.(?:0|10)$/.test(e.target.dataset.p||''))drawTrip();
   if(EDK&&EDK.kind==='reise'&&fzOn()&&/^days\.\d+\.it\.\d+\.[13]$/.test(e.target.dataset.p||''))drawTrip();
   if(EDK&&EDK.kind==='reise'&&e.target.hasAttribute('data-redraw')){if(!e.target.value){const it=getP(ED,e.target.dataset.p.replace(/\.5$/,''));if(it)it[6]=''}drawTrip()}
   if(EDK&&EDK.kind==='reise'&&e.target.dataset.dt==='start'&&e.target.dataset.part==='d'){const nd=(ED.start||'').slice(0,10);
@@ -3689,8 +3750,10 @@ $('eform').addEventListener('change',e=>{
 });
 $('eform').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.s;if(k==='json'&&e.target.open)fillJson();if(k==='vorschau'){PV=e.target.open;if(PV)drawPreview()}},true);
 $('eform').addEventListener('click',e=>{
-  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc],[data-io],[data-delx],[data-dup],[data-addidea],[data-shift],[data-fzset]');if(!el)return;
-  if(el.dataset.fzset){const k=parts(el.dataset.fzset),j=+k.pop(),a=getP(ED,k.join('.')),at=el.dataset.at,m=fzArr(a,j);
+  const el=e.target.closest('[data-add],[data-del],[data-up],[data-col],[data-gen],[data-acc],[data-io],[data-delx],[data-dup],[data-addidea],[data-shift],[data-fzset],[data-dasug],[data-addh]');if(!el)return;
+  if(el.dataset.dasug){const it=getP(ED,el.dataset.dasug);if(it){it[+el.dataset.k]=el.dataset.v;EDK.dirty=1;pvLater();EDK.draw()}return}
+  if(el.dataset.addh!=null){const a=ED.days[+el.dataset.addh].it,d=ED.days.filter(x=>x.d).map(x=>x.d).sort()[0];a.push(['',dayLbl(d)+' · ','','','','','']);EDIT_OPEN.add('days.'+el.dataset.addh+'.it.'+(a.length-1));EDK.dirty=1;pvLater();EDK.draw();return}
+  if(el.dataset.fzset){const k=parts(el.dataset.fzset),j=+k.pop(),a=getP(ED,k.join('.')),at=el.dataset.at,m=el.dataset.fzto!=null?+el.dataset.fzto:fzArr(a,j);
     if(m>=0){a[m][0]=at;EDIT_OPEN.add(k.join('.')+'.'+m)}
     else{const n=T_(a[j][2]),x='an ca. '+hmT(at);a[j][2]=/an ca\. \d{1,2}:\d\d/.test(n)?n.replace(/an ca\. \d{1,2}:\d\d/,x):(n?n+', ':'')+x}
     EDK.dirty=1;pvLater();EDK.draw();return}
