@@ -1431,12 +1431,12 @@ const nextUp=(t=T)=>{
   /* Steht im Park „Abfahrt HH:MM“ in der Notiz, bleibt die Kachel bis dahin beim Park, danach „Fahrt nach …“ mit Ankunft */
   if(s.k!=='soon'){const now=Date.now();let j=-1;flat.forEach((x,k)=>{if(x.at<=now)j=k});
     if(j>=0){const m=ABRE.exec(flat[j].it[2]||'');
-      if(m&&flat[j+1]&&at(flat[j].d.d,m[1])>flat[j].at)ix=j+1,drive={n:flat[j+1],ab:m[1]}}}
+      if(m&&flat[j+1]&&at(flat[j].d.d,m[1])>flat[j].at)ix=j+1,drive={n:flat[j+1],ab:m[1],art:artOf(flat[j].it)}}}
   const f=flat[ix];
   let [v,su]=noPruef(f.it[1],f.it[2]);
   const abM=ABRE.exec(su||'');
   if(abM&&!drive)return {tag:'Abfahrt '+abM[1],v,s:stripAb(su),nav:navUrl(f.it[3]),it:f.it,d:f.d};
-  if(drive){const tm=/^\d\d:\d\d$/.test(f.it[0])?f.it[0]:'';return {tag:'Abfahrt '+drive.ab,v:'Fahrt nach '+v,s:tm?'Ankunft '+tm:'',nav:navUrl(f.it[3]),it:f.it,d:f.d}}
+  if(drive){const tm=/^\d\d:\d\d$/.test(f.it[0])?f.it[0]:'';return {tag:drive.art.a+' '+drive.ab,v:drive.art.n+' nach '+v,s:tm?'Ankunft '+tm:'',nav:navUrl(f.it[3]),it:f.it,d:f.d}}
   return {tag:`${f.d.k} ${f.d.n}.${f.it[0]?' · '+f.it[0]:''}`,v,s:su,nav:navUrl(f.it[3]),it:f.it,d:f.d};
 };
 /* Fahrten: Programmpunkt mit Fahrer (it[5]) und „Bescheid an“ (it[6], wer wartet bzw. abgeholt wird).
@@ -2131,6 +2131,10 @@ const hmMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());return 
 const dauer=m=>{const h=Math.floor(m/60),n=Math.round(m%60);return h&&n?`${h} Std. ${n} Min.`:h?`${h} Std.`:`${n} Min.`};
 const durFix=t=>String(t||'').replace(/(?<![–-])(\d+)[,.](\d+) Std\./g,(_,a,b)=>dauer(Math.round(parseFloat(a+'.'+b)*60))).replace(/(\d+):(\d{2}) Std\./g,(_,h,m)=>dauer(+h*60+ +m));
 const IDEAH=/^(?:Mo|Di|Mi|Do|Fr|Sa|So)\.? \d{1,2}\.\d{1,2}\.? · /;
+/* Art der Strecke (it[11]): Fahrt (Standard), Fußweg, Flug, Zug. Erst nur Admin. */
+const ART_ALLE=false,artOn=()=>ART_ALLE||isAdm();
+const ARTEN={Fußweg:{l:'Fußweg',n:'Fußweg',a:'Los'},Flug:{l:'Flugzeit',n:'Flug',a:'Abflug'},Zug:{l:'Zugfahrt',n:'Zugfahrt',a:'Abfahrt'}};
+const artOf=it=>{const a=artOn()&&it&&ARTEN[it[11]];return a||{l:'Fahrt',n:'Fahrt',a:'Abfahrt'}};
 const fahrtMin=(d,a)=>{const x=hmMin(d),y=hmMin(a);if(x<0||y<0)return 0;const r=(y-x+1440)%1440;return r>0&&r<=720?r:0};
 const showDay=i=>{
   DAYI=i;drawSeg();
@@ -2164,7 +2168,7 @@ const showDay=i=>{
     const ii=!x[3]&&!d.idea&&/\bIdee/i.test(x[1]+' '+(x[2]||''))?T.days.findIndex(y=>y.idea):-1;
     if(ii>=0)return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}><button type="button" class="ev" data-idea="${ii}">${inner}${kompOn()?'<span class="map ic" aria-label="Ideen ansehen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>':'<span class="map">Ideen ansehen →</span>'}</button></li>`;
     const nx=view[k+1],fz=dep&&nx&&!nx.h&&kompOn()?fahrtMin(dep,nx[0]):dep&&!nx&&kompOn()&&d.d&&stayOn(T,d.d)?fahrtMin(dep,d.hz):0;
-    return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}>${x[3]&&!kompOn()?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`+(fz?`<li class="fz"><div class="fzr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Fahrt ${dauer(fz)}</div></li>`:'');
+    return `<li${cls?` class="${cls}"`:''}${k===cur?' aria-current="step"':''}>${x[3]&&!kompOn()?`<a class="ev" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ev">${inner}</div>`}</li>`+(fz?`<li class="fz"><div class="fzr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${artOf(x).l} ${dauer(fz)}</div></li>`:'');
   }).join('')+(()=>{const s=d.d&&stayOn(T,d.d);return s?`<li class="night"><div class="ev"><a class="hov" href="#${esc(T.id)}-hotel-${Math.max(0,stayGroups(T).findIndex(g=>g.l.includes(s)))}" aria-label="Hotelinfos"></a>${kompOn()?(/^\d{1,2}:\d{2}$/.test(d.hz||'')?`<span class="t ab2" aria-label="Ankunft Hotel"><span><i>an</i><u>${esc(d.hz.replace(/^(\d):/,'0$1:'))}</u></span></span>`:`<span class="t" aria-label="Übernachtung"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/></svg></span>`)+`<span class="bd"><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}</span><a class="map ic" href="${esc(stayNav(s))}" target="_blank" rel="noopener" aria-label="Navigation starten"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg></a>`:`<span class="t">Übernachtung</span><b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<a class="map" href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation →</a>`}</div></li>`:''})();
 };
 $('pfil').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.pg){PGRP=!PGRP;try{localStorage.setItem('rt-plan-grp',PGRP?'1':'0')}catch(err){}}else{PFIL=b.dataset.pf||'';try{localStorage.setItem('rt-plan-fil',PFIL)}catch(err){}}showDay(DAYI)});
@@ -3072,6 +3076,7 @@ const dayLbl=d=>wdShort(d)+' '+(+d.slice(8))+'.'+(+d.slice(5,7))+'.';
 const IHRE=/^((?:Mo|Di|Mi|Do|Fr|Sa|So)\.? \d{1,2}\.\d{1,2}\.?) · ?(.*)$/;
 const isHead=(c,it)=>isIdeaC(c)&&!T_(it[3])&&IDEAH.test(String(it[1]||'')+' ');
 /* Vorschläge aus Zeit + Dauer bzw. Zeit + Abfahrt (ohne Rundung) */
+const artSel=(c,it)=>artOn()?`<label class="f">Art der Strecke<select data-p="${c}.11"><option value="">Fahrt</option>${Object.keys(ARTEN).map(k=>`<option${it[11]===k?' selected':''}>${k}</option>`).join('')}</select></label>`:'';
 const daSug=(c,it)=>{const t=hm2(it[0]);if(!/^\d\d:\d\d$/.test(t))return '';const du=durMin(it[9]),ab=hm2(it[10]);
   if(du>0&&!it[10]){const v=addMin(t,du);return `<div class="fzr"><button type="button" class="addl" data-dasug="${c}" data-k="10" data-v="${v}">Abfahrt ${hmT(v)} eintragen</button><span class="hintx fzw" style="font-weight:400">Zeit + Dauer</span></div>`}
   if(!T_(it[9])&&/^\d\d:\d\d$/.test(ab)){const m=fahrtMin(t,ab);if(m>0)return `<div class="fzr"><button type="button" class="addl" data-dasug="${c}" data-k="9" data-v="${esc(dauer(m))}">Dauer ${esc(dauer(m))} eintragen</button><span class="hintx fzw" style="font-weight:400">Zeit bis Abfahrt</span></div>`}
@@ -3087,7 +3092,7 @@ const itemHTML=(c,it,j)=>{
   if(!it[7]){const m=OFFRE.exec(it[2]||'');if(m){it[7]=oTxt(m[1]);it[2]=it[2].replace(OFFRE,'');if(EDK)EDK.dirty=1}}
   if(splitDA(it)&&EDK)EDK.dirty=1;
   const idea=isIdeaC(c),abTi=ABFTI.test(T_(it[1]));
-  const da=abTi?'':idea?inp('Dauer',c+'.9',{ph:'z. B. 1,5 Std.'}):`<div class="g2">${inp('Dauer',c+'.9',{ph:'z. B. 1,5 Std.'})}${inp('Abfahrt',c+'.10',{type:'time'})}</div>${daSug(c,it)}`;
+  const da=abTi?artSel(c,it):idea?inp('Dauer',c+'.9',{ph:'z. B. 1,5 Std.'}):`<div class="g2">${inp('Dauer',c+'.9',{ph:'z. B. 1,5 Std.'})}${inp('Abfahrt',c+'.10',{type:'time'})}</div>${daSug(c,it)}${artSel(c,it)}`;
   return `<div class="it"><div class="g13">${inp('Zeit',c+'.0',{ph:'10:00, abends'})}${inp('Was',c+'.1')}</div>${inp('Notiz',c+'.2')}${da}<div class="g2">${inp('Öffnungszeit',c+'.7',{ph:'z. B. 10–18'})}${inp('Eintritt',c+'.8',{ph:'z. B. 18 €'})}</div>${whoChips(c,it)}${fahrerSel(c,it)}${inp('Link (z. B. Google Maps)',c+'.3',{type:'url',ph:'https://'})}${fzBox(c,it)}<div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button><button type="button" class="x" data-dup="${c}" aria-label="Kopieren" title="Kopieren">⧉</button>${j?ub(c):''}${xb(c)}</div></div>`;
 };
 /* Links: zugeklappt eine Zeile */
