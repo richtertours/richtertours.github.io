@@ -1956,9 +1956,8 @@ const staysHTML=t=>{
   return '<h2>Unterkunft</h2><div class="stays">'+g.map(({s,l},gi)=>{
     const n=l.reduce((a,x)=>a+nightsOf(x),0);
     const when=stayWhen(l);
-    const times=[s.ci?'Check-in ab '+s.ci:'',s.co?'Check-out bis '+s.co:''].filter(Boolean).join(' · ');
     const tonight=now&&l.includes(now);
-    return `<div class="stay"><a class="sh" href="#${esc(t.id)}-hotel-${gi}">${ico('bed')}<span>${tonight?'<span class="tg">Heute Nacht</span>':''}<b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small>${times?`<small>${esc(times)}</small>`:''}</span>${CHEV}</a>
+    return `<div class="stay"><a class="sh" href="#${esc(t.id)}-hotel-${gi}">${ico('bed')}<span>${tonight?'<span class="tg">Heute Nacht</span>':''}<b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small></span>${CHEV}</a>
       ${s.u?`<div class="sa"><a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a></div>`:''}</div>`}).join('')+'</div>';
 };
 /* Links stehen jetzt unten auf der Reise-Seite (kein eigener Reiter mehr). Tricount steht schon oben. */
