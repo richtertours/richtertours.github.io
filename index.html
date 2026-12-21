@@ -1930,7 +1930,7 @@ const stayOn=(t,d)=>(t.stays||[]).find(s=>s.in&&s.out&&s.in<=d&&d<s.out);
 const nightsOf=s=>s.in&&s.out?Math.max(0,Math.round((Date.parse(s.out)-Date.parse(s.in))/864e5)):0;
 const dShort=d=>wdShort(d)+' '+(+d.slice(8))+'.'+(+d.slice(5,7))+'.';
 /* Gleiches Hotel mehrmals (z. B. Do und So) = eine Zeile; Infotext/Zeiten vom ersten Eintrag, der welche hat */
-const stayGroups=t=>{const g=[];(t.stays||[]).filter(s=>s.n).forEach(s=>{const k=(s.n+'|'+(s.x||'')).toLowerCase();let e=g.find(y=>y.k===k);if(!e){e={k,s:{...s},l:[]};g.push(e)}else ['ci','cib','co','u','q','i','a','pk','fs','zi','pr','np','cx','pd'].forEach(f=>{if(!e.s[f]&&s[f])e.s[f]=s[f]});e.l.push(s)});return g};
+const stayGroups=t=>{const g=[];(t.stays||[]).filter(s=>s.n).forEach(s=>{const k=(s.n+'|'+(s.x||'')).toLowerCase();let e=g.find(y=>y.k===k);if(!e){e={k,s:{...s},l:[]};g.push(e)}else ['ci','cib','co','u','q','i','a','pk','fs','zi','pr','np','cx','cxt','pd'].forEach(f=>{if(!e.s[f]&&s[f])e.s[f]=s[f]});e.l.push(s)});return g};
 const stayWhen=l=>l.map(x=>x.in&&x.out?(nightsOf(x)===1?dShort(x.in):dShort(x.in)+' – '+dShort(x.out)):'').filter(Boolean).join(' & ');
 /* Freitext: Absätze, Zeilenumbrüche, Links klickbar */
 const richTxt=v=>String(v||'').trim().split(/\n\s*\n/).map(p=>'<p>'+esc(p.trim()).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')}</a>`).replace(/\n/g,'<br>')+'</p>').join('');
@@ -1944,7 +1944,7 @@ const renderHotel=i=>{
   const rows=[{k:stayWhen(l)||'Datum folgt',s:n?n+(n===1?' Nacht':' Nächte'):''},ciT?{k:'Check-in',s:ciT}:null,s.co?{k:'Check-out',s:'bis '+s.co}:null,
     nw&&s.a?{k:'Adresse',s:s.a}:null,nw&&s.pk?{k:'Parken',s:s.pk}:null,nw&&s.fs?{k:'Frühstück',s:s.fs}:null,nw&&s.zi?{k:'Zimmer',s:s.zi}:null,
     pr?{k:'Gesamtpreis',s:eurH(pr)}:null,pr&&pers&&n?{k:'Pro Person und Nacht',s:eurH(pr/pers/n)+' ('+pers+' Pers., '+n+(n===1?' Nacht':' Nächte')+')'}:null,
-    nw&&s.cx&&/^\d{4}-\d\d-\d\d$/.test(s.cx)?{k:'Kostenlos stornierbar',s:'bis '+dShort(s.cx)+(s.cx<dayKey(Date.now())?' (vorbei)':'')}:null,nw&&s.pd?{k:'Bezahlt',s:s.pd}:null].filter(Boolean);
+    nw&&s.cx&&/^\d{4}-\d\d-\d\d$/.test(s.cx)?{k:'Kostenlos stornierbar',s:'bis '+dShort(s.cx)+(s.cxt?', '+s.cxt+' Uhr':'')+(s.cx<dayKey(Date.now())?' (vorbei)':'')}:null,nw&&s.pd?{k:'Bezahlt',s:s.pd}:null].filter(Boolean);
   $('hbody').innerHTML=`<h1>${esc(s.n)}</h1><p class="sub">${esc(s.x||T.name||T.title)}</p>
     <div class="blist">${rows.map(r=>`<div class="hrow"><b>${esc(r.k)}</b>${r.s?`<span>${esc(r.s)}</span>`:''}</div>`).join('')}</div>
     ${s.i?`<div class="hinfo">${richTxt(s.i)}</div>`:''}
@@ -2967,7 +2967,7 @@ const TPL={
   item:()=>['','','','','','',''],
   tile:()=>({t:'',s:'',u:'',ic:'info'}),
   link:()=>({t:'',s:'',u:''}),
-  stay:arr=>{const l=arr[arr.length-1],a=l&&l.out||(ED.start||'').slice(0,10);return {n:'',x:'',in:a,out:a?addDay(a):'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:''}},
+  stay:arr=>{const l=arr[arr.length-1],a=l&&l.out||(ED.start||'').slice(0,10);return {n:'',x:'',in:a,out:a?addDay(a):'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',cxt:'',pd:''}},
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
   pgroup:()=>({g:'',items:[{id:newPid(),t:'',u:''}]}),
   pitem:()=>({id:newPid(),t:'',u:''}),
@@ -2985,7 +2985,7 @@ const fixTrip=d=>{
   ['facts','days','tiles','links','pack','liste'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','','','','','',''].slice(0,11));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
-  d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:'',...s}));
+  d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',cxt:'',pd:'',...s}));
   d.geo=Object.assign({q:''},d.geo||{});
   d.qt=Array.isArray(d.qt)?d.qt:[];
   d.slot=Object.assign({m:'',t:'',u:'',s:''},d.slot||{});
@@ -3138,7 +3138,8 @@ const stayHTML=(c,s,j)=>{
     <div class="g2">${inp('Frühstück',c+'.fs',{ph:'z. B. 7–10 Uhr, 14 €'})}${inp('Zimmer',c+'.zi',{ph:'z. B. Appartement, 2 Betten'})}</div>
     <div class="g2">${inp('Gesamtpreis (€)',c+'.pr',{ph:'z. B. 480'})}${inp('Personen (leer = alle der Reise)',c+'.np',{ph:'z. B. 4'})}</div>
     <p class="hintx">Preis pro Person und Nacht rechnet die App selbst aus Gesamtpreis, Nächten und Personen. Bei zwei Terminen im selben Hotel den Gesamtpreis für beide zusammen bei einem Eintrag eintragen.</p>
-    <div class="g2">${inp('Kostenlos stornierbar bis',c+'.cx',{type:'date'})}${inp('Bezahlt / Anzahlung',c+'.pd',{ph:'z. B. Janek hat gezahlt'})}</div>
+    <div class="g2">${inp('Kostenlos stornierbar bis',c+'.cx',{type:'date'})}${inp('Uhrzeit (optional)',c+'.cxt',{type:'time'})}</div>
+    ${inp('Bezahlt / Anzahlung',c+'.pd',{ph:'z. B. Janek hat gezahlt'})}
     ${inp('Website',c+'.u',{type:'url',ph:'https://'})}${inp('Für die Navigation',c+'.q',{ph:'leer = Adresse oder Name'})}
     <label class="f">Weitere Infos (beim Antippen des Hotels)<textarea rows="8" data-p="${c}.i" placeholder="z. B. WLAN-Name, Frühstück 7–10 Uhr, Parken im Hof">${esc(s.i||'')}</textarea></label>
     <div class="mb"><button type="button" class="addl" data-io="${c}" style="margin-right:auto">Fertig</button>${j?ub(c):''}${xb(c)}</div></div>`;
@@ -3261,7 +3262,7 @@ const normTrip=()=>{
   d.qt=(d.qt||[]).filter(q=>+q.id>0).map(q=>{const x=(QTL||[]).find(y=>+y.id===+q.id);const z={id:+q.id,n:x?x.n:q.n||'Park '+q.id};if(q.d)z.d=q.d;return z});
   if(!d.qt.length)delete d.qt;
   d.tiles=d.tiles.filter(t=>T_(t.t)).map(t=>({...t,t:T_(t.t),s:T_(t.s),u:T_(t.u)||'#'}));
-  d.stays=(d.stays||[]).map(s=>{const z={};['n','x','in','out','ci','cib','co','u','q','i','a','pk','fs','zi','pr','np','cx','pd'].forEach(k=>{const v=T_(s[k]);if(v)z[k]=v});return z}).filter(s=>s.n);
+  d.stays=(d.stays||[]).map(s=>{const z={};['n','x','in','out','ci','cib','co','u','q','i','a','pk','fs','zi','pr','np','cx','cxt','pd'].forEach(k=>{const v=T_(s[k]);if(v)z[k]=v});return z}).filter(s=>s.n);
   d.stays.forEach(s=>{if(s.in&&s.out&&s.out<=s.in)throw `Bei „${s.n}“ muss die Abreise nach der Anreise liegen.`;if(s.u&&!/^https?:\/\//i.test(s.u))s.u='https://'+s.u});
   d.stays.sort((a,b)=>(a.in||'').localeCompare(b.in||''));if(!d.stays.length)delete d.stays;
   d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
