@@ -1974,9 +1974,10 @@ const bentoHTML=(T,n,cn)=>{
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
   const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu))+zugHTML(T,nu)+kstHTML(T),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
-  const pack=hasPack(T)?(pn=>btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${pn}`,k:'Packliste',v:n===pn?(hasList(T)?'Alles erledigt':'Alles eingepackt'):`${pn-n} ${pn-n===1?'Punkt fehlt':'Punkte fehlen'} noch`}))(packN(T)):'';
+  const pack=hasPack(T)&&!hasList(T)?(pn=>btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${pn}`,k:'Packliste',v:n===pn?(hasList(T)?'Alles erledigt':'Alles eingepackt'):`${pn-n} ${pn-n===1?'Punkt fehlt':'Punkte fehlen'} noch`}))(packN(T)):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
-  const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'||x.keep?x:{...x,k:x.v,s:x.k})].filter(Boolean);
+  const prow=hasList(T)?(pn=>({u:'#'+T.id+'-packen',ic:'bag',k:'Packliste',s:n===pn?'Alles erledigt':`${n} von ${pn} erledigt`}))(packN(T)):null;
+  const rows=[me?{...me,s:me.s2}:null,prow,...lk.map(x=>x.k==='Tricount'||x.keep?x:{...x,k:x.v,s:x.k})].filter(Boolean);
   return next+odd(live)+(rows.length?`<div class="blist">${rows.map(brow).join('')}</div>`:'')+pack;
 };
 /* Für dich */
