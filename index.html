@@ -1130,8 +1130,8 @@ const renderList=()=>{
   $('menu').innerHTML=`<div class="mhd"><b>${esc(ME?ME.name:'')}</b>${ME&&ME.rank?`<span>${esc(ME.rank)}</span>`:''}</div>`+
     ((ME&&(ME.is_admin||STAT_OK))?'<div class="mgrp">'+
       (ME.is_admin?`<a class="mrow" href="#admin"><span>Verwalten<small>Reisen, Termine, Personen, Sicherung</small></span>${chev}</a>`:'')+
-      `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>${isAdm()?`<button class="mrow" type="button" data-qz><span>${QZ_NAME}<small>Fragen zu unseren Touren</small></span>${chev}</button>`:''}</div>`:'')+
-    (ME&&!ME.is_admin&&qzOn()?`<div class="mgrp"><button class="mrow" type="button" data-qz><span>${QZ_NAME}<small>Fragen zu unseren Touren</small></span>${chev}</button></div>`:'')+
+      `<a class="mrow" href="#statistik"><span>Statistik<small>Unsere Touren in Zahlen</small></span>${chev}</a>${qzOn()?`<button class="mrow" type="button" data-qz><span>${QZ_NAME}<small>Fragen zu unseren Touren</small></span>${chev}</button>`:''}</div>`:'')+
+    (ME&&!ME.is_admin&&!STAT_OK&&qzOn()?`<div class="mgrp"><button class="mrow" type="button" data-qz><span>${QZ_NAME}<small>Fragen zu unseren Touren</small></span>${chev}</button></div>`:'')+
     `<div class="mgrp"><button class="mrow" type="button" id="settog" aria-expanded="false" aria-controls="setbox"><span>Einstellungen<small>Benachrichtigungen, Passwort</small></span>${chev}</button>
     <div id="setbox" hidden><div class="mrow" id="pushrow"></div>
     <button class="mrow" type="button" id="pwtog" aria-expanded="false" aria-controls="pwbox"><span>Passwort ändern</span>${chev}</button>
@@ -4121,7 +4121,7 @@ const qzDraw=()=>{const d=QZ.el,i=QZ.i,n=QZ.Q.length;
   d.innerHTML=head+`<div class="qzb"><div class="qzk">Frage ${i+1} von ${n}</div><h2 class="qzq">${esc(q.q)}</h2><div class="qzo">${q.o.map((o,j)=>`<button type="button" class="qzop${ans?(j===q.a?' ok':j===QZ.sel?' no':''):''}" data-qzo="${j}"${ans?' disabled':''}>${esc(o)}</button>`).join('')}</div>${ans?`<p class="qzm">${QZ.sel===q.a?'Richtig.':'Leider falsch.'}</p>${q.x?'<p class="qzm qzx">'+esc(q.x)+'</p>':''}<button type="button" class="btn" data-qzn>${i+1<n?'Weiter':'Ergebnis'}</button>`:''}</div>`;if(ans){const nb=d.querySelector('[data-qzn]');if(nb&&nb.scrollIntoView)nb.scrollIntoView({block:'nearest'})}};
 const qzClose=fromPop=>{if(!QZ)return;QZ.el.remove();QZ=null;if(!fromPop)history.back()};
 /* Admins lesen stat_tours direkt; alle anderen (erst bei QUIZ_ALLE=true) über die Datenbank-Funktion quiz_data (SQL 15): nur eigene Touren + anonyme Falschantworten-Listen */
-const QUIZ_ALLE=false,qzOn=()=>isAdm()||QUIZ_ALLE;let QZ_SRC=null;
+const QUIZ_ALLE=true,qzOn=()=>isAdm()||QUIZ_ALLE;let QZ_SRC=null;
 const qzSrcFromStats=()=>{const TA=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length),pm=new Map(),hm=new Map(),air=new Set();
   TA.forEach(t=>{(t.parks||[]).forEach(p=>{if(!pm.has(p))pm.set(p,new Set());(t.countries||[]).forEach(c=>pm.get(p).add(c))});
     ((t.data&&t.data.hotels)||[]).forEach(h=>{if(h.n&&!hm.has(h.n))hm.set(h.n,h.c?[h.c]:(t.countries||[]).length===1?[t.countries[0]]:null)});((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline)air.add(f.airline)})});
