@@ -169,6 +169,7 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .brow>span:nth-child(2){flex:1;display:flex;flex-direction:column}
 .brow b{font-weight:600;line-height:1.3}
 .brow small{font-size:13px;color:var(--mute);line-height:1.3}
+.bcnt{margin-left:auto;margin-right:8px;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:var(--acc);color:#fff;font:700 13px/24px Inter,sans-serif;text-align:center;flex:none}
 .brow small.warn{color:var(--acct);font-weight:600}
 .brow>svg{width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 a.brow:active{background:var(--sep)}
@@ -1181,7 +1182,7 @@ const card=o=>`<a class="tile${o.wide?' wide':''}" href="${esc(o.u)}"${o.ext?' t
 const tile=x=>card({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s});
 /* Kachel neu: Symbol + Überschrift in einer Zeile, darunter Wert */
 const btile=o=>`<a class="tile${o.wide?' wide':' half'}${o.cls?' '+o.cls:''}" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}><span class="th">${ico(o.ic)}<span class="k">${esc(o.k)}</span>${o.tag?`<span class="tg">${esc(o.tag)}</span>`:''}</span><span class="tb"><span class="v${o.big?' big2':(o.v||'').length>60?' vs2':(o.v||'').length>28?' vs1':''}">${esc(o.v)}</span>${o.s?`<span class="s${o.warn?' warn':''}">${esc(o.s)}</span>`:''}</span></a>`;
-const brow=o=>`<a class="brow" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}>${ico(o.ic)}<span><b>${esc(o.k)}${o.beta?'<span class="sbeta">Beta</span>':''}</b>${o.s?`<small${o.warn?' class="warn"':''}>${esc(o.s)}</small>`:''}</span>${CHEV}</a>`;
+const brow=o=>`<a class="brow" href="${esc(o.u)}"${o.ext?' target="_blank" rel="noopener"':''}>${ico(o.ic)}<span><b>${esc(o.k)}${o.beta?'<span class="sbeta">Beta</span>':''}</b>${o.s?`<small${o.warn?' class="warn"':''}>${esc(o.s)}</small>`:''}</span>${o.cnt?`<span class="bcnt">${o.cnt}</span>`:''}${CHEV}</a>`;
 /* Rückseite: Stationen der Reise. Mehrere Tage am selben Ort werden zusammengefasst. */
 const stopsOf=t=>{
   const days=t.days.filter(d=>d.d&&!d.idea);
@@ -1976,7 +1977,7 @@ const bentoHTML=(T,n,cn)=>{
   const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu))+zugHTML(T,nu)+kstHTML(T),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
   const pack=hasPack(T)&&!hasList(T)?(pn=>btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${pn}`,k:'Packliste',v:n===pn?(hasList(T)?'Alles erledigt':'Alles eingepackt'):`${pn-n} ${pn-n===1?'Punkt fehlt':'Punkte fehlen'} noch`}))(packN(T)):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
-  const prow=hasList(T)?(pn=>({u:'#'+T.id+'-packen',ic:'bag',k:'Packliste',s:n===pn?'Alles erledigt':`${n} von ${pn} erledigt`}))(packN(T)):null;
+  const prow=hasList(T)?(pn=>({u:'#'+T.id+'-packen',ic:'bag',k:'Packliste',s:n===pn?'Alles erledigt':`${n} von ${pn} erledigt`,warn:n<pn,cnt:n<pn?pn-n:0}))(packN(T)):null;
   const rows=[me?{...me,s:me.s2}:null,prow,...lk.map(x=>x.k==='Tricount'||x.keep?x:{...x,k:x.v,s:x.k})].filter(Boolean);
   return next+odd(live)+(rows.length?`<div class="blist">${rows.map(brow).join('')}</div>`:'')+pack;
 };
