@@ -2455,10 +2455,15 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-wrmenu]')){e.pr
 const wrAuto=()=>{if(!ME||!wrPopOn())return;const k='rt-wr-'+WR_YEAR+'-'+(MEMAIL||ME.name);let seen=null;try{seen=localStorage.getItem(k)}catch(e){}if(seen)return;
   setTimeout(()=>{if(document.querySelector('.wel')||WR)return;try{localStorage.setItem(k,'1')}catch(e){}
     dlg(`<h2 id="welh">Dein Wrapped ${WR_YEAR} ist da</h2><p>Erst dein Jahr, dann unser Jahr. Du findest es später im Menü.</p><button type="button" class="btn" data-wrgo>Ansehen</button><button type="button" class="btn ghost" data-wclose>Später</button>`)},2600)};
+/* Weihnachts-Pop-up: ab 24.12.2026 für alle einmalig (pro Person lokal gemerkt), davor nur Admins zum Testen (eigener Merker) */
+const xmasOn=()=>{const d=new Date();return d>=new Date(2026,11,24)&&d<new Date(2027,0,1)};
+const xmasAuto=()=>{if(!ME||!(xmasOn()||isAdm()))return;const k='rt-xmas-2026'+(xmasOn()?'':'-test')+'-'+(MEMAIL||ME.name);let seen=null;try{seen=localStorage.getItem(k)}catch(e){}if(seen)return;
+  setTimeout(()=>{if(document.querySelector('.wel'))return;try{localStorage.setItem(k,'1')}catch(e){}
+    dlg(`<svg viewBox="0 0 64 64" width="72" height="72" fill="none" stroke="var(--acct,var(--ink))" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="justify-self:center"><rect x="10" y="26" width="44" height="30" rx="4"/><rect x="7" y="18" width="50" height="9" rx="3"/><path d="M32 18v38"/><path d="M32 18c-3-9-13-9-13-4s9 4 13 4zM32 18c3-9 13-9 13-4s-9 4-13 4z"/></svg><h2 id="welh" style="text-align:center">Frohe Weihnachten</h2><p style="text-align:center">Wünscht dir RichterTours.<br>Deine Geschenke: RichterQuiz und Statistik, ab heute im Menü.</p><button type="button" class="btn" data-wclose>Danke, gleichfalls</button>`)},3600)};
 const refresh=async user=>{
   const d=await fetchData(user);lastLoad=Date.now();
   if(!d.me){pending=true;setData({});writeCache(null);route();return}
-  pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();welcome().then(()=>{newsAuto();wrAuto()},()=>{newsAuto();wrAuto()});
+  pending=false;setData(d);writeCache(d);FRESH=true;T=null;route();pushSync();welcome().then(()=>{newsAuto();wrAuto();xmasAuto()},()=>{newsAuto();wrAuto();xmasAuto()});
 };
 /* Zurück in der App (z. B. aus dem Hintergrund): still neu laden, nur neu zeichnen, wenn sich etwas geändert hat */
 const quietRefresh=async()=>{
