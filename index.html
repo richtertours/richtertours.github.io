@@ -1947,8 +1947,8 @@ const renderHotel=i=>{
     nw&&s.cx&&/^\d{4}-\d\d-\d\d$/.test(s.cx)?{k:'Kostenlos stornierbar',s:'bis '+dShort(s.cx)+(s.cx<dayKey(Date.now())?' (vorbei)':'')}:null,nw&&s.pd?{k:'Bezahlt',s:s.pd}:null].filter(Boolean);
   $('hbody').innerHTML=`<h1>${esc(s.n)}</h1><p class="sub">${esc(s.x||T.name||T.title)}</p>
     <div class="blist">${rows.map(r=>`<div class="hrow"><b>${esc(r.k)}</b>${r.s?`<span>${esc(r.s)}</span>`:''}</div>`).join('')}</div>
-    <div class="hact"><a href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation</a>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a>`:''}</div>
-    ${s.i?`<div class="hinfo">${richTxt(s.i)}</div>`:''}`;
+    ${s.i?`<div class="hinfo">${richTxt(s.i)}</div>`:''}
+    <div class="hact"><a href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation</a>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a>`:''}</div>`;
 };
 const staysHTML=t=>{
   const g=stayGroups(t);if(!g.length)return '';
@@ -1959,7 +1959,7 @@ const staysHTML=t=>{
     const times=[s.ci?'Check-in ab '+s.ci:'',s.co?'Check-out bis '+s.co:''].filter(Boolean).join(' · ');
     const tonight=now&&l.includes(now);
     return `<div class="stay"><a class="sh" href="#${esc(t.id)}-hotel-${gi}">${ico('bed')}<span>${tonight?'<span class="tg">Heute Nacht</span>':''}<b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small>${times?`<small>${esc(times)}</small>`:''}</span>${CHEV}</a>
-      <div class="sa"><a href="${esc(stayNav(s))}" target="_blank" rel="noopener">Navigation</a>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a>`:''}</div></div>`}).join('')+'</div>';
+      ${s.u?`<div class="sa"><a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a></div>`:''}</div>`}).join('')+'</div>';
 };
 /* Links stehen jetzt unten auf der Reise-Seite (kein eigener Reiter mehr). Tricount steht schon oben. */
 const linksHTML=t=>{
