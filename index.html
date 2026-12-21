@@ -2353,6 +2353,7 @@ const route=()=>{
   $('navpack').style.display=hasPack(t)?'':'none';$('navcoaster').style.display=views.includes('coaster')?'':'none';
   $('nav').style.setProperty('--n',views.length);
   const wasPlan=T===t&&$('v-plan').classList.contains('on');
+  const sub0=SUBP&&SUBP[0]===t.id;
   openTrip(t);
   if(nv==='plan'&&!wasPlan)showDay(planDay(t));
   /* Leiste unten nur auf den Hauptseiten (Übersicht, Ablauf …); Unterseiten haben oben „‹ Reisename“ (Janek 3.12.2026) */
@@ -2367,6 +2368,7 @@ const route=()=>{
   if(v==='kosten')kostenView();if(v==='ausgabe')renderAusgabe(m[3]!=null?+m[3]:null,KFK);else KF=null;
   clearInterval(qtTimer);if(v==='warte'){renderWarte();qtTimer=setInterval(()=>{if(document.visibilityState==='visible')renderWarte()},3e4)}
   document.querySelector('main').scrollTop=0;
+  if(sub0&&!sub&&SCP[h]!=null){const y=SCP[h];document.querySelector('main').scrollTop=y;requestAnimationFrame(()=>{document.querySelector('main').scrollTop=y})}
   if(nv==='plan'&&!wasPlan){const n=document.querySelector('#tl li.now');if(n&&n.previousElementSibling)n.previousElementSibling.scrollIntoView({block:'start'})}
 };
 
@@ -4286,6 +4288,10 @@ const wrStart=(d,S)=>{
   d.addEventListener('animationend',e=>{if(e.animationName==='wrp')wrGo(1)});
   d.addEventListener('click',e=>{if(e.target.closest('[data-wrx]')){wrClose();return}if(hold){hold=0;return}if(e.target.closest('button'))return;wrGo(e.clientX<innerWidth*.3?-1:1)})};
 window.addEventListener('popstate',()=>{if(WR)wrClose(true)});
+/* Scrollposition merken: Zurück von Unterseite (Hotel, Kosten …) landet wieder an der alten Stelle */
+const SCP={};let SUBP=null;
+document.querySelector('main').addEventListener('scroll',e=>{SCP[location.hash.slice(1)]=e.target.scrollTop},{passive:true});
+window.addEventListener('hashchange',e=>{const m=(e.oldURL.split('#')[1]||'').match(/^([a-z0-9]+)-(ich|warte|hotel|kosten|ausgabe|rueckzahlung|packen)/);SUBP=m?[m[1]]:null},true);
 window.addEventListener('hashchange',route);
 boot();
 }
