@@ -1958,7 +1958,7 @@ const staysHTML=t=>{
     const when=stayWhen(l);
     const tonight=now&&l.includes(now);
     return `<div class="stay"><a class="sh" href="#${esc(t.id)}-hotel-${gi}">${ico('bed')}<span>${tonight?'<span class="tg">Heute Nacht</span>':''}<b>${esc(s.n)}</b>${s.x?`<small>${esc(s.x)}</small>`:''}<small>${esc([when,n?n+(n===1?' Nacht':' Nächte'):''].filter(Boolean).join(' · '))}</small></span>${CHEV}</a>
-      ${s.u?`<div class="sa"><a href="${esc(s.u)}" target="_blank" rel="noopener">Website</a></div>`:''}</div>`}).join('')+'</div>';
+</div>`}).join('')+'</div>';
 };
 /* Links stehen jetzt unten auf der Reise-Seite (kein eigener Reiter mehr). Tricount steht schon oben. */
 const linksHTML=t=>{
