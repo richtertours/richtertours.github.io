@@ -251,6 +251,7 @@ a.sh{color:inherit}
 .phead b{font:700 22px/1.1 Unbounded,sans-serif;display:block}
 .phead span{color:var(--mute);font-size:14px}
 .plist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;gap:8px;align-items:stretch}.plist li.ph{display:block;font:600 13px Inter,sans-serif;color:var(--mute);margin:10px 4px 0}.plist .pl{flex:none;width:54px;border-radius:16px;background:var(--card);color:var(--mute);display:grid;place-items:center}.plist li label{flex:1;min-width:0}
 .plist label{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:12px 14px;min-height:54px;cursor:pointer;transition:opacity .25s}
 .box{appearance:none;width:26px;height:26px;border-radius:9px;border:2px solid var(--sep);flex:none;margin:0;display:grid;place-content:center;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
 .box:checked{background:var(--acc);border-color:var(--acc);animation:pop .35s}
@@ -1043,14 +1044,22 @@ const seaApply=()=>{const k=seaAuto();const svg=SEA[k];
   document.querySelectorAll('.bm').forEach(b=>{if(svg){if(b.dataset.sea!==k){b.dataset.sea=k;b.classList.add('sx');b.innerHTML='<svg viewBox="0 0 128 128" aria-hidden="true">'+svg+'</svg>'}}
     else if(b.dataset.sea){delete b.dataset.sea;b.classList.remove('sx');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M2.5 18c3-9 6-12 8-12s3 7 5.5 7 3-3 5.5-6"/><path d="M5 18v3M10 8v13M16 13v8M21 9v12"/></svg>'}});};
 const PLUS_ALLE=true;const plusOn=()=>PLUS_ALLE||isAdm(); // Easteregg RichterTours+, für alle (Janek 3.12.2026)
-const hasPack=t=>!!(t.showPack&&t.pack&&t.pack.length);
+/* Packliste (Gruppen mit Einträgen, jede Person hakt für sich ab; Tabelle trip_checks). Erst nur Admin. */
+const LISTE_ALLE=false;const listeOn=()=>LISTE_ALLE||isAdm();
+const listeOf=t=>(t&&Array.isArray(t.liste)?t.liste:[]).map(g=>({g:g.g||'',items:(g.items||[]).filter(x=>x&&x.id&&x.t)})).filter(g=>g.items.length);
+const hasList=t=>listeOn()&&listeOf(t).length>0;
+const hasPack=t=>hasList(t)||!!(t.showPack&&t.pack&&t.pack.length);
 let byStart=[];
 
 let T=null,done={};
 const pkey=()=>'trip-pack-'+T.id;
-const loadPack=()=>{try{done=JSON.parse(localStorage.getItem(pkey())||'{}')}catch(e){done={}}};
-const save=()=>{try{localStorage.setItem(pkey(),JSON.stringify(done))}catch(e){}};
-const packed=()=>T.pack.filter((p,i)=>done[i]).length;
+const loadPack=()=>{if(hasList(T)&&CHK_OK){done=Object.fromEntries((CHK[T.id]||[]).map(k=>[k,true]));return}try{done=JSON.parse(localStorage.getItem(pkey())||'{}')}catch(e){done={}}};
+const save=()=>{if(hasList(T)&&CHK_OK){const ids=Object.keys(done).filter(k=>done[k]);CHK[T.id]=ids;if(DATA){DATA.chk=CHK;writeCache(DATA)}
+  sb.from('trip_checks').upsert({trip_id:T.id,email:MEMAIL,done:ids}).then(r=>{if(r.error)toast('Haken nicht gespeichert.')});return}
+  try{localStorage.setItem(pkey(),JSON.stringify(done))}catch(e){}};
+const packed=()=>hasList(T)?listeOf(T).reduce((a,g)=>a+g.items.filter(x=>done[x.id]).length,0):T.pack.filter((p,i)=>done[i]).length;
+const packN=t=>hasList(t)?listeOf(t).reduce((a,g)=>a+g.items.length,0):t.pack.length;
+let CHK={},CHK_OK=false;
 
 /* Übersicht */
 /* Countdown-Ticket: die Strecke füllt sich in den letzten 90 Tagen vor der Abfahrt, am Abreisetag „Boarding“ */
@@ -1963,7 +1972,7 @@ const bentoHTML=(T,n,cn)=>{
     ...T.tiles.filter(x=>!(qt.length&&/queue-times\.com/i.test(x.u||''))).map(x=>({u:x.u,ext:1,ic:x.ic,k:x.t,v:x.s,s:x.s}))].filter(Boolean);
   const me=meInfo(T);
   const nu=nextUp(T),rx=rideExtra(T,rideOf(T,nu),waitsFor(T,nu))+zugHTML(T,nu)+kstHTML(T),next=nu?(nu.nav||rx?btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s}).replace(/^<a /,'<div class="nextw"><a ').replace(/<\/a>$/,'</a>'+(nu.nav?'<a class="navbtn'+(/data-rlos|data-rarr="[^"]*"(?! data-undo)/.test(rx)&&rx.includes('rbtn')?' nsec':'')+'" href="'+esc(nu.nav)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 20 4l-7.2 16.5-2-7.3z"/></svg>Navigation starten</a>':'')+rx+'</div>'):btile({u:'#'+T.id+'-plan',ic:'cal',wide:1,cls:'next',tag:nu.tag,k:'Als Nächstes für dich',v:nu.v,s:nu.s})):'';
-  const pack=hasPack(T)?btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${T.pack.length}`,k:'Packliste',v:n===T.pack.length?'Alles eingepackt':`${T.pack.length-n} Sachen fehlen noch`}):'';
+  const pack=hasPack(T)?(pn=>btile({u:'#'+T.id+'-packen',ic:'bag',wide:1,tag:`${n}/${pn}`,k:'Packliste',v:n===pn?(hasList(T)?'Alles erledigt':'Alles eingepackt'):`${pn-n} ${pn-n===1?'Punkt fehlt':'Punkte fehlen'} noch`}))(packN(T)):'';
   const odd=a=>{if(a.length%2)a[a.length-1]=a[a.length-1].replace('class="tile half','class="tile wide');return a.join('')};
   const rows=[me?{...me,s:me.s2}:null,...lk.map(x=>x.k==='Tricount'||x.keep?x:{...x,k:x.v,s:x.k})].filter(Boolean);
   return next+odd(live)+(rows.length?`<div class="blist">${rows.map(brow).join('')}</div>`:'')+pack;
@@ -2207,11 +2216,13 @@ const confetti=c=>{
   document.body.appendChild(w);setTimeout(()=>w.remove(),2200);
 };
 const renderPack=()=>{
-  $('pack').innerHTML=T.pack.map((p,i)=>`<li><label for="p${i}"><input class="box" type="checkbox" id="p${i}" data-i="${i}"${done[i]?' checked':''}><span>${esc(p)}</span></label></li>`).join('');
-  const n=packed(),all=n===T.pack.length;
-  $('pring').innerHTML=ring(n/T.pack.length,84,9);
-  $('pk').textContent=all?'Alles drin!':`${n} von ${T.pack.length}`;
-  $('pks').textContent=all?'Kann losgehen':'eingepackt';
+  const L=hasList(T),tot=packN(T);
+  $('pack').innerHTML=L?listeOf(T).map(g=>(g.g?`<li class="ph">${esc(g.g)}</li>`:'')+g.items.map(x=>`<li><label for="p${x.id}"><input class="box" type="checkbox" id="p${x.id}" data-i="${x.id}"${done[x.id]?' checked':''}><span>${esc(x.t)}</span></label>${x.u&&/^https?:\/\//i.test(x.u)?`<a class="pl" href="${esc(x.u)}" target="_blank" rel="noopener" aria-label="Link öffnen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`:''}</li>`).join('')).join(''):
+    T.pack.map((p,i)=>`<li><label for="p${i}"><input class="box" type="checkbox" id="p${i}" data-i="${i}"${done[i]?' checked':''}><span>${esc(p)}</span></label></li>`).join('');
+  const n=packed(),all=n===tot;
+  $('pring').innerHTML=ring(n/tot,84,9);
+  $('pk').textContent=all?(L?'Alles erledigt!':'Alles drin!'):`${n} von ${tot}`;
+  $('pks').textContent=all?(L?'Kann losgehen':'Kann losgehen'):(L?'erledigt':'eingepackt');
   renderBento();
 };
 $('pack').addEventListener('change',e=>{
@@ -2219,7 +2230,7 @@ $('pack').addEventListener('change',e=>{
   done[i]=e.target.checked;save();
   try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}
   renderPack();
-  if(e.target.checked&&packed()===T.pack.length)confetti();
+  if(e.target.checked&&packed()===packN(T))confetti();
 });
 $('reset').addEventListener('click',()=>{done={};save();renderPack()});
 
@@ -2352,7 +2363,7 @@ const route=()=>{
 /* ===== Anmeldung und Laden ===== */
 const setData=d=>{
   TRIPS=(d.trips||[]).filter(t=>t&&/^[a-z0-9]+$/.test(t.id||''));TRIPS.forEach(foldTrip);BLOCKS=d.blocks||[];ME=d.me||null;
-  DATA=d.me?d:null;INFO=d.info||{};NOTES=d.notes||{};PERS=!!d.pers;MEMAIL=d.email||'';
+  DATA=d.me?d:null;CHK=d.chk||{};CHK_OK=!!d.cko;INFO=d.info||{};NOTES=d.notes||{};PERS=!!d.pers;MEMAIL=d.email||'';
   POLLS=d.polls||[];POPTS=d.popts||[];MYV=d.myv||{};HASPOLL=!!d.hp;
   byStart=[...TRIPS].sort((a,b)=>atISO(a.start)-atISO(b.start));
   if(T&&!TRIPS.includes(T))T=null;
@@ -2365,7 +2376,7 @@ const readCache=()=>{try{return JSON.parse(localStorage.getItem(CACHE)||'null')}
 const writeCache=d=>{try{d?localStorage.setItem(CACHE,JSON.stringify(d)):localStorage.removeItem(CACHE)}catch(e){}};
 const fetchData=async user=>{
   const email=(user.email||'').toLowerCase();
-  const [me,tr,bl,inf,nt,pl,po,pv]=await Promise.all([
+  const [me,tr,bl,inf,nt,pl,po,pv,ck]=await Promise.all([
     sb.from('people').select('name,is_admin,rank').eq('email',email).maybeSingle(),
     sb.from('trips').select('*').order('starts_at'),
     sb.from('blocks').select('id,date_from,date_to,note').order('date_from'),
@@ -2373,11 +2384,12 @@ const fetchData=async user=>{
     sb.from('trip_notes').select('trip_id,note').eq('email',email),
     sb.from('polls').select('id,title,note,kind,block_id,allow_add,ends_at,closed_at,winner').order('created_at',{ascending:false}),
     sb.from('poll_options').select('id,poll_id,label,date_from,date_to,sort'),
-    sb.from('poll_votes').select('option_id,value').eq('email',email)
+    sb.from('poll_votes').select('option_id,value').eq('email',email),
+    sb.from('trip_checks').select('trip_id,done').eq('email',email)
   ]);
   const e=me.error||tr.error||bl.error;if(e)throw e;
   const pers=!inf.error&&!nt.error,hp=!pl.error&&!po.error&&!pv.error;
-  return {me:me.data,email,pers,hp,
+  return {me:me.data,email,pers,hp,cko:!ck.error,chk:ck.error?{}:Object.fromEntries(ck.data.map(r=>[r.trip_id,Array.isArray(r.done)?r.done:[]])),
     polls:hp?pl.data:[],popts:hp?po.data:[],myv:hp?Object.fromEntries(pv.data.map(r=>[r.option_id,r.value])):{},
     info:pers?Object.fromEntries(inf.data.map(r=>[r.trip_id,r.data||{}])):{},
     notes:pers?Object.fromEntries(nt.data.map(r=>[r.trip_id,r.note])):{},
@@ -2937,6 +2949,7 @@ const addb=(lab,p,tpl)=>`<button type="button" class="addl" data-add="${p}" data
 const sec=(k,title,hint,body,open)=>`<details data-s="${k}"${open?' open':''}><summary><b>${esc(title)}</b><small>${esc(hint||'')}</small></summary><div class="bd">${body}</div></details>`;
 const memChk=(items,sel)=>`<div class="chk">${items.map(([k,l])=>`<label><input type="checkbox" data-mem="${esc(k)}"${sel.has(k)?' checked':''}>${esc(l)}</label>`).join('')}</div>`;
 
+const newPid=()=>Math.random().toString(36).slice(2,8);
 const TPL={
   qt:()=>({id:'',n:''}),
   fact:()=>['',''],
@@ -2945,6 +2958,8 @@ const TPL={
   link:()=>({t:'',s:'',u:''}),
   stay:arr=>{const l=arr[arr.length-1],a=l&&l.out||(ED.start||'').slice(0,10);return {n:'',x:'',in:a,out:a?addDay(a):'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:''}},
   group:()=>({g:'',items:[{t:'',s:'',u:''}]}),
+  pgroup:()=>({g:'',items:[{id:newPid(),t:'',u:''}]}),
+  pitem:()=>({id:newPid(),t:'',u:''}),
   opt:()=>({label:'',date_from:'',date_to:''}),
   day:arr=>{const last=[...arr].filter(d=>d.d).sort((a,b)=>a.d.localeCompare(b.d)).pop();return {d:last?addDay(last.d):(ED.start||'').slice(0,10),w:'',tag:'',it:[['','','','','']]}}
 };
@@ -2956,7 +2971,7 @@ const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],
   showPack:false,pack:[],showCredits:false,parks:[]});
 const fixTrip=d=>{
   d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
-  ['facts','days','tiles','links','pack'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
+  ['facts','days','tiles','links','pack','liste'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
   d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','','','','','',''].slice(0,11));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
   d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',pd:'',...s}));
@@ -3171,6 +3186,10 @@ const drawTrip=()=>{
   const nLinks=ED.links.reduce((a,g)=>a+g.items.length,0);
   const nN=ED.stays.reduce((a,s)=>a+nightsOf(s),0);
   const stays=`<div class="its">${ED.stays.map((s,j)=>stayHTML('stays.'+j,s,j)).join('')}</div>`+addb('Unterkunft','stays','stay')+'<p class="hintx">Steht in der Übersicht unter „Unterkunft“, antippen zeigt die Infos. Im Ablauf steht es am Ende jedes Tages. Gleiches Hotel an zwei Terminen = zwei Einträge, die Infos reichen bei einem davon.</p>';
+  const nL=(ED.liste||[]).reduce((a,g)=>a+g.items.length,0);
+  const liste=(ED.liste||[]).map((g,i)=>{const b='liste.'+i;return `<div class="grp"><div class="g2x" style="grid-template-columns:minmax(0,1fr) auto">${inp('Überschrift',b+'.g',{ph:'z. B. Einpacken, Apps'})}<button type="button" class="x" data-del="${b}" data-arm aria-label="Gruppe löschen">✕</button></div>
+    <div class="its">${g.items.map((x,j)=>{const c=b+'.items.'+j;return `<div class="it"><div class="g2x">${inp('Punkt',c+'.t',{ph:'z. B. Badekleidung'})}${xb(c)}</div>${inp('Link (optional)',c+'.u',{type:'url',ph:'https://'})}</div>`}).join('')}</div>
+    ${addb('Punkt',b+'.items','pitem')}</div>`}).join('')+addb('Gruppe','liste','pgroup')+'<p class="hintx">Alle Mitreisenden sehen die Liste im Reiter „Packen“ und haken für sich selbst ab. Gruppen sind frei wählbar, z. B. „Einpacken“ oder „Apps“. Der Link ist optional (z. B. App-Store).</p>';
   const mehr=`<b class="subh">Kacheln</b>${tiles}<b class="subh">Packliste und Coaster</b>${extras}${json}`;
   const msgBox=EDK.id&&!draft?`<a class="arow" href="#edit-nachricht-${esc(EDK.id)}"><span class="main"><b>Nachricht an die Mitreisenden</b><small>Benachrichtigung aufs Handy</small></span>${CHEV}</a>`:'';
   const nIt=ED.days.reduce((a,d)=>a+d.it.length,0);
@@ -3180,6 +3199,7 @@ const drawTrip=()=>{
     sec('plan','Ablauf',dayIx.length+(dayIx.length===1?' Tag':' Tage')+(nIt-nIdeas?' · '+(nIt-nIdeas)+' Punkte':''),plan,o('plan'))+
     sec('ideen','Ideen',nIdeas?nIdeas+(nIdeas===1?' Idee':' Ideen'):'ohne festen Tag',ideas,o('ideen'))+
     sec('hotel','Unterkünfte',ED.stays.length?nN+(nN===1?' Nacht':' Nächte'):'Hotels, Hütten',stays,o('hotel'))+
+    sec('liste','Packliste',nL?nL+(nL===1?' Punkt':' Punkte'):'Einpacken, Apps, Tipps',liste,o('liste'))+
     sec('links','Links',nLinks?nLinks+(nLinks===1?' Link':' Links'):'Tickets, Programm',links,o('links'))+
     msgBox+
     sec('vorschau','Vorschau','So sieht es in der App aus','<div id="pvbox" class="pv"></div>',o('vorschau'))+
@@ -3216,6 +3236,7 @@ const normTrip=()=>{
   d.sub=T_(d.sub)||rangeTxt(sd,ed);d.mode=T_(d.mode)||(n===1?'Tagestrip':n+' Tage');
   if(!/^#[0-9a-f]{6}$/i.test(d.color||''))d.color='#3b5bdb';
   d.facts=d.facts.map(f=>[T_(f[0]),T_(f[1])]).filter(f=>f[0]||f[1]);
+  d.liste=(d.liste||[]).map(g=>({g:T_(g.g),items:(g.items||[]).map(x=>({id:x.id||newPid(),t:T_(x.t),u:T_(x.u)})).filter(x=>x.t)})).filter(g=>g.items.length);if(!d.liste.length)delete d.liste;
   if(!d.plan)delete d.plan;
   d.conLabel=T_(d.conLabel);if(!d.conLabel||!d.days.some(x=>x.con))delete d.conLabel;
   d.days=d.days.map(x=>{
