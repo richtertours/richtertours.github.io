@@ -2919,7 +2919,7 @@ const nzAdm=()=>{
     sech('Bereiche',NZM==='day'?dl(dk)+' · wie oft geöffnet':'Wie oft geöffnet',null)+list(vs)+
     sech('Funktionen',NZM==='day'?dl(dk)+' · wie oft benutzt':'Wie oft benutzt',null)+list(fs)+
     (ms.length?sech('Frühere Monate','App geöffnet',null)+`<div class="nzl">${ms.map(k=>`<div><span>${esc(fmt(k,{month:'long',year:'numeric'}))}</span><b>${nzNum(mon[k])}</b></div>`).join('')}</div>`:'')+
-    (NZD.x&&NZD.x.length?sech('Weihnachtsgruß','Danke, gleichfalls',null)+`<div class="nzl">${NZD.x.map(r=>`<div><span>${esc(r.name)}</span><b>${esc(new Date(r.at).toLocaleString('de-DE',{timeZone:TZ,day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</b></div>`).join('')}</div>`:'')+
+    (NZD.x?sech('Weihnachtsgruß','Danke, gleichfalls',null)+(NZD.x.length?`<div class="nzl">${NZD.x.map(r=>`<div><span>${esc(r.name)}</span><b>${esc(new Date(r.at).toLocaleString('de-DE',{timeZone:TZ,day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</b></div>`).join('')}</div>`:'<p class="bakinfo">Noch niemand.</p>'):'')+
     `<p class="bakinfo" style="margin-top:16px">Gezählt wird nur, wie oft etwas pro Tag genutzt wird. Ohne Namen, ohne Gerätekennung, ohne IP. Deine eigene Nutzung zählt nicht mit. Tageswerte bleiben 90 Tage, danach nur noch Monatssummen.</p>`;
 };
 $('alist').addEventListener('click',e=>{
