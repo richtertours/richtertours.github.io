@@ -2287,6 +2287,7 @@ const dsOpen=()=>dlg(`<h2 id="welh">Datenschutz</h2>
   <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen, deine Haken und eigenen Punkte in der Packliste${kostenOn()?`, die Ausgaben, die ihr bei „${KOSTEN_NAME}“ eintragt (keine Kontodaten),`:''} und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
   <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise. Wartezeiten kommen von Queue-Times, Wechselkurse (nur bei Fremdwährung in ${KOSTEN_NAME}) von Frankfurter, jeweils ohne persönliche Daten. Für Benachrichtigungen läuft die Zustellung über den Push-Dienst deines Geräts (Google, Apple oder Mozilla). Janek nutzt beim Planen der Fahrzeit außerdem Kartendienste (Photon, Nominatim, OSRM), dorthin gehen nur Ortsnamen.</p>
   <p><b>Fahrten und Gäste:</b> „Losgefahren“ und „Angekommen“ speichern Name und Uhrzeit bei der Reise, keinen Standort. Gäste ohne App werden nur mit Vornamen bei den Ausgaben geführt.</p>
+  <p><b>Weihnachtsgruß:</b> Wenn du im Weihnachts-Pop-up „Danke, gleichfalls“ drückst, speichert die App deinen Namen und die Uhrzeit. Nur Janek sieht das.</p>
   <p><b>Tour-Historie:</b> Für Wrapped und Quiz nutzt die App die gespeicherte Tour-Historie (Termine, Orte, Mitreisende, Unterkünfte, Flüge); sie ist nur für eingeloggte Personen sichtbar.</p>
   <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer${kostenOn()?' und die gemeinsamen Ausgaben der Reise':''}. Janek verwaltet die App und sieht alles außer deinen privaten Notizen und deinen Packlisten-Haken samt eigenen Punkten.</p>
   <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr. Tageszahlen der Nutzung werden nach 90 Tagen zu Monatssummen zusammengefasst.</p>
@@ -2456,10 +2457,11 @@ const wrAuto=()=>{if(!ME||!wrPopOn())return;const k='rt-wr-'+WR_YEAR+'-'+(MEMAIL
   setTimeout(()=>{if(document.querySelector('.wel')||WR)return;try{localStorage.setItem(k,'1')}catch(e){}
     dlg(`<h2 id="welh">Dein Wrapped ${WR_YEAR} ist da</h2><p>Erst dein Jahr, dann unser Jahr. Du findest es später im Menü.</p><button type="button" class="btn" data-wrgo>Ansehen</button><button type="button" class="btn ghost" data-wclose>Später</button>`)},2600)};
 /* Weihnachts-Pop-up: ab 24.12.2026 für alle einmalig (pro Person lokal gemerkt), davor nur Admins zum Testen (eigener Merker) */
+document.addEventListener('click',e=>{if(e.target.closest('[data-xthx]')&&sb&&ME)sb.rpc('xmas_thanks',{y:'2026'}).then(()=>{},()=>{})},true);
 const xmasOn=()=>{const d=new Date();return d>=new Date(2026,11,24)&&d<new Date(2027,0,1)};
 /* Admin: #weihnachten im Adressfeld zeigt das Pop-up erneut */
 window.addEventListener('hashchange',()=>{if(location.hash==='#weihnachten'&&isAdm()){history.replaceState(null,'',location.pathname);xmasDlg()}});
-const xmasDlg=()=>dlg(`<svg viewBox="0 0 64 64" width="72" height="72" fill="none" stroke="var(--acct,var(--ink))" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="justify-self:center"><rect x="10" y="26" width="44" height="30" rx="4"/><rect x="7" y="18" width="50" height="9" rx="3"/><path d="M32 18v38"/><path d="M32 18c-3-9-13-9-13-4s9 4 13 4zM32 18c3-9 13-9 13-4s-9 4-13 4z"/></svg><h2 id="welh" style="text-align:center">Frohe Weihnachten</h2><p style="text-align:center">Wünscht dir RichterTours.<br>Deine Geschenke: RichterQuiz und Statistik, ab heute im Menü.</p><button type="button" class="btn" data-wclose>Danke, gleichfalls</button>`);
+const xmasDlg=()=>dlg(`<svg viewBox="0 0 64 64" width="72" height="72" fill="none" stroke="var(--acct,var(--ink))" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="justify-self:center"><rect x="10" y="26" width="44" height="30" rx="4"/><rect x="7" y="18" width="50" height="9" rx="3"/><path d="M32 18v38"/><path d="M32 18c-3-9-13-9-13-4s9 4 13 4zM32 18c3-9 13-9 13-4s-9 4-13 4z"/></svg><h2 id="welh" style="text-align:center">Frohe Weihnachten</h2><p style="text-align:center">Wünscht dir RichterTours.<br>Deine Geschenke: RichterQuiz und Statistik, ab heute im Menü.</p><button type="button" class="btn" data-wclose data-xthx>Danke, gleichfalls</button>`);
 const xmasAuto=()=>{if(!ME||!(xmasOn()||isAdm()))return;const k='rt-xmas-2026'+(xmasOn()?'':'-test')+'-'+(MEMAIL||ME.name);let seen=null;try{seen=localStorage.getItem(k)}catch(e){}if(seen)return;
   setTimeout(()=>{if(document.querySelector('.wel'))return;try{localStorage.setItem(k,'1')}catch(e){}
     xmasDlg()},3600)};
@@ -2886,8 +2888,8 @@ document.addEventListener('click',e=>{if(!nzOn())return;
 
 /* Übersicht unter Verwalten → Nutzung */
 let NZD=null,NZR=30,NZS=-1,NZM='all';
-const loadNz=()=>Promise.all([sb.from('usage_daily').select('day,ev,n').order('day'),sb.from('usage_monthly').select('month,ev,n').order('month',{ascending:false})])
-  .then(([d,m])=>{if(d.error)throw d.error;NZD={d:d.data||[],m:m.error?[]:(m.data||[])}}).catch(e=>{NZD=/PGRST205|42P01|usage_daily/.test((e&&(e.code+' '+e.message))||'')?'neu':false})
+const loadNz=()=>Promise.all([sb.from('usage_daily').select('day,ev,n').order('day'),sb.from('usage_monthly').select('month,ev,n').order('month',{ascending:false}),sb.from('xmas_thanks').select('name,at').eq('year','2026').order('at')])
+  .then(([d,m,x])=>{if(d.error)throw d.error;NZD={d:d.data||[],m:m.error?[]:(m.data||[]),x:x.error?[]:(x.data||[])}}).catch(e=>{NZD=/PGRST205|42P01|usage_daily/.test((e&&(e.code+' '+e.message))||'')?'neu':false})
   .finally(()=>{if(location.hash==='#admin-nutzung')renderAdmin('nutzung')});
 const nzNum=n=>n.toLocaleString('de-DE');
 const nzAdm=()=>{
@@ -2917,6 +2919,7 @@ const nzAdm=()=>{
     sech('Bereiche',NZM==='day'?dl(dk)+' · wie oft geöffnet':'Wie oft geöffnet',null)+list(vs)+
     sech('Funktionen',NZM==='day'?dl(dk)+' · wie oft benutzt':'Wie oft benutzt',null)+list(fs)+
     (ms.length?sech('Frühere Monate','App geöffnet',null)+`<div class="nzl">${ms.map(k=>`<div><span>${esc(fmt(k,{month:'long',year:'numeric'}))}</span><b>${nzNum(mon[k])}</b></div>`).join('')}</div>`:'')+
+    (NZD.x&&NZD.x.length?sech('Weihnachtsgruß','Danke, gleichfalls',null)+`<div class="nzl">${NZD.x.map(r=>`<div><span>${esc(r.name)}</span><b>${esc(new Date(r.at).toLocaleString('de-DE',{timeZone:TZ,day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</b></div>`).join('')}</div>`:'')+
     `<p class="bakinfo" style="margin-top:16px">Gezählt wird nur, wie oft etwas pro Tag genutzt wird. Ohne Namen, ohne Gerätekennung, ohne IP. Deine eigene Nutzung zählt nicht mit. Tageswerte bleiben 90 Tage, danach nur noch Monatssummen.</p>`;
 };
 $('alist').addEventListener('click',e=>{
