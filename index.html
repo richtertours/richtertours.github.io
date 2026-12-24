@@ -4126,7 +4126,7 @@ const qzDraw=()=>{const d=QZ.el,i=QZ.i,n=QZ.Q.length;
   d.innerHTML=head+`<div class="qzb"><div class="qzk">Frage ${i+1} von ${n}</div><h2 class="qzq">${esc(q.q)}</h2><div class="qzo">${q.o.map((o,j)=>`<button type="button" class="qzop${ans?(j===q.a?' ok':j===QZ.sel?' no':''):''}" data-qzo="${j}"${ans?' disabled':''}>${esc(o)}</button>`).join('')}</div>${ans?`<p class="qzm">${QZ.sel===q.a?'Richtig.':'Leider falsch.'}</p>${q.x?'<p class="qzm qzx">'+esc(q.x)+'</p>':''}<button type="button" class="btn" data-qzn>${i+1<n?'Weiter':'Ergebnis'}</button>`:''}</div>`;if(ans){const nb=d.querySelector('[data-qzn]');if(nb&&nb.scrollIntoView)nb.scrollIntoView({block:'nearest'})}};
 const qzClose=fromPop=>{if(!QZ)return;QZ.el.remove();QZ=null;if(!fromPop)history.back()};
 /* Admins lesen stat_tours direkt; alle anderen (erst bei QUIZ_ALLE=true) über die Datenbank-Funktion quiz_data (SQL 15): nur eigene Touren + anonyme Falschantworten-Listen */
-const QUIZ_ALLE=false,qzOn=()=>isAdm()||QUIZ_ALLE;let QZ_SRC=null;
+const QUIZ_ALLE=true,qzOn=()=>isAdm()||QUIZ_ALLE;let QZ_SRC=null;
 const qzSrcFromStats=()=>{const TA=(STATS||[]).filter(t=>!(t.data&&(t.data.skip||t.data.nie||t.data.event))&&(t.parks||[]).length),pm=new Map(),hm=new Map(),air=new Set();
   TA.forEach(t=>{(t.parks||[]).forEach(p=>{if(!pm.has(p))pm.set(p,new Set());(t.countries||[]).forEach(c=>pm.get(p).add(c))});
     ((t.data&&t.data.hotels)||[]).forEach(h=>{if(h.n&&!hm.has(h.n))hm.set(h.n,h.c?[h.c]:(t.countries||[]).length===1?[t.countries[0]]:null)});((t.data&&t.data.flights)||[]).forEach(f=>{if(f.airline)air.add(f.airline)})});
