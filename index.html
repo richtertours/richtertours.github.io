@@ -1117,7 +1117,7 @@ const renderList=()=>{
   const today=dayKey(Date.now());
   const bl=BLOCKS.filter(b=>b.to>=today).sort((a,b)=>a.from.localeCompare(b.from));
   const pls=HASPOLL?POLLS.filter(p=>pollOpen(p)||(p.closed_at&&Date.now()-Date.parse(p.closed_at)<14*864e5)):[];
-  $('tlist').innerHTML=
+  $('tlist').innerHTML=bakHint()+
     (pls.length?sech('Abstimmen','Gemeinsam entscheiden',pls.length)+pls.map(pollRow).join(''):'')+
     (back.length?sech('Gerade zurück',kostenOn()?KOSTEN_NAME:hasTc?'Kosten teilen':'Letzte Reise',back.length)+back.map(t=>miniTicket(t,true)).join(''):'')+
     (up.length?sech('Demnächst','Geplante Reisen',up.length)+up.map(miniTicket).join(''):'')+
@@ -2828,6 +2828,18 @@ const ATAB={reisen:'Reisen',personen:'Personen',sicherung:'Sicherung',nutzung:'N
 let BAK=null;
 const backupFn=async body=>{const r=await sb.functions.invoke('backup',{body});if(r.error)throw r.error;return r.data};
 const loadBak=()=>backupFn({action:'list'}).then(d=>{BAK=d.files||[]}).catch(()=>{BAK=false}).finally(()=>{if(location.hash==='#admin-sicherung')renderAdmin('sicherung')});
+/* Monatliche Kopie aufs eigene Gerät (nur Admin): Hinweis auf der Startseite, ein Tipp lädt die neueste Sicherung */
+const BAKDL='rt-bak-dl',bakLast=()=>{try{return +localStorage.getItem(BAKDL)||0}catch(e){return 0}};
+const bakSaved=()=>{try{localStorage.setItem(BAKDL,Date.now())}catch(e){}};
+const bakHint=()=>isAdm()&&Date.now()-bakLast()>30*864e5?`<div class="arow" id="bakhint" style="margin-bottom:12px"><span class="main"><b>Backup-Kopie</b><small>Einmal im Monat aufs Gerät laden</small></span><button type="button" class="mbtn" data-bakget style="height:44px;padding:0 16px">Laden</button></div>`:'';
+$('tlist').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-bakget]');if(!b)return;
+  b.disabled=true;b.textContent='Lädt …';
+  try{const f=((await backupFn({action:'list'})).files||[]).find(x=>/_(auto|manuell)\.sql$/.test(x.name));if(!f)throw 0;
+    const d=await backupFn({action:'link',name:f.name});if(!d||!d.url)throw 0;
+    location.href=d.url;bakSaved();const h=$('bakhint');if(h)h.remove();toast('Backup wird geladen. Nächste Erinnerung in einem Monat.')}
+  catch(x){toast('Backup laden hat nicht geklappt');b.disabled=false;b.textContent='Laden'}
+});
 const BKIND={auto:'Automatisch',manuell:'Von Hand','vor-wiederherstellung':'Stand vor dem Zurückspielen'};
 const bakWhen=f=>{const d=new Date(f.created_at),o=d.getFullYear()!==new Date().getFullYear();return d.toLocaleDateString('de-DE',{weekday:'short'})+' '+d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',...(o?{year:'2-digit'}:{})})+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};
 const bakAdm=()=>{
@@ -2835,7 +2847,7 @@ const bakAdm=()=>{
   if(BAK===false)return '<p class="bakinfo">Sicherungen konnten nicht geladen werden. Versuch’s gleich nochmal.</p>';
   const row=f=>{const k=(f.name.match(/_([a-z-]+)\.sql$/)||[])[1];
     return `<div class="arow bak"><span class="main"><b>${esc(bakWhen(f))}</b><small>${esc(BKIND[k]||'Sicherung')} · ${Math.max(1,Math.round(f.size/1024))} KB</small></span><button type="button" class="mbtn" data-bdl="${esc(f.name)}">Laden</button><button type="button" class="mbtn" data-brs="${esc(f.name)}">Zurück&shy;spielen</button></div>`};
-  return `<p class="bakinfo">Jede Nacht gegen 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Eigene Notizen und Packlisten-Haken bleiben privat und sind nicht dabei. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p>`+
+  return `<p class="bakinfo">Jede Nacht gegen 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Eigene Notizen und Packlisten-Haken bleiben privat und sind nicht dabei. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p><p class="bakinfo">Letzte Kopie auf diesem Gerät: ${bakLast()?new Date(bakLast()).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'noch keine'}. Einmal im Monat erinnert dich die Startseite daran.</p>`+
     `<button type="button" class="newbtn" id="baknow" style="width:100%;background:none;cursor:pointer;font-family:inherit">+ Jetzt sichern</button>`+
     (BAK.length?BAK.map(row).join(''):'<p class="bakinfo">Noch keine Sicherung vorhanden.</p>');
 };
@@ -2845,7 +2857,7 @@ $('alist').addEventListener('click',async e=>{
     try{await backupFn({action:'run'});toast('Gesichert');BAK=null;renderAdmin('sicherung')}
     catch(x){toast('Sichern hat nicht geklappt');now.disabled=false;now.textContent='+ Jetzt sichern'}}
   else if(dl){dl.disabled=true;
-    try{const d=await backupFn({action:'link',name:dl.dataset.bdl});location.href=d.url}
+    try{const d=await backupFn({action:'link',name:dl.dataset.bdl});location.href=d.url;bakSaved()}
     catch(x){toast('Download hat nicht geklappt')}
     finally{dl.disabled=false}}
   else if(rs){
