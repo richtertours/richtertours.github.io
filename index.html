@@ -2288,7 +2288,7 @@ const dsOpen=()=>dlg(`<h2 id="welh">Datenschutz</h2>
   <p><b>Wo:</b> in einer Datenbank bei Supabase in Frankfurt. Die Seite selbst liegt bei GitHub. Das Wetter kommt von Open-Meteo, dorthin geht nur der Ort der Reise. Wartezeiten kommen von Queue-Times, Wechselkurse (nur bei Fremdwährung in ${KOSTEN_NAME}) von Frankfurter, jeweils ohne persönliche Daten. Für Benachrichtigungen läuft die Zustellung über den Push-Dienst deines Geräts (Google, Apple oder Mozilla). Janek nutzt beim Planen der Fahrzeit außerdem Kartendienste (Photon, Nominatim, OSRM), dorthin gehen nur Ortsnamen.</p>
   <p><b>Fahrten und Gäste:</b> „Losgefahren“ und „Angekommen“ speichern Name und Uhrzeit bei der Reise, keinen Standort. Gäste ohne App werden nur mit Vornamen bei den Ausgaben geführt.</p>
   <p><b>Weihnachtsgruß:</b> Wenn du im Weihnachts-Pop-up „Danke, gleichfalls“ drückst, speichert die App deinen Namen und die Uhrzeit. Nur Janek sieht das.</p>
-  <p><b>Tour-Historie:</b> Für Wrapped und Quiz nutzt die App die gespeicherte Tour-Historie (Termine, Orte, Mitreisende, Unterkünfte, Flüge); sie ist nur für eingeloggte Personen sichtbar.</p>
+  <p><b>Tour-Historie:</b> Für Statistik, Wrapped und Quiz nutzt die App die gespeicherte Tour-Historie (Termine, Orte, Mitreisende, Unterkünfte, Flüge); sie ist nur für eingeloggte Personen sichtbar.</p>
   <p><b>Wer was sieht:</b> Deine Mitreisenden sehen deinen Namen und Infos wie Mitfahrt oder Zimmer${kostenOn()?' und die gemeinsamen Ausgaben der Reise':''}. Janek verwaltet die App und sieht alles außer deinen privaten Notizen und deinen Packlisten-Haken samt eigenen Punkten.</p>
   <p><b>Wie lange:</b> Benachrichtigungen werden nach 90 Tagen gelöscht, Sicherungen nach spätestens einem Jahr. Tageszahlen der Nutzung werden nach 90 Tagen zu Monatssummen zusammengefasst.</p>
   <p>Du willst etwas wissen, ändern oder löschen lassen? Sag einfach Janek Bescheid.</p>
@@ -2386,7 +2386,9 @@ const setData=d=>{
   if(!ME)NZST=0;else if(!NZST){NZST=1;nz('start')}
 };
 const readCache=()=>{try{return JSON.parse(localStorage.getItem(CACHE)||'null')}catch(e){return null}};
-const writeCache=d=>{try{d?localStorage.setItem(CACHE,JSON.stringify(d)):localStorage.removeItem(CACHE)}catch(e){}};
+const writeCache=d=>{try{d?localStorage.setItem(CACHE,JSON.stringify(d)):localStorage.removeItem(CACHE)}catch(e){}
+  /* Abgemeldet: auch die gespeicherten Ausgaben weg */
+  if(!d){for(const k in COST)delete COST[k];try{Object.keys(localStorage).filter(k=>k.startsWith('rt-cost-')).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
 const fetchData=async user=>{
   const email=(user.email||'').toLowerCase();
   const [me,tr,bl,inf,nt,pl,po,pv,ck]=await Promise.all([
@@ -2566,6 +2568,7 @@ setInterval(()=>{if(document.visibilityState!=='visible')return;VERNEW?verTry():
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){VERNEW?verTry(true):checkVer(true);quietRefresh()}});
 window.addEventListener('pageshow',e=>{if(e.persisted)checkVer(true)});
 window.addEventListener('online',quietRefresh);
+const hasTok=()=>{try{return !!localStorage.getItem('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token')}catch(e){return false}};
 const boot=async()=>{
   checkVer(true);
   if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -2575,9 +2578,13 @@ const boot=async()=>{
   if(!sb){if(!c){let tried=false;try{tried=sessionStorage.getItem('rt-libretry')==='1';sessionStorage.setItem('rt-libretry','1')}catch(e){}
       if(!tried){setTimeout(()=>location.reload(),1500);return}
       showLogin(),$('lerr').textContent='Keine Verbindung. Bitte später nochmal öffnen.'}return}
-  let session=null;
-  try{session=(await sb.auth.getSession()).data.session}catch(e){}
-  if(!session){setData({});writeCache(null);route();return}
+  let session=null,sErr=null;
+  try{const r=await sb.auth.getSession();session=r.data.session;sErr=r.error}catch(e){sErr=e}
+  if(!session){
+    /* Nur keine Verbindung (Funkloch, Server weg): angemeldet bleiben und den gespeicherten Stand behalten.
+       Ist die Anmeldung wirklich ungültig, hat die Bibliothek sie schon selbst gelöscht. */
+    if(sErr&&hasTok()){if(!(c&&c.me)){showLogin();$('lerr').textContent='Keine Verbindung. Bitte später nochmal öffnen.'}return}
+    setData({});writeCache(null);route();return}
   try{await refresh(session.user)}catch(e){if(!c)showLogin(),$('lerr').textContent='Laden hat nicht geklappt. Versuch’s gleich nochmal.'}
 };
 $('lform').addEventListener('submit',async e=>{
@@ -2880,7 +2887,7 @@ const nzView=(v,id='')=>{const k=v+'|'+id;if(k===NZH)return;NZH=k;nz('v_'+v)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){NZHID=Date.now();nzFlush()}else if(NZHID&&Date.now()-NZHID>18e5){NZHID=0;nz('start')}});
 window.addEventListener('pagehide',nzFlush);
 /* Funktionen: an den vorhandenen Knöpfen mitzählen, ohne deren Ablauf zu ändern */
-const NZC=[['[data-sws]','stoppuhr'],['[data-kride],[data-kx]','kurzstatus'],['[data-reta]','losgefahren'],['[data-rarr]:not([data-undo])','angekommen'],
+const NZC=[['[data-sws]','stoppuhr'],['[data-kride],[data-kx]','kurzstatus'],['[data-rlos]','losgefahren'],['[data-rarr]:not([data-undo])','angekommen'],
   ['#ubody [data-o]','abstimmen'],['#flip','ticket'],['#plustog','plus'],['[data-push="on"]','push_an'],['#dstog','datenschutz']];
 document.addEventListener('click',e=>{if(!nzOn())return;
   for(const [q,ev] of NZC)if(e.target.closest(q)){nz(ev);return}
@@ -2998,7 +3005,7 @@ const newTrip=()=>({color:'#3b5bdb',name:'',sub:'',start:'',end:'',from:['',''],
 const fixTrip=d=>{
   d.name=d.name||d.title||'';d.from=[...(d.from||[]),'',''].slice(0,2);d.to=[...(d.to||[]),'',''].slice(0,2);
   ['facts','days','tiles','links','pack','liste'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
-  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','','','','','',''].slice(0,11));if(x.idea)x.d=''});
+  d.days.forEach(x=>{x.it=(x.it||[]).map(i=>[...i,'','','','','','','','','','',''].slice(0,12));if(x.idea)x.d=''});
   d.links.forEach(g=>{g.items=g.items||[]});
   d.stays=(Array.isArray(d.stays)?d.stays:[]).map(s=>({n:'',x:'',in:'',out:'',ci:'',cib:'',co:'',u:'',q:'',i:'',a:'',pk:'',fs:'',zi:'',pr:'',np:'',cx:'',cxt:'',pd:'',...s}));
   d.geo=Object.assign({q:''},d.geo||{});
@@ -3283,6 +3290,8 @@ const normTrip=()=>{
   d.links=d.links.map(g=>({g:T_(g.g)||'Links',items:g.items.filter(l=>T_(l.t)).map(l=>{const z={...l,t:T_(l.t),s:T_(l.s),u:T_(l.u)};if(!z.u){z.u='#';z.miss=1}return z})})).filter(g=>g.items.length);
   return d;
 };
+/* Stände, die während der Reise von allen kommen (Losgefahren, Zug, Kurzstatus, Stoppuhr, „alles eingetragen“): Der Editor ändert sie nie */
+const LIVEK=['los','zug','kst','swm','kfin','kfin_sent'];
 const saveTrip=async()=>{
   const d=normTrip(),sd=d.start.slice(0,10),ed=d.end.slice(0,10);
   const sl=d.slot||{};sl.t=T_(sl.t);sl.u=T_(sl.u);sl.s=T_(sl.s);
@@ -3301,6 +3310,8 @@ const saveTrip=async()=>{
   let killBlock=null;
   if(pub){killBlock=EDK.fromBlock||d.fromBlock||null;delete d.fromBlock}else if(EDK.fromBlock)d.fromBlock=EDK.fromBlock;
   const row={starts_at:at(sd,d.start.slice(11,16)).toISOString(),ends_at:at(ed,d.end.slice(11,16)).toISOString(),data:d,...(ADM.pub?{published:pub}:{})};
+  if(EDK.id){const c=await sb.from('trips').select('data').eq('id',id).maybeSingle();if(c.error)throw c.error;
+    if(c.data)LIVEK.forEach(k=>{const v=(c.data.data||{})[k];if(v===undefined)delete d[k];else d[k]=v})}
   const r=EDK.id?await sb.from('trips').update(row).eq('id',id):await sb.from('trips').insert({id,...row});
   if(r.error)throw r.error;
   EDK.id=id;
@@ -3657,7 +3668,7 @@ const openEditor=(kind,key)=>{
     const src=/^kopie-/.test(key)?ADM.trips.find(x=>x.id===key.slice(6)):null;
     if(key!=='neu'&&key!=='import'&&!t&&!fb&&!src&&!fp){location.replace('#admin-reisen');return}
     ED=fixTrip(t?clone(t.data):src?clone(src.data):newTrip());
-    if(src){delete ED.id;delete ED.title;ED.start='';ED.end='';ED.sub='';ED.mode='';
+    if(src){[...LIVEK,'importiert','fromBlock'].forEach(k=>delete ED[k]);delete ED.id;delete ED.title;ED.start='';ED.end='';ED.sub='';ED.mode='';
       ED.tc={...ED.tc,u:'',s:''}}
     if(fb){ED.start=fb.date_from+'T08:00';ED.end=fb.date_to+'T20:00';ED.name=fb.note||''}
     const fw=fp&&ADM.polls.opts.find(x=>x.id===fp.winner);
