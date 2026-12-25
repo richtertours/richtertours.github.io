@@ -1041,9 +1041,26 @@ let T=null,done={};
 const pkey=()=>'trip-pack-'+T.id;
 const loadPack=()=>{if(hasList(T)&&CHK_OK){done=Object.fromEntries((CHK[T.id]||[]).map(k=>[k,true]));return}try{done=JSON.parse(localStorage.getItem(pkey())||'{}')}catch(e){done={}}};
 const save=()=>{if(hasList(T)&&CHK_OK){const ids=Object.keys(done).filter(k=>done[k]);CHK[T.id]=ids;if(DATA){DATA.chk=CHK;DATA.own=OWN;writeCache(DATA)}
-  sb.from('trip_checks').upsert(OWN_OK?{trip_id:T.id,email:MEMAIL,done:ids,own:OWN[T.id]||[]}:{trip_id:T.id,email:MEMAIL,done:ids}).then(r=>{if(r.error)toast('Haken nicht gespeichert.')});return}
+  chkPut(T.id,OWN_OK?{done:ids,own:OWN[T.id]||[]}:{done:ids});chkFlush();return}
   try{localStorage.setItem(pkey(),JSON.stringify(done))}catch(e){}};
 let CHK={},CHK_OK=false,OWN={},OWN_OK=false;
+/* Packlisten-Haken ohne Netz: Änderungen liegen auf dem Handy (pro Reise der letzte Stand) und werden nachgesendet, sobald es geht */
+const CHKP='rt-chk-pend';let CHKB=false,CHKW=false;
+const chkPend=()=>{try{const p=JSON.parse(localStorage.getItem(CHKP)||'null');return p&&p.m===MEMAIL&&p.t||{}}catch(e){return {}}};
+const chkPut=(id,v)=>{const t=chkPend();if(v)t[id]=v;else delete t[id];try{Object.keys(t).length?localStorage.setItem(CHKP,JSON.stringify({m:MEMAIL,t})):localStorage.removeItem(CHKP)}catch(e){}};
+const chkFlush=async()=>{
+  if(CHKB||!sb||!ME)return;CHKB=true;const m=MEMAIL;
+  try{for(let id;MEMAIL===m&&(id=Object.keys(chkPend())[0]);){
+    const v=chkPend()[id],k=JSON.stringify(v);let to;
+    const r=await Promise.race([sb.from('trip_checks').upsert({trip_id:id,email:m,...v}),new Promise(z=>{to=setTimeout(()=>z({error:{}}),2e4)})]).catch(()=>({error:{}}));clearTimeout(to);
+    if(MEMAIL!==m)break;
+    /* 42501/23503: Reise gibt es nicht mehr oder man ist nicht mehr dabei, also nicht weiter versuchen */
+    if(r.error&&!/^(42501|23503)$/.test(r.error.code||'')){if(!CHKW){CHKW=true;toast('Gerade kein Netz. Deine Haken sind gemerkt und werden nachgesendet.')}break}
+    CHKW=false;if(JSON.stringify(chkPend()[id])===k)chkPut(id,null)}}
+  finally{CHKB=false}};
+setInterval(()=>{if(document.visibilityState==='visible')chkFlush()},6e4);
+window.addEventListener('online',()=>chkFlush());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chkFlush()});
 const ownOf=t=>OWN_OK&&CHK_OK&&hasList(t)?(OWN[t.id]||[]):[];
 const packed=()=>hasList(T)?listeOf(T).reduce((a,g)=>a+g.items.filter(x=>done[x.id]).length,0)+ownOf(T).filter(x=>done[x.id]).length:T.pack.filter((p,i)=>done[i]).length;
 const packN=t=>hasList(t)?listeOf(t).reduce((a,g)=>a+g.items.length,0)+ownOf(t).length:t.pack.length;
@@ -1424,10 +1441,12 @@ const nextUp=(t=T)=>{
   days.forEach(d=>{const its=d.it.filter(forMe);itAt(d,its).forEach((a,k)=>flat.push({d,it:its[k],at:a}))});
   if(!flat.length)return null;
   let ix=s.k==='soon'?0:pickIx(flat.map(x=>x.at),Date.now()),drive=null;
-  /* Steht im Park „Abfahrt HH:MM“ in der Notiz, bleibt die Kachel bis dahin beim Park, danach „Fahrt nach …“ mit Ankunft */
+  /* Steht im Park „Abfahrt HH:MM“ in der Notiz, bleibt die Kachel bis dahin beim Park, danach „Fahrt nach …“ mit Ankunft.
+     Beim letzten Punkt eines Tages kommt erst nach der Abfahrt der nächste Tag. Abfahrt nach Mitternacht (z. B. 00:29) zählt zum Folgetag. */
   if(s.k!=='soon'){const now=Date.now();let j=-1;flat.forEach((x,k)=>{if(x.at<=now)j=k});
     if(j>=0){const m=ABRE.exec(flat[j].it[2]||'');
-      if(m&&flat[j+1]&&at(flat[j].d.d,m[1])>flat[j].at)ix=j+1,drive={n:flat[j+1],ab:m[1],art:artOf(flat[j].it)}}}
+      if(m&&flat[j+1]){let ab=+at(flat[j].d.d,m[1]);if(ab<=+flat[j].at&&m[1]<'06:00')ab+=864e5;
+        if(ab>+flat[j].at){if(flat[j+1].d===flat[j].d)ix=j+1,drive={n:flat[j+1],ab:m[1],art:artOf(flat[j].it)};else ix=now<ab?j:j+1}}}}
   const f=flat[ix];
   let [v,su]=noPruef(f.it[1],f.it[2]);
   const abM=ABRE.exec(su||'');
@@ -2344,6 +2363,8 @@ const route=()=>{
 const setData=d=>{
   TRIPS=(d.trips||[]).filter(t=>t&&/^[a-z0-9]+$/.test(t.id||''));TRIPS.forEach(foldTrip);BLOCKS=d.blocks||[];ME=d.me||null;
   DATA=d.me?d:null;CHK=d.chk||{};CHK_OK=!!d.cko;OWN=d.own||{};OWN_OK=!!d.cown;INFO=d.info||{};NOTES=d.notes||{};PERS=!!d.pers;MEMAIL=d.email||'';
+  /* Noch nicht gesendete Haken gehen vor dem Stand vom Server */
+  if(ME&&CHK_OK){const p=chkPend(),k=Object.keys(p);k.forEach(id=>{CHK[id]=p[id].done||[];if(p[id].own)OWN[id]=p[id].own});if(k.length){d.chk=CHK;d.own=OWN;setTimeout(chkFlush,0)}}
   POLLS=d.polls||[];POPTS=d.popts||[];MYV=d.myv||{};HASPOLL=!!d.hp;
   byStart=[...TRIPS].sort((a,b)=>atISO(a.start)-atISO(b.start));
   if(T&&!TRIPS.includes(T))T=null;
@@ -2354,8 +2375,8 @@ const setData=d=>{
 };
 const readCache=()=>{try{return JSON.parse(localStorage.getItem(CACHE)||'null')}catch(e){return null}};
 const writeCache=d=>{try{d?localStorage.setItem(CACHE,JSON.stringify(d)):localStorage.removeItem(CACHE)}catch(e){}
-  /* Abgemeldet: auch die gespeicherten Ausgaben weg */
-  if(!d){for(const k in COST)delete COST[k];try{Object.keys(localStorage).filter(k=>k.startsWith('rt-cost-')).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
+  /* Abgemeldet: auch die gespeicherten Ausgaben und ungesendeten Haken weg */
+  if(!d){for(const k in COST)delete COST[k];try{localStorage.removeItem(CHKP);Object.keys(localStorage).filter(k=>k.startsWith('rt-cost-')).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
 const fetchData=async user=>{
   const email=(user.email||'').toLowerCase();
   const [me,tr,bl,inf,nt,pl,po,pv,ck]=await Promise.all([
