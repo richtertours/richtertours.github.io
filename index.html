@@ -134,9 +134,6 @@ a.tile:active,button.tile:active{transform:scale(.97)}
 .eta3 button{border:0;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acct);padding:12px 4px;display:grid;gap:2px;cursor:pointer;font:inherit}
 .eta3 button.on{background:var(--accb);color:#fff}
 .eta3 b{font:600 15px Inter,sans-serif;white-space:nowrap}.eta3 small{font-size:13px;opacity:.8}
-.etaown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.etaown input{height:46px;border-radius:14px;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:500 16px Inter,sans-serif;padding:0 12px;min-width:0}
-.etaown button{height:46px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;padding:0 16px;cursor:pointer}
 .nextw .rlos.rdone{color:var(--lag)}
 .nextw .rlos.rwait{color:var(--mute);font-weight:500}
 .nextw .rlos+.rlos{margin-top:-8px}
@@ -227,10 +224,6 @@ a.ev:active{transform:scale(.98)}
 .stay b{font-weight:600;line-height:1.3}
 .stay small{font-size:13px;color:var(--mute);line-height:1.3}
 .stay .tg{flex:none;align-self:flex-start;margin-bottom:4px;font-size:11px;font-weight:600;color:var(--acct);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:2px 8px;border-radius:99px}
-.stay .sa{display:flex;gap:8px;margin:10px 0 0 44px}
-.stay .sa a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;background:var(--sep);font-size:13px;font-weight:600}
-.stay .sa a:first-child{color:var(--acct)}
-.stay .sa a:active{transform:scale(.97)}
 a.sh{color:inherit}
 .stay .sh>svg{width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .hrow{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--sep)}.hrow:first-child{border-top:0}.hrow b{font-weight:600}.hrow span{color:var(--mute);text-align:right}
@@ -244,7 +237,6 @@ a.sh{color:inherit}
 .hact a:only-child{grid-column:1/-1}
 
 /* links */
-.lk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 
 /* pack */
 .phead{display:flex;align-items:center;gap:18px;background:var(--card);border-radius:22px;padding:18px}
@@ -548,7 +540,6 @@ main:has(#v-edit.on){padding-bottom:0;scroll-padding-bottom:100px}
 .hl{background:var(--soft);border-radius:20px;padding:16px;margin-bottom:12px}
 .hl small{display:block;font-size:12px;font-weight:600;color:var(--acct);margin-bottom:4px}
 .hl p{margin:0;font-weight:600;white-space:pre-wrap}
-.irows{display:grid;gap:8px}
 .irow{background:var(--card);border-radius:16px;padding:12px 14px}
 .irow small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
 .irow b{font-weight:600}
@@ -716,7 +707,6 @@ body.ptron main{overscroll-behavior-y:contain}
 .qzm{margin:4px 0;color:var(--mute);font-size:15px}
 .qzs{font:700 64px Unbounded,sans-serif}.qzs small{font-size:24px;color:var(--mute)}
 .qzx{font-size:13px;margin-top:0}
-.qzgo{margin:0 0 12px;width:100%;border:1.5px solid var(--sep);height:48px;color:var(--ink)}
 .wr{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;animation:fade .2s;touch-action:manipulation}
 .wr.wa{--wra:color-mix(in srgb,var(--acc) 78%,#000);background:var(--wra);color:#fff}
 .wr.wa .wrs .k{opacity:.85}.wr.wa .wrs p,.wr.wa .wrg span{opacity:.92}.wr.wa .wrt{opacity:.8}
@@ -813,7 +803,7 @@ a.krow:active,button.krow:active{background:var(--sep)}
 :root[data-theme=dark]{--acct:var(--actd,#ff7866)}
 .status,#kre,#wre{min-height:44px;padding:0 6px}
 .kmode{min-height:44px;padding:0}
-.stay .sa a,a.sh{min-height:44px}
+a.sh{min-height:44px}
 .kdone{min-height:44px}
 .err,.ev .who,.stay .tg,.kdone,.kmode{color:var(--acct)}
 .ev .who,.stay .tg,.ev .tg2,.badge,.nzx,.mft,.sbars b,.sbars em,.sbeta,.wrl span em{font-size:12px}
@@ -950,12 +940,6 @@ a.krow:active,button.krow:active{background:var(--sep)}
   <div id="cstat"></div>
   <div id="parks"></div>
   <p class="note2">Zählst du deine Credits schon woanders? <a href="https://coaster-count.com" target="_blank" rel="noopener">Coaster-Count öffnen →</a></p>
-</section>
-
-<section class="view" id="v-links">
-  <h1>Links</h1>
-  <p class="sub">Alles mit einem Tipp erreichbar</p>
-  <div id="lk"></div>
 </section>
 
 <section class="view" id="v-packen">
@@ -2206,11 +2190,6 @@ const renderPlan=()=>{
   $('ps').textContent=T.sub;showDay(planDay(T));
 };
 
-/* Links */
-const renderLinks=()=>{
-  $('lk').innerHTML=T.links.map(g=>({...g,items:g.items.filter(l=>!l.miss||isAdm())})).filter(g=>g.items.length).map(g=>`<h2>${esc(g.g)}</h2><div class="lk">${g.items.map(l=>`<a class="tile${l.wide?' wide':''}" href="${esc(l.u)}" target="_blank" rel="noopener" style="min-height:104px"><span class="ico">${esc(l.t[0])}</span><span><span class="v" style="display:block">${esc(l.t)}</span><span class="k">${esc(l.s)}</span>${l.miss?'<span class="miss" style="display:block">Link fehlt noch</span>':''}</span></a>`).join('')}</div>`).join('');
-};
-
 /* Packen */
 const confetti=c=>{
   const w=document.createElement('div');w.className='conf';
@@ -2260,7 +2239,7 @@ const openTrip=t=>{
   paint(t.color);
   if(T===t){cd();renderBento();return}T=t;loadPack();loadCred();costPeek(t);
   $('crewbox').innerHTML=PERS?'<h2>Wer ist dabei</h2><div class="crew" id="crew"></div>':'';if(PERS){drawCrew();loadCrew(t)}
-  renderReise();renderPlan();renderLinks();renderPack();renderCoaster();
+  renderReise();renderPlan();renderPack();renderCoaster();
 };
 const menuOpen=on=>{const m=$('menu'),b=$('mebtn');if(!m)return;m.hidden=!on;b.setAttribute('aria-expanded',on?'true':'false')};
 $('mebtn').addEventListener('click',e=>{e.stopPropagation();menuOpen($('menu').hidden)});
@@ -2268,20 +2247,10 @@ document.addEventListener('click',e=>{const m=$('menu');if(m&&!m.hidden&&!e.targ
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menuOpen(false)});
 let JUMPED=false;
 /* Willkommen: beim ersten Login auf diesem Gerät einmal zeigen und gleich nach Benachrichtigungen fragen */
-/* Android im Browser: App (APK) anbieten. In der App selbst (RTA) und auf dem iPhone nicht. */
-const isAndroid=()=>/Android/i.test(navigator.userAgent);
-const wantsApk=()=>false; // Alte APK nicht mehr anbieten, seit es die App im Play Store gibt (Janek 3.12.2026). Play-Store-Link folgt, sobald alle Tester sind. Vorher: !RTA&&isAndroid()
 const iosTip=()=>isIOS()&&!navigator.standalone;
 const dlg=html=>{document.querySelectorAll('.wel').forEach(x=>x.remove());const d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','welh');
   d.innerHTML='<div>'+html+'</div>';document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-wclose]'))setTimeout(()=>d.remove(),0)});return d};
-const apkSteps=()=>dlg(`<h2 id="welh">App installieren</h2><ol>
-  <li>Die Datei <b>RichterTours.apk</b> öffnen (Hinweis oben oder unter Downloads).</li>
-  <li>Fragt Android nach <b>unbekannten Apps</b>: für den Browser erlauben.</li>
-  <li>Warnt Play Protect: <b>Trotzdem installieren</b>.</li>
-  <li>In der App mit deiner E-Mail und deinem Passwort anmelden.</li></ol>
-  <button type="button" class="btn" data-wclose>Fertig</button>`);
-document.addEventListener('click',e=>{if(e.target.closest('[data-apk]'))setTimeout(apkSteps,300)});
 /* Datenschutz-Hinweis als Fenster (statt aufgeklappt im Menü) */
 const dsOpen=()=>dlg(`<h2 id="welh">Datenschutz</h2>
   <p><b>Was gespeichert wird:</b> dein Name, deine E-Mail, bei welchen Reisen du dabei bist, deine Stimmen bei Abstimmungen, deine Infos zur Reise (z. B. Anreise), deine privaten Notizen, deine Haken und eigenen Punkte in der Packliste${kostenOn()?`, die Ausgaben, die ihr bei „${KOSTEN_NAME}“ eintragt (keine Kontodaten),`:''} und dein Kurzstatus im Park (verschwindet von selbst). Stoppuhr-Messungen werden ohne Namen gespeichert. Außerdem zählt die App, wie oft Bereiche wie Ablauf oder Wartezeiten pro Tag geöffnet werden, ganz ohne Namen, Gerätekennung oder IP-Adresse und ohne Cookies.</p>
@@ -2311,8 +2280,6 @@ const welcome=async()=>{
   if(!ME||document.querySelector('.wel'))return;
   const k='rt-welcome-'+(MEMAIL||ME.name);let seen=null;try{seen=localStorage.getItem(k)}catch(e){}
   if(seen)return;try{localStorage.setItem(k,'1')}catch(e){}
-  if(wantsApk()){dlg(`<h2 id="welh">Willkommen, ${esc(ME.name)}!</h2><p>Hier findest du alle unsere Reisen mit Ablauf, Treffpunkten und allem, was nur für dich wichtig ist. Am besten nutzt du RichterTours als App, dann bekommst du auch Bescheid, wenn sich etwas ändert.</p>
-    <a class="btn" href="RichterTours.apk" download data-apk>Android-App laden</a><button type="button" class="btn ghost" data-wclose>Erstmal im Browser</button>`);return}
   let can=!!RTA||webOK(),on=false;try{on=await pushCheck()}catch(e){}
   if(!RTA&&webOK()&&Notification.permission==='denied')can=false;
   const d=document.createElement('div');d.className='wel';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','welh');
@@ -2847,7 +2814,7 @@ const bakAdm=()=>{
   if(BAK===false)return '<p class="bakinfo">Sicherungen konnten nicht geladen werden. Versuch’s gleich nochmal.</p>';
   const row=f=>{const k=(f.name.match(/_([a-z-]+)\.sql$/)||[])[1];
     return `<div class="arow bak"><span class="main"><b>${esc(bakWhen(f))}</b><small>${esc(BKIND[k]||'Sicherung')} · ${Math.max(1,Math.round(f.size/1024))} KB</small></span><button type="button" class="mbtn" data-bdl="${esc(f.name)}">Laden</button><button type="button" class="mbtn" data-brs="${esc(f.name)}">Zurück&shy;spielen</button></div>`};
-  return `<p class="bakinfo">Jede Nacht gegen 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Eigene Notizen bleiben privat und sind nicht dabei. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p>`+
+  return `<p class="bakinfo">Jede Nacht gegen 3 Uhr wird alles gesichert: Reisen, Termine, Personen, persönliche Infos, Abstimmungen. Eigene Notizen und Packlisten-Haken bleiben privat und sind nicht dabei. Sicherungen bleiben 60 Tage, danach eine pro Monat. Zurückspielen ersetzt den heutigen Stand, der wird vorher selbst noch gesichert.</p>`+
     `<button type="button" class="newbtn" id="baknow" style="width:100%;background:none;cursor:pointer;font-family:inherit">+ Jetzt sichern</button>`+
     (BAK.length?BAK.map(row).join(''):'<p class="bakinfo">Noch keine Sicherung vorhanden.</p>');
 };
